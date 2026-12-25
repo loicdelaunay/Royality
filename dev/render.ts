@@ -1,7 +1,7 @@
 /**
  * Banc d'essai du rendu, hors build. Paramètres d'URL :
  *   map=two_fords | random:<graine>:<ambiance>:<taille>:<joueurs>   races=human,elf   warp=<ticks>   fog=0
- *   scene=show (galerie) | fight | build | empty     quality=low|medium|high|auto     zoom=0..1   x= y=   info=1   lang=en
+ *   scene=show (galerie) | fight | build | siege | units | zones | empty     quality=low|medium|high|auto     zoom=0..1   x= y=   info=1   lang=en   colors=7,6 (index de PLAYER_COLORS)
  */
 import '@fontsource/caveat-brush/latin.css';
 import '@fontsource/alegreya-sans/latin-500.css';
@@ -28,9 +28,10 @@ function mapSpec(): MapSpec {
 async function main(): Promise<void> {
   if (q.get('lang') === 'en') lang.value = 'en';
   const races = (q.get('races') ?? 'human,undead').split(',').filter((r): r is RaceId => (RACES as readonly string[]).includes(r));
+  const colors = (q.get('colors') ?? '1,0,3,2,5,4').split(',').map(Number);
   const config: MatchConfig = {
     seed: num('seed', 5), map: mapSpec(), options: { startGold: 3000, monsters: 'normal', fog: q.get('fog') !== '0' },
-    players: races.map((race, slot) => ({ slot, name: `Joueur ${slot + 1}`, race, color: [1, 0, 3, 2, 5, 4][slot]!, team: slot, start: slot, bot: { level: 2, temperament: 'balanced' } })),
+    players: races.map((race, slot) => ({ slot, name: `Joueur ${slot + 1}`, race, color: colors[slot % colors.length]!, team: slot, start: slot, bot: { level: 2, temperament: 'balanced' } })),
   };
   let sim = createSim(config);
   for (let i = 0; i < num('warp', 0); i++) sim.step([]);

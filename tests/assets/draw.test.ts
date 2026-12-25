@@ -1,9 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CATALOG } from '../../src/assets/catalog.ts';
 import * as color from '../../src/assets/placeholder/color.ts';
-import { context, makeCanvas } from '../../src/assets/placeholder/finish.ts';
+import { context, makeCanvas } from '../../src/assets/placeholder/canvas.ts';
 import { iconArt } from '../../src/assets/placeholder/icons.ts';
 import { biomeDecor, objects } from '../../src/assets/placeholder/decor.ts';
+import { Pen, type Ctx } from '../../src/assets/placeholder/pen.ts';
 import { unitArt } from '../../src/assets/placeholder/units.ts';
 import { installFakeCanvas, type FakeStats } from './fakeCanvas.ts';
 
@@ -40,6 +41,26 @@ describe('dessins provisoires', () => {
       if (s.kind === 'icon') expect(iconArt(name), s.id).toBeTypeOf('function');
       if (s.kind === 'decor') expect(objects[name] ?? biomeDecor[name.split('_')[0]!]?.[name.split('_')[1]!], s.id).toBeTypeOf('function');
     }
+  });
+});
+
+describe('papier découpé', () => {
+  /** Couleurs posées par `fn`, dans l'ordre. */
+  const fills = (fn: (p: Pen) => void): unknown[] => {
+    const seen: unknown[] = [];
+    const ctx = new Proxy({}, { get: () => () => undefined, set: (_, k, v) => { if (k === 'fillStyle') seen.push(v); return true; } }) as Ctx;
+    fn(new Pen(ctx, 'essai'));
+    return seen;
+  };
+  it('pose des pièces unies avec une ombre, jamais de contour d’encre', () => {
+    const piece = fills((p) => p.rect(10, 10, 60, 60, color.WOOD));
+    expect(piece).toContain(color.WOOD.b); expect(piece).not.toContain(color.INK); expect(piece.some((c) => String(c).startsWith('rgba('))).toBe(true);
+    expect(fills((p) => p.rect(10, 10, 60, 60, color.WOOD, { ink: 0 }))).toEqual([color.WOOD.b]);
+  });
+  it('garde l’encre pour les traits appuyés, et oublie les détails fins', () => {
+    expect(fills((p) => p.line('M0 0 L20 0', 1.6))).toEqual([color.INK]);
+    expect(fills((p) => p.line('M0 0 L20 0', 0.8))).not.toContain(color.INK);
+    expect(fills((p) => p.line('M0 0 L20 0', 0.5))).toEqual([]);
   });
 });
 

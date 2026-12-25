@@ -17,7 +17,7 @@ function Bill({ tone, icon, title, info, onClick }: { tone: 'gold' | 'paper'; ic
   );
 }
 const Small = ({ icon, to, children }: { icon: GlyphName; to: Page; children: ComponentChildren }): JSX.Element =>
-  <Button tone="kraft" icon={icon} onClick={() => go(to)}>{children}</Button>;
+  <Button tone="bare" icon={icon} onClick={() => go(to)}>{children}</Button>;
 
 export function saveInfo(): string {
   const i = soloSave.value?.info;

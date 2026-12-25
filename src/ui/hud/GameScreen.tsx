@@ -9,6 +9,8 @@ import { COMPACT, useMedia } from '../menus/useMedia.ts';
 import { ActionBar } from './ActionBar.tsx';
 import { Advisor } from './Advisor.tsx';
 import { Banners, NewsDesk } from './Banners.tsx';
+import { ChatPanel, ChatPeeks } from './Chat.tsx';
+import type { ChatPort } from './chat.ts';
 import { DrawerHost } from './Drawers.tsx';
 import { EndScreen } from './EndScreen.tsx';
 import { bindKeyboard, bindPointer, guardPage, type KeyAction } from './input.ts';
@@ -31,14 +33,16 @@ export interface GameScreenProps {
   onRestart?: () => void;
   /** En réseau seul l'hôte règle la vitesse. Défaut : oui en solo, non en réseau. */
   isHost?: ReadonlySignal<boolean>;
+  /** Discussion d'une partie réseau à plusieurs humains ; absente en solo. */
+  chat?: ChatPort | null;
   /** Réservé aux démonstrations et aux tests : une autre vue que le rendu 3D. */
   loadView?: LoadView;
 }
 
-export function GameScreen({ session, onExit, onRestart, isHost, loadView }: GameScreenProps): JSX.Element {
+export function GameScreen({ session, onExit, onRestart, isHost, chat, loadView }: GameScreenProps): JSX.Element {
   const compact = useMedia(COMPACT);
   const [hud, desk] = useMemo(() => {
-    const h = new HudState(session);
+    const h = new HudState(session, chat ?? null);
     h.compact.value = compact;
     return [h, new NewsDesk(session)] as const;
   }, [session]);
@@ -84,7 +88,7 @@ export function GameScreen({ session, onExit, onRestart, isHost, loadView }: Gam
         case 'build': case 'flags': case 'heroes': if (!session.spectating.peek()) hud.openDrawer(a.k); return;
         case 'spell': if (!session.spectating.peek()) hud.spellByIndex(a.index); return;
         case 'alert': hud.lastAlert(); return;
-        case 'confirm': hud.confirm(); return;
+        case 'confirm': if (hud.aiming.peek()) hud.confirm(); else hud.toggleChat(true); return;
         case 'pause': session.paused.value = !session.paused.peek(); return;
         case 'speed': if (canSpeed) session.speed.value = nextSpeed(session.speed.peek(), a.step, false); return;
         case 'cancel': if (hud.menu.peek()) closeMenu(); else if (!hud.cancel()) openMenu(); return;
@@ -100,7 +104,7 @@ export function GameScreen({ session, onExit, onRestart, isHost, loadView }: Gam
   const aiming = hud.aiming.value;
   return (
     <HudContext.Provider value={hud}>
-      <div class={`h-root${compact ? ' h-root--compact' : ' h-root--wide'}${aiming ? ' h-root--aiming' : ''}${hud.drawer.value ? ' h-root--drawer' : ''}${hud.selection.value !== null ? ' h-root--sel' : ''}`} ref={root} data-phase={phase}
+      <div class={`h-root${compact ? ' h-root--compact' : ' h-root--wide'}${aiming ? ' h-root--aiming' : ''}${hud.drawer.value ? ' h-root--drawer' : ''}${hud.selection.value !== null ? ' h-root--sel' : ''}`} ref={root} data-phase={phase} data-typing={hud.typing.value && hud.touch.value ? '' : undefined}
         onPointerUp={releaseFocus} onClick={(e) => { if (e.target instanceof Element && e.target.closest('button:not(.h-act, [aria-disabled=true])')) hud.play('ui.click'); }}>
         <div class="h-stage" ref={stageBox} data-testid="stage" />
         {ready && (
@@ -126,6 +130,7 @@ export function GameScreen({ session, onExit, onRestart, isHost, loadView }: Gam
             <div class="h-sel__acts"><Button onClick={onExit} icon="door">{t('hud.end.quit')}</Button>{phase === 'viewError' && <Button tone="gold" onClick={() => setAttempt(attempt + 1)} icon="refresh">{t('hud.error.retry')}</Button>}</div></div></div>
         )}
         {ready && hud.menu.value && !over && <PauseMenu canSpeed={canSpeed} onClose={closeMenu} onExit={onExit} />}
+        {ready && hud.chat && <div class="h-chatlayer"><ChatPeeks box={hud.chat} /><ChatPanel box={hud.chat} /></div>}
         {ready && over && !watching && <EndScreen onWatch={() => { hud.menu.value = false; setWatching(true); }} onExit={onExit} {...(onRestart ? { onRestart } : {})} />}
       </div>
     </HudContext.Provider>

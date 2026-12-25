@@ -6,20 +6,20 @@ import type { Lock } from './derive.ts';
 import { num } from './format.ts';
 
 const PATHS = {
-  pause: <path class="solid" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" />,
-  up: <path d="M12 19V6M6 11.5 12 5.5l6 6" />,
-  trash: <path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13M10.5 10.5v6M13.5 10.5v6" />,
-  save: <path d="M5 4.5h11l3 3v12H5zM8.5 4.5V9h6V4.5M8 19.5v-6h8v6" />,
-  heart: <path class="solid" d="M12 20 4.6 12.4C1 8.500 6.200 2.700 12 8.200c5.800-5.500 11 .3 7.400 4.200z" />,
-  hammer: <path d="M4 20 12.500 11.500M9.500 7 14 3.500l6.500 6.500-3.500 4.500z" />,
-  tent: <path d="M3 19.500 12 5l9 14.500zM12 11l-4 8.500M12 11l4 8.500" />,
+  pause: <path d="M5.8 4.2h4.6v15.6H5.8zM13.6 4.2h4.6v15.6h-4.6z" />,
+  up: <path d="M12 3.4 20 12h-4.8v8.6H8.8V12H4z" />,
+  trash: <><path d="M4 5.4h5V3.4h6v2h5v2.8H4z" /><path fill-rule="evenodd" d="M5.4 9.6h13.2l-1.2 11.2H6.6zM9.2 12h1.8v6H9.2zM13 12h1.8v6H13z" /></>,
+  save: <path fill-rule="evenodd" d="M4 4h12.4L20 7.6V20H4zM8 4v5h7V4zM7.6 13v7h8.8v-7z" />,
+  heart: <path d="M12 20.5 4.2 12.6C.3 8.3 6.2 2.5 12 8c5.8-5.5 11.7.3 7.8 4.6z" />,
+  hammer: <><path class="under" d="m2.8 18.8 9-9 2.6 2.6-9 9z" /><path d="M9 6.8 13.6 2.4 21.6 10.4 17.2 15z" /></>,
+  tent: <><path class="under" d="M12 4 2.2 20.4h19.6z" /><path d="M12 10.4 6.6 20.4h10.8z" /></>,
 } as const;
 export type HudGlyphName = keyof typeof PATHS;
 export function HudGlyph({ name }: { name: HudGlyphName }): JSX.Element {
   return <svg class="k-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{PATHS[name]}</svg>;
 }
 
-/** Jauge à l'encre. `tone` = couleur ; par défaut elle suit la valeur (vert, or, rouge). */
+/** Jauge. `tone` = couleur ; par défaut elle suit la valeur (vert, or, rouge). */
 export function Bar({ value, label, tone, class: cls }: { value: number; label: string; tone?: 'gold' | 'night' | 'moss'; class?: string }): JSX.Element {
   const auto = value > 60 ? 'moss' : value > 30 ? 'gold' : 'seal';
   return (

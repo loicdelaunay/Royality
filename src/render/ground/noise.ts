@@ -18,15 +18,15 @@ function layer(size: number, cells: number, seed: number): Float32Array {
 }
 
 export const NOISE_SIZE = 512;
-/** R : grandes ondulations (12 et 24 cellules), G : déchirure (56), B : dents fines (150), A : fibres du papier. */
+/** R et B : grandes courbes indépendantes (bords coupés aux ciseaux), G : grain moyen (papier qui se consume), A : fibres. */
 export function noisePixels(): Uint8Array {
   const n = NOISE_SIZE;
-  const r1 = layer(n, 12, 11), r2 = layer(n, 24, 12), g1 = layer(n, 56, 13), g2 = layer(n, 97, 14), b1 = layer(n, 150, 15);
+  const r1 = layer(n, 11, 11), r2 = layer(n, 23, 12), g1 = layer(n, 56, 13), g2 = layer(n, 97, 14), b1 = layer(n, 10, 15), b2 = layer(n, 21, 16);
   const px = new Uint8Array(n * n * 4);
   for (let i = 0; i < n * n; i++) {
-    px[i * 4] = Math.round((r1[i]! * 0.68 + r2[i]! * 0.32) * 255);
+    px[i * 4] = Math.round((r1[i]! * 0.78 + r2[i]! * 0.22) * 255);
     px[i * 4 + 1] = Math.round((g1[i]! * 0.7 + g2[i]! * 0.3) * 255);
-    px[i * 4 + 2] = Math.round(b1[i]! * 255);
+    px[i * 4 + 2] = Math.round((b1[i]! * 0.78 + b2[i]! * 0.22) * 255);
     px[i * 4 + 3] = 128;
   }
   // Fibres : petits traits clairs ou sombres dans tous les sens, sur un grain fin.

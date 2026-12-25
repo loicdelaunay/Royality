@@ -23,15 +23,15 @@ export function slotLabel(s: LobbySlot): string {
   return s.kind === 'bot' ? botLabel(s.bot?.level ?? 2) : s.name || t('options.namePlaceholder');
 }
 
+/** Fanion découpé : hampe, étoffe à la couleur du royaume, bord de papier. Libre, il reste en carton. */
 function Pennant({ color, label }: { color: string | null; label: string }): JSX.Element {
-  const ink = color ? inkOn(color) : '#5a4a38';
+  const cloth = 'M12 5l28 2.5-6.5 8.5 6.5 8.5-28 1.5z', pole = 'M10 4h4v41h-4z';
   return (
     <svg viewBox="0 0 44 48" width="44" height="48" aria-hidden="true" stroke-linejoin="round">
-      <ellipse cx="24" cy="44" rx="11" ry="3" fill="rgba(30,22,12,.3)" />
-      <path d="M12 45V5M12 6l27 2.5-6 8 6 8.5-27 1z" fill="none" stroke="#fffaf0" stroke-width="7.5" stroke-linecap="round" />
-      <path d="M12 45V5" stroke="#2b2118" stroke-width="3" stroke-linecap="round" />
-      <path d="M12 6l27 2.5-6 8 6 8.5-27 1z" fill={color ?? '#f6efdf'} stroke="#2b2118" stroke-width="1.6" stroke-dasharray={color ? undefined : '3 2.5'} />
-      <text x="21.5" y="21" text-anchor="middle" font-size="14" font-weight="800" fill={ink}>{label}</text>
+      <g fill="#23170a" fill-opacity=".3" transform="translate(2 3)"><path d={pole} /><path d={cloth} /></g>
+      <g fill="#fbf5e8" stroke="#fbf5e8" stroke-width="4.5"><path d={pole} /><path d={cloth} /></g>
+      <path d={pole} fill="#6d4a33" /><path d={cloth} fill={color ?? '#e8d6ae'} />
+      <text x="22" y="21" text-anchor="middle" font-size="14" font-weight="800" fill={color ? inkOn(color) : '#5c4a35'}>{label}</text>
     </svg>
   );
 }

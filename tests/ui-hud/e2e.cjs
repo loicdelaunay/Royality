@@ -1,10 +1,10 @@
 /**
  * Essai de bout en bout de l'écran de partie avec la VRAIE simulation, à la souris puis au doigt.
- *   node tests/ui-hud/e2e.cjs [http://127.0.0.1:8841] [dossier de captures] [real|mock]
+ *   node tests/ui-hud/e2e.cjs [http://127.0.0.1:8860] [dossier de captures] [real|mock]
  * Il faut un serveur Vite ouvert sur la racine du projet (la page est dev/hud.html).
  */
 const { chromium } = require('playwright');
-const base = process.argv[2] ?? 'http://127.0.0.1:8841';
+const base = process.argv[2] ?? 'http://127.0.0.1:8860';
 const shots = process.argv[3];
 const viewKind = process.argv[4] ?? 'mock';
 

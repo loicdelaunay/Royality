@@ -6,7 +6,7 @@ import { HEROES_BY_RACE } from '../../../sim/content/units.ts';
 import { PLAYER_COLORS } from '../../../sim/content/colors.ts';
 import type { ChatMsg, LobbyState } from '../../../net/protocol.ts';
 import type { RoomView } from '../../../net/api.ts';
-import type { MatchOptions } from '../../../sim/types.ts';
+import { RACES, type MatchOptions } from '../../../sim/types.ts';
 import { has, t } from '../../../i18n/index.ts';
 import { Button, Glyph, Icon, Select, SpriteImg, TextField, Toggle, toast, Tooltip } from '../../kit/index.ts';
 import type { LobbyControl } from './controller.ts';
@@ -14,7 +14,15 @@ import type { RacePick } from './SlotRow.tsx';
 
 export function RaceCard({ race }: { race: RacePick }): JSX.Element {
   if (race === 'random') {
-    return <div class="racecard"><span class="racecard__dice"><Glyph name="dice" /></span><div><h3>{t('lobby.random')}</h3><p>{t('lobby.randomDesc')}</p></div></div>;
+    return (
+      <div class="racecard">
+        <span class="racecard__dice"><Glyph name="dice" /></span>
+        <div class="racecard__text"><h3>{t('lobby.random')}</h3><p>{t('lobby.randomDesc')}</p></div>
+        <ul class="racecard__heroes">
+          {RACES.map((r) => <li key={r}><span class="racecard__hero racecard__hero--cut"><SpriteImg id={`p/${r}_advisor`} /><small>{t(`race.${r}.name`)}</small></span></li>)}
+        </ul>
+      </div>
+    );
   }
   return (
     <div class="racecard" key={race}>
@@ -118,8 +126,8 @@ export function Chat({ ctl, lobby }: { ctl: LobbyControl; lobby: LobbyState }): 
     <div class="chat">
       <ol class="chat__log scroll" ref={log} aria-live="polite" tabIndex={0} aria-label={t('lobby.chat')}>
         {msgs.length === 0 && <li class="chat__none">{free ? t('lobby.chatEmpty') : t('lobby.chatPublic')}</li>}
-        {msgs.map((m, i) => (
-          <li key={i}><span class="dot" style={{ background: PLAYER_COLORS[lobby.slots[m.slot]?.color ?? -1]?.hex ?? '#8b7c64' }} /><b>{m.from}</b> <span>{chatLine(m)}</span></li>
+        {msgs.map((m) => (
+          <li key={m.id}><span class="dot" style={{ background: PLAYER_COLORS[m.color ?? -1]?.hex ?? '#8b7c64' }} /><b>{m.from}</b> <span>{chatLine(m)}</span></li>
         ))}
       </ol>
       {free ? (

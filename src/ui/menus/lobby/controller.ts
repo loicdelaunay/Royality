@@ -3,8 +3,8 @@ import { computed, signal, type ReadonlySignal } from '@preact/signals';
 import {
   createLobby, DEFAULT_BOT, lobbyProblem, lobbyToMatch, mapCapacity, moveHuman, patchSlot, setMap, setOptions, setSlotKind, type LobbyProblem,
 } from '../../../game/lobby.ts';
-import type { NetClient, RoomView } from '../../../net/api.ts';
-import type { ChatMsg, LobbyPatch, LobbySlot, LobbyState } from '../../../net/protocol.ts';
+import type { ChatLine, NetClient, RoomView, StartRefusal } from '../../../net/api.ts';
+import type { LobbyPatch, LobbySlot, LobbyState } from '../../../net/protocol.ts';
 import { PLAYER_COLORS } from '../../../sim/content/colors.ts';
 import { FIXED_MAPS } from '../../../sim/map/index.ts';
 import { BIOMES, MAX_PLAYERS, RACES, type BotConfig, type MapSpec, type MatchConfig, type MatchOptions } from '../../../sim/types.ts';
@@ -16,7 +16,7 @@ export interface LobbyControl {
   readonly mode: 'solo' | 'net';
   readonly lobby: ReadonlySignal<LobbyState | null>;
   readonly room: ReadonlySignal<RoomView | null>;
-  readonly chat: ReadonlySignal<ChatMsg[]>;
+  readonly chat: ReadonlySignal<ChatLine[]>;
   /** L'hôte (toujours vrai en solo) choisit la carte, les règles et règle les IA. */
   readonly isHost: ReadonlySignal<boolean>;
   /** Mon emplacement, -1 si aucun. */
@@ -35,6 +35,12 @@ export interface LobbyControl {
   phrase(n: number): void;
   start(): void;
 }
+
+/** Refus de lancer, expliqué à l'hôte. */
+export const REFUSAL: Record<StartRefusal, string> = {
+  tooFew: 'lobby.problem.tooFew', oneTeam: 'lobby.problem.oneTeam', notReady: 'lobby.problem.notReadyYet',
+  linking: 'lobby.linking', started: 'lobby.alreadyStarted', notHost: 'net.error.notHost',
+};
 
 const ME = 'me';
 const KEY = 'royality.lobby.v1';
@@ -104,7 +110,7 @@ export function soloControl(name: string, launch: (c: MatchConfig) => void): Lob
   };
 }
 
-export function netControl(net: NetClient, onRefused: (reason: string) => void): LobbyControl {
+export function netControl(net: NetClient, onRefused: (reason: StartRefusal) => void): LobbyControl {
   const isHost = computed(() => net.room.value?.isHost ?? false);
   const mine = computed(() => { const me = net.room.value?.me; return me ? net.lobby.value?.slots.findIndex((s) => s.peer === me) ?? -1 : -1; });
   return {

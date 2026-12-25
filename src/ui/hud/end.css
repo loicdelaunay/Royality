@@ -1,14 +1,14 @@
 /* Chargement, échec, entracte et rideau final. */
 .h-load, .h-end, .h-fail { position: absolute; inset: 0; display: grid; place-items: center; background: var(--night-3); z-index: 10; padding: calc(0.8rem + var(--safe-t)) calc(0.8rem + var(--safe-r)) calc(0.8rem + var(--safe-b)) calc(0.8rem + var(--safe-l)); }
 .h-load__scene, .h-end__scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.h-load__sheet, .h-fail__sheet { position: relative; width: min(30rem, 100%); padding: 1rem 1.5rem 1.2rem; display: grid; gap: 0.6rem; align-self: end; margin-bottom: 6vh; }
+.h-load__sheet, .h-fail__sheet { position: relative; width: min(31rem, 100%); padding: 1.3rem 1.8rem 1.6rem; display: grid; gap: 0.7rem; align-self: end; margin-bottom: 6vh; }
 .h-load__sheet h1, .h-fail__sheet h1 { font-size: var(--fs-2xl); }
-.h-load__bar { height: 1rem; border: 2px solid var(--ink); border-radius: 5px 8px 4px 7px; background: var(--kraft-2); overflow: hidden; }
+.h-load__bar { height: 0.9rem; border-radius: 4px 6px 4px 5px; background: #e0cfa6; box-shadow: inset 1px 3px 0 rgb(35 23 10 / 0.16); overflow: hidden; }
 .h-load__bar i { display: block; height: 100%; background: var(--gold); transform-origin: 0 50%; transition: transform var(--t-med) var(--ease-out); }
 .h-load__bar--idle i { width: 28%; animation: h-shuttle 1.3s ease-in-out infinite alternate; }
 @keyframes h-shuttle { from { transform: translateX(-10%); } to { transform: translateX(267%); } }
 .h-load__tip { font-family: var(--font-speech); font-size: var(--fs-l); line-height: 1.2; text-wrap: pretty; }
-.h-fail { background: rgb(14 22 33 / 0.8); } .h-fail__sheet { align-self: center; margin: 0; }
+.h-fail { background: rgb(20 31 45 / 0.8); } .h-fail__sheet { align-self: center; margin: 0; }
 
 /* ───────── Entracte ───────── */
 .h-menu { display: grid; gap: 0.6rem; }
@@ -20,7 +20,7 @@
 .h-keys h3 { font-family: var(--font-title); font-size: var(--fs-l); margin-bottom: 0.3rem; }
 .h-keys dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 1.2rem; }
 .h-keys dl > div { display: flex; align-items: center; gap: 0.6rem; } .h-keys dt { min-width: 5.2rem; }
-.h-keys kbd { display: inline-block; padding: 0.05rem 0.4rem; font: 700 var(--fs-s)/1.4 var(--font-text); font-variant-numeric: lining-nums; background: var(--paper-hi); border: 1.5px solid var(--ink); border-radius: 4px; white-space: pre; }
+.h-keys kbd { display: inline-block; padding: 0.05rem 0.4rem; font: 700 var(--fs-s)/1.4 var(--font-text); font-variant-numeric: lining-nums; background: var(--kraft); border-radius: 3px 4px 3px 5px; box-shadow: 1px 2px 0 rgb(35 23 10 / 0.28); white-space: pre; }
 .h-keys dd { font-size: var(--fs-s); color: var(--ink-2); }
 .h-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.1rem 2rem; align-items: center; }
 .h-options__row { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; font-weight: 700; } .h-options__row > :last-child { min-width: 10rem; }
@@ -30,7 +30,7 @@
 .h-end { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .h-end { animation: k-fade var(--t-slow); }
 .h-end--defeat .h-end__scene { filter: saturate(0.75); }
-.h-end__sheet { position: relative; display: flex; flex-direction: column; width: min(60rem, 100%); max-height: 100%; padding: 0.8rem 0; animation: k-set var(--t-slow) var(--ease-set); }
+.h-end__sheet { position: relative; display: flex; flex-direction: column; width: min(60rem, 100%); max-height: 100%; padding: 1.2rem 0; animation: k-set var(--t-slow) var(--ease-set); }
 .h-end__head { display: flex; align-items: center; gap: 1.2rem; padding: 0 1.6rem 0.5rem; }
 .h-end__advisor { width: 6.5rem; height: 6.5rem; margin-top: -2.6rem; }
 .h-end__head h1 { font-family: var(--font-title); font-size: var(--fs-3xl); line-height: 0.95; }
@@ -44,26 +44,27 @@
 .h-end table { width: 100%; border-collapse: collapse; font-size: var(--fs-s); }
 .h-end th, .h-end td { padding: 0.35rem 0.6rem; text-align: end; vertical-align: bottom; } .h-end thead th { line-height: 1.1; color: var(--ink-2); font-weight: 700; }
 .h-end th:first-child { text-align: start; white-space: nowrap; position: sticky; left: 0; background: var(--paper); }
-.h-end tbody tr { border-top: 1.5px dashed var(--kraft-2); } .h-end tbody td { font-size: var(--fs-m); }
+.h-end tbody tr { border-top: var(--rule); } .h-end tbody td { font-size: var(--fs-m); }
 .h-end tbody th { font-size: var(--fs-m); } .h-end tbody th .k-sprite { display: inline-block; vertical-align: -0.2em; margin-inline-start: 0.35rem; }
-.h-end__me td, .h-end__me th { background: var(--kraft) !important; font-weight: 800; }
+.h-end__me td, .h-end__me th { background: var(--gold-soft) !important; font-weight: 800; }
 .h-end__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; padding: 0.7rem 1.6rem 0; }
 
 .h-chart { position: relative; touch-action: pan-y; }
 .h-chart svg { display: block; overflow: visible; }
 .h-chart text { font: 500 var(--fs-xs) var(--font-text); fill: var(--ink-2); font-variant-numeric: lining-nums tabular-nums; }
 .h-chart text.h-chart__name { fill: var(--ink); font-weight: 700; }
-.h-chart__grid { stroke: var(--kraft-2); stroke-width: 1; } .h-chart__base { stroke: var(--ink); stroke-width: 1.5; }
+.h-chart__grid { stroke: #e2d3af; stroke-width: 1; } .h-chart__base { stroke: var(--kraft-2); stroke-width: 2; }
 .h-chart__cross { stroke: var(--ink-3); stroke-width: 1; }
 .h-chart path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.h-chart__ink { stroke: var(--ink); stroke-width: 4; } .h-chart__line { stroke-width: 2.2; }
-.h-chart__dot { stroke: var(--ink); stroke-width: 1.5; } .h-chart__lead { stroke: var(--ink-3); stroke-width: 1; }
-.h-chart__tip { position: absolute; top: 0; padding: 0.35rem 0.7rem; font-size: var(--fs-s); pointer-events: none; line-height: 1.25; background: var(--paper-hi); border: 1.5px solid var(--ink); border-radius: 4px 6px 3px 5px; box-shadow: var(--shadow-cut); }
+/* Un bord de papier sépare les courbes qui se croisent. */
+.h-chart__ink { stroke: var(--paper); stroke-width: 6; } .h-chart__line { stroke-width: 3.2; }
+.h-chart__dot { stroke: var(--paper); stroke-width: 2; } .h-chart__lead { stroke: var(--ink-3); stroke-width: 1; }
+.h-chart__tip { position: absolute; top: 0; padding: 0.35rem 0.7rem; font-size: var(--fs-s); pointer-events: none; line-height: 1.25; background: var(--paper-hi); border-radius: 4px 6px 3px 5px; box-shadow: var(--cast); }
 .h-chart__tip dl > div { display: flex; justify-content: space-between; gap: 1rem; } .h-chart__tip dd { font-weight: 800; }
 
-@media (max-height: 600px), (max-width: 1023px) {
-  .h-load__sheet { padding: 0.6rem 1.1rem 0.8rem; gap: 0.4rem; margin-bottom: 2vh; }
-  .h-end__sheet { padding: 0.4rem 0; } .h-end__head { padding: 0 1rem 0.2rem; gap: 0.7rem; } .h-end__advisor { width: 4rem; height: 4rem; margin-top: 0; }
+@media (max-height: 600px), (max-width: 1079px) {
+  .h-load__sheet { padding: 0.8rem 1.3rem 1rem; gap: 0.45rem; margin-bottom: 2vh; }
+  .h-end__sheet { padding: 0.7rem 0 0.6rem; } .h-end__head { padding: 0 1rem 0.2rem; gap: 0.7rem; } .h-end__advisor { width: 4rem; height: 4rem; margin-top: 0; }
   .h-end__head h1 { font-size: var(--fs-xl); } .h-end__head p { font-size: var(--fs-s); line-height: 1.2; } .h-end__body section:first-child h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .h-end__head q { font-size: var(--fs-m); } .h-end__body { padding: 0 1rem; } .h-end__foot { padding: 0.4rem 1rem 0; }
 }

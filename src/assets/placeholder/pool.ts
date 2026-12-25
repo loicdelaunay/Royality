@@ -1,6 +1,9 @@
-/** Répartit les travaux de dessin entre quelques workers ; sans worker, dessine dans la page par tranches de 10 ms. */
-import type { Canvas } from './finish.ts';
-import { runJob, type Job, type JobResult } from './jobs.ts';
+/**
+ * Répartit les travaux de dessin entre quelques workers ; sans worker, dessine dans la page par tranches de 10 ms.
+ * Les dessins ne sont téléchargés qu'au premier travail : ici, que des imports de types.
+ */
+import type { Canvas } from './canvas.ts';
+import type { Job, JobResult } from './jobs.ts';
 import type { FromWorker, ToWorker } from './worker.ts';
 
 type Result = JobResult<Canvas | ImageBitmap>;
@@ -22,6 +25,7 @@ function runHere(t: Task): void {
     let t0 = performance.now();
     const breathe = async (): Promise<void> => { if (performance.now() - t0 > 10) { await nextTurn(); t0 = performance.now(); } };
     try {
+      const { runJob } = await import('./jobs.ts');
       await breathe();
       const run = await runJob(t.job, breathe, t.step);
       t.ok(run.result);

@@ -1,10 +1,11 @@
 /** Petites images face caméra (projectiles, particules, chiffres) : un seul appel de dessin par lot. */
 import {
-  BufferAttribute, DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh,
+  BufferAttribute, DoubleSide, GLSL3, InstancedBufferGeometry, InterleavedBufferAttribute, Mesh,
   NoBlending, NormalBlending, RawShaderMaterial, type IUniform, type Object3D,
 } from 'three';
 import type { SpriteRef } from '../../assets/library.ts';
 import type { SharedUniforms } from '../cutouts.ts';
+import { send, stream, type Stream } from '../stream.ts';
 
 const STRIDE = 16;
 const VERT = /* glsl */ `
@@ -57,9 +58,8 @@ const quad = new BufferAttribute(new Uint16Array([0, 2, 1, 1, 2, 3]), 1);
 
 export class FxBatch {
   private readonly data: Float32Array;
-  private readonly buffer: InstancedInterleavedBuffer;
+  private readonly stream: Stream;
   private readonly mesh: Mesh<InstancedBufferGeometry, RawShaderMaterial>;
-  private readonly range = { start: 0, count: 0 };
   private readonly parent: Object3D;
   private readonly capacity: number;
   private n = 0;
@@ -69,11 +69,10 @@ export class FxBatch {
     this.parent = parent;
     this.capacity = capacity;
     this.data = new Float32Array(capacity * STRIDE);
-    this.buffer = new InstancedInterleavedBuffer(this.data, STRIDE, 1);
-    this.buffer.setUsage(DynamicDrawUsage);
+    this.stream = stream(this.data, STRIDE);
     const g = new InstancedBufferGeometry();
     g.setAttribute('corner', corners); g.setIndex(quad);
-    (['iPos', 'iUv', 'iShape', 'iColor'] as const).forEach((name, i) => g.setAttribute(name, new InterleavedBufferAttribute(this.buffer, 4, i * 4)));
+    (['iPos', 'iUv', 'iShape', 'iColor'] as const).forEach((name, i) => g.setAttribute(name, new InterleavedBufferAttribute(this.stream.buffer, 4, i * 4)));
     g.instanceCount = 0;
     const m = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide,
@@ -100,10 +99,7 @@ export class FxBatch {
     this.mesh.geometry.instanceCount = this.n;
     this.mesh.visible = this.n > 0;
     if (!this.n) return;
-    this.range.start = 0; this.range.count = this.n * STRIDE;
-    this.buffer.updateRanges.length = 0;
-    this.buffer.updateRanges.push(this.range);
-    this.buffer.needsUpdate = true;
+    send(this.stream, this.n * STRIDE);
   }
   dispose(): void { this.parent.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
 }

@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
 import { RULES } from '../../sim/content/index.ts';
 import { readStore, writeStore } from '../store.ts';
-import { Button, Icon, SpriteImg, Tooltip } from '../kit/index.ts';
+import { Button, Glyph, Icon, SpriteImg, Tooltip } from '../kit/index.ts';
 import { Bar, Cost, Portrait } from './bits.tsx';
 import { BountyBox, Stats } from './Bounty.tsx';
 import { BuildingBody } from './BuildingCard.tsx';
@@ -18,7 +18,7 @@ const FOLD = 'royality.sheet.folded';
 export function SelectionPanel(): JSX.Element | null {
   const hud = useHud();
   const id = hud.selection.value;
-  const vm = useSim((sim, h) => selectionVM(sim, h.slot, id, h.session.spectating.value), [id]);
+  const vm = useSim((sim, h) => selectionVM(sim, h.slot, id, h.session.spectating.value, id === null ? undefined : h.lastKnown(id)), [id]);
   const compact = hud.compact.value;
   const [folded, setFolded] = useState(() => readStore(FOLD) === true);
   if (!vm) return null;
@@ -37,6 +37,7 @@ export function SelectionPanel(): JSX.Element | null {
       {vm.k !== 'flag' && <div class="h-sel__hp"><Bar value={percent(vm.hp, vm.maxHp)} label={t('hud.sel.hp', { hp: num(vm.hp), max: num(vm.maxHp) })} /><span class="num">{num(vm.hp)}</span></div>}
       {!hidden && (
         <div class="h-sel__body scroll">
+          {vm.k === 'building' && vm.stale && <p class="h-note" title={t('hud.sel.lastKnownTip')} data-testid="stale"><Glyph name="eye" /><strong>{t('hud.sel.lastKnown')}</strong></p>}
           {vm.k === 'building' ? <BuildingBody b={vm} /> : vm.k === 'unit' ? <UnitBody u={vm} /> : <FlagBody f={vm} />}
         </div>
       )}

@@ -2,7 +2,7 @@
 import { CREAM, DARKWOOD, FIRE, GOLD, HUMAN, IRON, MOSS, WOOD, tone, type Tone } from './color.ts';
 import type { Pen } from './pen.ts';
 import {
-  anvil, arrow, awning, banner, barrel, bell, bow, coin, coins, crate, crossed, crown, flag, ground, hammer, lantern, mug, ore, sack, scales, shield,
+  anvil, arrow, awning, banner, barrel, bell, bow, coin, coins, crate, crossed, crown, flag, ground, hammer, mug, ore, sack, scales, shield,
   smoke, star, stones, sun, sword, target, tombstone, tuft,
 } from './props.ts';
 
@@ -12,20 +12,13 @@ const FLAT = { ink: 0, shade: 0, drop: 0 } as const;
 
 export function wall(p: Pen, x: number, y: number, w: number, h: number, t: Tone = W): void {
   p.rect(x, y, w, h, t, { light: 0.5 });
-  stones(p, x, y, w, h, t.d, Math.max(2, Math.round((w * h) / 420)));
+  stones(p, x, y, w, h, t.d);
 }
 export function crenel(p: Pen, x: number, y: number, w: number, n: number, t: Tone = W, h = 9): void {
   const s = w / (n * 2 - 1), v: number[] = [x, y + h];
   for (let i = 0; i < n; i++) { const a = x + i * 2 * s; v.push(a, y, a + s, y); if (i < n - 1) v.push(a + s, y + h * 0.6, a + 2 * s, y + h * 0.6); }
   v.push(x + w, y + h);
   p.poly(v, t, { shade: 0.7 });
-}
-/** Tuiles en écailles sur un toit. */
-function scalesOn(p: Pen, rows: readonly (readonly [number, number, number])[], color: string): void {
-  for (const [y, x0, x1] of rows) {
-    const n = Math.max(2, Math.round((x1 - x0) / 10)), s = (x1 - x0) / n;
-    for (let i = 0; i < n; i++) if (p.r.next() < 0.62) p.curve([x0 + i * s + 1, y, x0 + (i + 0.5) * s, y + 3.6, x0 + (i + 1) * s - 1, y], 0.5, color);
-  }
 }
 /** Toit pentu vu de face : pignon triangulaire légèrement galbé. */
 export function gable(p: Pen, cx: number, y: number, w: number, h: number, t: Tone = R): void {
@@ -35,25 +28,21 @@ export function gable(p: Pen, cx: number, y: number, w: number, h: number, t: To
 /** Toit long vu de côté. */
 export function roof(p: Pen, x: number, y: number, w: number, h: number, inset = 12, t: Tone = R): void {
   p.s(`M${x} ${y} Q${x + inset * 0.7} ${y - h * 0.45} ${x + inset} ${y - h} L${x + w - inset} ${y - h} Q${x + w - inset * 0.7} ${y - h * 0.45} ${x + w} ${y} Q${x + w / 2} ${y + 4} ${x} ${y} Z`, t, { light: 0.6 });
-  const rows = Math.max(1, Math.floor(h / 10));
-  scalesOn(p, Array.from({ length: rows }, (_, i) => { const f = (i + 0.6) / rows; return [y - h + h * f, x + inset * (1 - f) + 5, x + w - inset * (1 - f) - 8] as const; }), t.d);
 }
 export function cone(p: Pen, cx: number, y: number, w: number, h: number, t: Tone = R, ball = true): void {
   const a = w / 2;
   p.s(`M${cx - a} ${y} Q${cx - a * 0.35} ${y - h * 0.4} ${cx} ${y - h} Q${cx + a * 0.35} ${y - h * 0.4} ${cx + a} ${y} Q${cx} ${y + 7} ${cx - a} ${y} Z`, t, { light: 0.7 });
-  scalesOn(p, [[y - h * 0.18, cx - a * 0.6, cx + a * 0.5], [y - h * 0.42, cx - a * 0.32, cx + a * 0.3]], t.d);
   if (ball) p.ell(cx, y - h - 2, 3.2, 3.2, GOLD, { drop: 0 });
 }
 export function win(p: Pen, x: number, y: number, w: number, h: number, lit = false): void {
-  const c = lit ? { b: '#ffdf85', d: '#e5a83c', l: '#fff6cc' } : { b: '#4f6378', d: '#36475a', l: '#8fa6b8' };
+  const c = lit ? { b: '#64503d', d: '#46372a', l: '#8a705a' } : { b: '#4f6378', d: '#36475a', l: '#8fa6b8' };
   p.s(`M${x - w / 2} ${y + h / 2} L${x - w / 2} ${y - h * 0.18} Q${x} ${y - h * 0.82} ${x + w / 2} ${y - h * 0.18} L${x + w / 2} ${y + h / 2} Z`, c, { shade: 0.6, drop: 0, ink: 0.9 });
-  if (w > 7) { p.line(`M${x} ${y - h * 0.45} L${x} ${y + h / 2}`, 0.6); p.line(`M${x - w / 2} ${y + h * 0.08} L${x + w / 2} ${y + h * 0.08}`, 0.6); }
+
 }
 export function door(p: Pen, x: number, y: number, w: number, h: number, t: Tone = WOOD, frame: Tone = W): void {
   const d = (a: number, b: number): string => `M${x - a} ${y} L${x - a} ${y - b * 0.55} Q${x - a} ${y - b} ${x} ${y - b} Q${x + a} ${y - b} ${x + a} ${y - b * 0.55} L${x + a} ${y} Z`;
   p.s(d(w / 2 + 4, h + 4), frame, { drop: 0.7 });
   p.s(d(w / 2, h), t, { drop: 0, ink: 0.8 });
-  for (let i = 1; i < Math.round(w / 7); i++) { const X = x - w / 2 + (i * w) / Math.round(w / 7); p.line(`M${X} ${y - h * 0.8} L${X} ${y - 1}`, 0.5); }
   p.dot(x + w * 0.28, y - h * 0.4, 1.7, GOLD.l);
 }
 /** Mur à colombages : torchis crème et poutres sombres. */
@@ -99,7 +88,7 @@ function palace(p: Pen, lv: number): void {
   door(p, 100, 186, 34, 44, DARKWOOD);
   p.line('M88 146 L88 184', 0.8, IRON.d, 0); p.line('M112 146 L112 184', 0.8, IRON.d, 0);
   crown(p, 100, 132, lv >= 2 ? 24 : 18);
-  if (lv >= 3) { lantern(FIRE)(p, 76, 166, 15); lantern(FIRE)(p, 124, 166, 15); }
+
 }
 /** Caserne des chevaliers. */
 function guild1(p: Pen, lv: number): void {
@@ -141,14 +130,14 @@ function guild3(p: Pen, lv: number): void {
   door(p, 47, 186, 26, 40, WOOD);
   sun()(p, 47, 124, 30);
   banner(p, 84, 118, 12, 40); banner(p, 112, 118, 12, 40); banner(p, 140, 118, 12, 40);
-  if (lv >= 2) { flag(p, 162, 42, 12, 20, 1); p.line('M74 183 L174 183', 2, GOLD.b, 0); lantern(FIRE)(p, 74, 168, 15); }
+  if (lv >= 2) { flag(p, 162, 42, 12, 20, 1); p.line('M74 183 L174 183', 2, GOLD.b, 0); }
 }
 /** Tour des mages : penchée, chapeau étoilé, orbe. */
 function guild4(p: Pen, lv: number): void {
   base(p);
   wall(p, 104, 138, 70, 48); roof(p, 98, 141, 84, 28, 14); win(p, 152, 162, 14, 16, true);
   if (lv >= 2) { p.tube([134, 112, 150, 92, 152, 74], [9, 8, 7], W); wall(p, 138, 58, 30, 26); cone(p, 153, 60, 46, 36); win(p, 153, 72, 9, 13, true); }
-  p.s('M40 186 L50 84 L96 84 L112 186 Z', W, { light: 0.6 }); stones(p, 52, 96, 44, 84, W.d, 10);
+  p.s('M40 186 L50 84 L96 84 L112 186 Z', W, { light: 0.6 }); stones(p, 52, 96, 44, 84, W.d);
   p.s('M38 86 L46 72 L102 72 L110 86 L98 94 L48 94 Z', GOLD, { shade: 0.8 });
   // Chapeau
   p.s(`M28 76 Q60 66 64 42 Q68 22 ${lv >= 2 ? 96 : 92} 12 Q84 30 90 46 Q98 68 120 74 Q74 90 28 76 Z`, R, { light: 0.8 });
@@ -168,13 +157,13 @@ function market(p: Pen, lv: number): void {
   p.rect(24, 160, 70, 24, WOOD); p.rect(106, 160, 70, 24, WOOD);
   const fruit = (x: number, c: string): void => { for (const [dx, dy] of [[0, 0], [8, 0], [16, 0], [4, -6], [12, -6]] as const) p.ell(x + dx, 158 + dy, 4.4, 4.4, c, { drop: 0, ink: 0.7 }); };
   fruit(32, '#c9473a'); fruit(64, '#e0a526'); fruit(114, '#7da544'); sack(p, 156, 153, 20); coins(p, 142, 156, 13);
-  awning(p, 8, 118, 88, 18, 6); awning(p, 104, 118, 88, 18, 6);
+  awning(p, 8, 118, 88, 18, 4); awning(p, 104, 118, 88, 18, 4);
   barrel(p, 186, 176, 22); crate(p, 14, 177, 20);
-  if (lv >= 2) { lantern(FIRE)(p, 100, 142, 17); crate(p, 30, 178, 16); }
+  if (lv >= 2) { crate(p, 30, 178, 16); }
 }
 function forge(p: Pen, lv: number): void {
   base(p);
-  p.rect(138, 52, 28, 88, tone('#a65a42'), { light: 0.6 }); for (const y of [68, 80, 92]) p.line(`M140 ${y} L164 ${y}`, 0.5, '#6f3a2b'); p.rect(133, 46, 38, 10, W);
+  p.rect(138, 52, 28, 88, tone('#a65a42'), { light: 0.6 }); p.rect(133, 46, 38, 10, W);
   smoke(p, 150, 46, 11);
   if (lv >= 2) { p.rect(104, 56, 20, 60, tone('#a65a42')); p.rect(100, 50, 28, 9, W); }
   wall(p, 28, 104, 144, 82); roof(p, 18, 109, 164, 42, 22);
@@ -197,13 +186,13 @@ function inn(p: Pen): void {
   door(p, 82, 186, 28, 42, WOOD); win(p, 130, 154, 24, 22, true); win(p, 54, 152, 11, 20, true);
   awning(p, 60, 128, 46, 9, 4, 4); p.tube([150, 128, 188, 128], [4, 3], IRON, { drop: 0 }); p.line('M168 128 L168 138', 0.9);
   p.rect(150, 134, 38, 38, WOOD, { light: 0.6 }); mug(p, 170, 154, 30); flag(p, 38, 60, 40, 26, 1);
-  barrel(p, 24, 173, 30); lantern(FIRE)(p, 106, 152, 16); p.rect(146, 178, 40, 7, WOOD); banner(p, 32, 130, 13, 36);
+  barrel(p, 24, 173, 30); p.rect(146, 178, 40, 7, WOOD); banner(p, 32, 130, 13, 36);
 }
 /** Tour de guet, repère 124 × 200. */
 function tower(p: Pen, lv: number): void {
   ground(p, PAVE, 10, 114, 187, 7);
   const top = lv >= 2 ? 78 : 62;
-  p.s(`M28 186 L34 ${top} L90 ${top} L96 186 Z`, W, { light: 0.6 }); stones(p, 38, top + 10, 48, 170 - top, W.d, 12);
+  p.s(`M28 186 L34 ${top} L90 ${top} L96 186 Z`, W, { light: 0.6 }); stones(p, 38, top + 10, 48, 170 - top, W.d);
   p.s(`M20 ${top - 12} L104 ${top - 12} L92 ${top + 8} L32 ${top + 8} Z`, W, { shade: 0.8 }); crenel(p, 18, top - 26, 88, 5, W, 16);
   if (lv >= 2) {
     wall(p, 40, top - 46, 44, 34); cone(p, 62, top - 44, 62, 28); win(p, 62, top - 30, 10, 14, true); p.line(`M22 ${top + 6} L102 ${top + 6}`, 1.6, GOLD.b, 0);
@@ -248,7 +237,7 @@ function unique(p: Pen, lv: number): void {
   p.s('M80 160 Q80 132 104 132 Q124 132 124 160 Z', CREAM, { light: 0.6 }); p.rect(78, 158, 48, 12, WOOD); for (const x of [88, 116]) { p.ell(x, 175, 10, 10, WOOD, { drop: 0 }); p.ell(x, 175, 3, 3, GOLD, { drop: 0 }); }
   p.s('M92 158 L92 142 Q102 134 112 142 L112 158 Z', p.cloth, { drop: 0, ink: 0.8 });
   awning(p, 26, 130, 40, 12, 4, 4); awning(p, 134, 130, 40, 12, 4, 4); crate(p, 40, 174, 22); sack(p, 58, 176, 20); barrel(p, 146, 172, 26); sack(p, 166, 176, 22);
-  if (lv >= 2) { lantern(FIRE)(p, 70, 118, 14); lantern(FIRE)(p, 130, 118, 14); p.line('M22 90 L178 90', 1.8, GOLD.b, 0); }
+  if (lv >= 2) { p.line('M22 90 L178 90', 1.8, GOLD.b, 0); }
 }
 function house(p: Pen): void {
   base(p);

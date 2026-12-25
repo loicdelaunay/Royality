@@ -144,7 +144,7 @@ class View implements GameView {
     cam.steady = calm;
     this.speech.muted = !settings.bubbles.peek();
     cam.update(dt);
-    c.unitScale = 1.34 - 0.34 * cam.zoom;
+    c.unitScale = 1.5 - 0.35 * cam.zoom;
     c.parts.scale = 1.45 - 0.45 * cam.zoom;
     c.fog.update(c.sim, c.team, c.reveal, dt);
 

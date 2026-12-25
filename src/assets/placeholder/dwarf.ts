@@ -1,7 +1,7 @@
 /** Bâtiments nains : granit trapu, toits de cuivre rivetés, cheminées, runes ambrées. Repère 200 × 200, sol à y = 186. */
 import { DARKWOOD, DWARF, GOLD, IRON, WOOD, tone, type Tone } from './color.ts';
 import type { Pen } from './pen.ts';
-import { anvil, awning, axe, banner, barrel, bomb, coin, coins, crate, crossbow, crossed, crown, flag, flame, gear, gem, ground, hammer, lantern, mug, pickaxe, rivets, rune, sack, scales, shield, smoke, stones, tombstone } from './props.ts';
+import { anvil, awning, axe, banner, barrel, bomb, coin, coins, crate, crossbow, crossed, crown, flag, flame, gear, gem, ground, hammer, mug, pickaxe, rune, sack, scales, shield, smoke, stones, tombstone } from './props.ts';
 
 const W = DWARF.wall, C = DWARF.roof, K = DWARF.dark, G = DWARF.glow;
 const HOLE: Tone = { b: '#302b29', d: '#1f1b1a', l: '#54494a' };
@@ -11,29 +11,23 @@ const base = (p: Pen): void => { ground(p, tone('#8b8578')); p.poly([6, 188, 12,
 /** Bloc de granit taillé, plus large en bas. `f` = fruit du mur. */
 export function block(p: Pen, x: number, y: number, w: number, h: number, f = 5, t: Tone = W): void {
   p.poly([x, y, x + w, y, x + w + f, y + h, x - f, y + h], t, { light: 0.7 });
-  stones(p, x, y, w, h, t.d, Math.max(2, Math.round((w * h) / 520)));
+  stones(p, x, y, w, h, t.d);
 }
-/** Corniche épaisse à rivets d'or. */
+/** Corniche épaisse. */
 export function cornice(p: Pen, x: number, y: number, w: number, h = 9, t: Tone = K): void {
   p.poly([x, y, x + w, y, x + w - 4, y + h, x + 4, y + h], t, { light: 0.6 });
-  const n = Math.max(2, Math.round(w / 16)), v: number[] = [];
-  for (let i = 0; i < n; i++) v.push(x + ((i + 0.5) * w) / n, y + h * 0.45);
-  rivets(p, v, 1.7);
+
 }
 /** Toit de plaques de cuivre à pans coupés. */
 export function plates(p: Pen, cx: number, y: number, w: number, h: number, top = 0.5, t: Tone = C): void {
   const a = w / 2, b = a * top;
   p.poly([cx - a, y, cx - a * 0.9, y - h * 0.38, cx - b, y - h, cx + b, y - h, cx + a * 0.9, y - h * 0.38, cx + a, y], t, { light: 0.8 });
   p.line(`M${cx - a * 0.88} ${y - h * 0.38} L${cx + a * 0.88} ${y - h * 0.38}`, 0.8, t.d, 0.2);
-  const n = Math.max(2, Math.round(w / 26));
-  for (let i = 1; i < n; i++) { const f = i / n; p.line(`M${cx - a + w * f} ${y - 1} L${cx - a * 0.9 + w * 0.9 * f} ${y - h * 0.38} L${cx - b + b * 2 * f} ${y - h + 2}`, 0.7, t.d, 0.2); }
-  const v: number[] = []; for (let i = 0; i < n; i++) v.push(cx - a + (w * (i + 0.5)) / n, y - 5); rivets(p, v, 1.5, t.l);
 }
-/** Coupole de cuivre nervurée. */
+/** Coupole de cuivre. */
 function dome(p: Pen, cx: number, y: number, w: number, h: number, t: Tone = C): void {
   const a = w / 2;
   p.s(`M${cx - a} ${y} Q${cx - a} ${y - h} ${cx} ${y - h} Q${cx + a} ${y - h} ${cx + a} ${y} Z`, t, { light: 0.9 });
-  p.curve([cx - a * 0.4, y - 2, cx - a * 0.34, y - h * 0.6, cx - 2, y - h * 0.97], 0.7, t.d); p.curve([cx + a * 0.4, y - 2, cx + a * 0.34, y - h * 0.6, cx + 2, y - h * 0.97], 0.7, t.d);
 }
 /** Fenêtre carrée aux coins coupés, lueur de forge. */
 export function win(p: Pen, x: number, y: number, s: number, h = s): void {
@@ -46,13 +40,12 @@ export function door(p: Pen, x: number, y: number, w: number, h: number, t: Tone
   const a = w / 2 + 6;
   p.poly([x - a, y, x - a + 2, y - h + 2, x - a * 0.55, y - h - 8, x + a * 0.55, y - h - 8, x + a - 2, y - h + 2, x + a, y], K, { light: 0.7 });
   p.poly([x - w / 2, y, x - w / 2 + 1, y - h + 6, x - w * 0.3, y - h, x + w * 0.3, y - h, x + w / 2 - 1, y - h + 6, x + w / 2, y], t, { drop: 0 });
-  p.line(`M${x} ${y - h + 2} L${x} ${y - 1}`, 0.8); p.rect(x - w / 2, y - h * 0.7, w, 4, IRON, { drop: 0, ink: 0.6, shade: 0.4 }); p.rect(x - w / 2, y - h * 0.3, w, 4, IRON, { drop: 0, ink: 0.6, shade: 0.4 });
+  p.line(`M${x} ${y - h + 2} L${x} ${y - 1}`, 0.8); p.rect(x - w / 2, y - h * 0.7, w, 4, IRON, { drop: 0, ink: 0.6, shade: 0.4 });
   p.ell(x - 4, y - h * 0.48, 2.4, 2.4, GOLD, { drop: 0, ink: 0.5 }); p.ell(x + 4, y - h * 0.48, 2.4, 2.4, GOLD, { drop: 0, ink: 0.5 });
 }
 function chimney(p: Pen, x: number, y: number, w: number, h: number, s = 11): void {
   smoke(p, x + w / 2, y + 2, s, tone('#c8c2b6')); p.poly([x + 2, y, x + w - 2, y, x + w, y + h, x, y + h], K, { light: 0.6 }); p.rect(x - 2, y - 3, w + 4, 8, C);
 }
-const lamp = lantern(G);
 
 function palace(p: Pen, lv: number): void {
   base(p);
@@ -72,7 +65,7 @@ function palace(p: Pen, lv: number): void {
   }
   door(p, 100, 186, 40, 46); rune(G, 0)(p, 76, 128, 15); rune(G, 1)(p, 124, 128, 15); hammer(p, 100, 122, 24);
   banner(p, 64, 134, 13, 36); banner(p, 136, 134, 13, 36);
-  if (lv >= 2) { lamp(p, 80, 154, 16); lamp(p, 120, 154, 16); }
+
   if (lv >= 3) { crown(p, 100, 100, 22); }
 }
 /** Fort des briseurs : marteau géant dressé sur le toit. */
@@ -82,7 +75,7 @@ function guild1(p: Pen, lv: number): void {
   block(p, 34, 104, 132, 82, 9); cornice(p, 26, 96, 148, 12, lv >= 2 ? GOLD : K); plates(p, 100, 98, 116, 20, 0.7);
   for (const s of [-1, 1]) { const x = 100 + s * 66; block(p, x - 15, 88, 30, 98, 5); cornice(p, x - 20, 80, 40, 11, lv >= 2 ? GOLD : K); if (lv >= 2) { p.poly([x - 16, 81, x - 9, 62, x - 4, 81], IRON); p.poly([x - 5, 81, x, 54, x + 5, 81], IRON); p.poly([x + 4, 81, x + 9, 62, x + 16, 81], IRON); } banner(p, x, 104, 16, 44); }
   if (lv === 1) { flag(p, 34, 80, 32, 24, 1); flag(p, 166, 80, 32, 24); }
-  door(p, 100, 186, 34, 44); win(p, 64, 128, 12, 15); win(p, 136, 128, 12, 15); shield()(p, 100, 122, 26); if (lv >= 2) { lamp(p, 72, 158, 16); lamp(p, 128, 158, 16); }
+  door(p, 100, 186, 34, 44); win(p, 64, 128, 12, 15); win(p, 136, 128, 12, 15); shield()(p, 100, 122, 26);
 }
 /** Casemate des arbalétriers : arbalète géante en batterie. */
 function guild2(p: Pen, lv: number): void {
@@ -124,8 +117,8 @@ function market(p: Pen, lv: number): void {
   scales(p, 100, 106, 30); win(p, 56, 108, 12, 13); win(p, 144, 108, 12, 13);
   p.rect(20, 142, 160, 44, HOLE, { drop: 0 }); p.rect(16, 158, 76, 28, W, { light: 0.6 }); p.rect(108, 158, 76, 28, W, { light: 0.6 });
   AMBER(p, 34, 151, 15); gem(tone('#c9473a'))(p, 50, 151, 15); gem(tone('#4aa07a'))(p, 66, 151, 15); coins(p, 82, 152, 16); axe(p, 122, 148, 26, 0.5); mug(p, 142, 150, 18); sack(p, 162, 149, 20);
-  p.tube([12, 187, 12, 128], [6, 6], IRON); p.tube([188, 187, 188, 128], [6, 6], IRON); awning(p, 4, 120, 92, 18, 5); awning(p, 104, 120, 92, 18, 5); barrel(p, 100, 172, 30);
-  if (lv >= 2) { lamp(p, 100, 138, 18); chimney(p, 146, 48, 13, 26, 7); }
+  p.tube([12, 187, 12, 128], [6, 6], IRON); p.tube([188, 187, 188, 128], [6, 6], IRON); awning(p, 4, 120, 92, 18, 4); awning(p, 104, 120, 92, 18, 4); barrel(p, 100, 172, 30);
+  if (lv >= 2) { chimney(p, 146, 48, 13, 26, 7); }
 }
 function forge(p: Pen, lv: number): void {
   base(p);
@@ -149,7 +142,7 @@ function inn(p: Pen): void {
 function tower(p: Pen, lv: number): void {
   ground(p, tone('#8b8578'), 8, 116, 187, 7);
   const top = lv >= 2 ? 74 : 60;
-  p.poly([32, top, 92, top, 100, 186, 24, 186], W, { light: 0.8 }); stones(p, 36, top + 8, 50, 170 - top, W.d, 10); p.poly([28, 150, 96, 150, 98, 164, 26, 164], K);
+  p.poly([32, top, 92, top, 100, 186, 24, 186], W, { light: 0.8 }); stones(p, 36, top + 8, 50, 170 - top, W.d); p.poly([28, 150, 96, 150, 98, 164, 26, 164], K);
   cornice(p, 18, top - 14, 88, 16, lv >= 2 ? GOLD : K);
   if (lv >= 2) { block(p, 36, top - 44, 52, 32, 3); plates(p, 62, top - 42, 70, 24, 0.4); win(p, 62, top - 28, 24, 8); flag(p, 28, top - 14, 44, 20, 1); }
   else { for (const x of [18, 50, 82]) p.rect(x, top - 26, 24, 14, W); crossbow(p, 64, top - 30, 42, 0.9); flag(p, 28, top - 26, 18, 24, 1); }
@@ -158,7 +151,7 @@ function tower(p: Pen, lv: number): void {
 /** Sanctuaire : enclume runique sous un arc de granit. */
 function sanctum(p: Pen, lv: number): void {
   base(p);
-  p.poly([18, 187, 24, 60, 52, 34, 148, 34, 176, 60, 182, 187], W, { light: 0.9 }); stones(p, 30, 60, 140, 110, W.d, 14);
+  p.poly([18, 187, 24, 60, 52, 34, 148, 34, 176, 60, 182, 187], W, { light: 0.9 }); stones(p, 30, 60, 140, 110, W.d);
   p.poly([50, 187, 52, 92, 74, 66, 126, 66, 148, 92, 150, 187], tone('#4a3c3a'), { shade: 0 }); p.glow(100, 130, 62, '#ffa62e', 0.95);
   anvil(p, 100, 158, 66); AMBER(p, 100, lv >= 2 ? 108 : 114, lv >= 2 ? 46 : 36); for (const [x, y, n] of [[34, 88, 0], [34, 122, 1], [36, 156, 2], [166, 88, 1], [166, 122, 3], [164, 156, 0]] as const) rune(G, n)(p, x, y, 21);
   cornice(p, 30, 26, 140, 13, lv >= 2 ? GOLD : K); banner(p, 62, 78, 14, 44); banner(p, 138, 78, 14, 44); hammer(p, 100, 48, 26);
@@ -172,7 +165,7 @@ function post(p: Pen, lv: number): void {
   p.poly([62, 187, 66, 124, 134, 124, 138, 187], HOLE, { shade: 0 }); p.glow(100, 166, 34, '#ffb24a', 0.6);
   p.tube([64, 188, 68, 120], [10, 9], WOOD); p.tube([136, 188, 132, 120], [10, 9], WOOD); p.tube([54, 118, 146, 118], [12, 12], WOOD); pickaxe(p, 100, 116, 34, 0.6);
   p.line('M78 187 L122 187', 2.4, IRON.d, 0); p.poly([72, 154, 128, 154, 120, 178, 80, 178], IRON, { light: 0.8 }); coins(p, 100, 146, 38); for (const x of [86, 114]) p.ell(x, 181, 7, 7, K, { drop: 0 });
-  lamp(p, 74, 136, 15); flag(p, 82, 68, 42, 32, 1); banner(p, 100, 72, 18, 38);
+  flag(p, 82, 68, 42, 32, 1); banner(p, 100, 72, 18, 38);
   if (lv >= 2) { chimney(p, 132, 54, 18, 42, 8); block(p, 146, 126, 38, 60, 3); plates(p, 165, 128, 56, 22, 0.4); win(p, 165, 148, 12); banner(p, 165, 158, 13, 24); barrel(p, 24, 174, 26); }
 }
 /** Grand Canon sur affût tournant. */
@@ -190,11 +183,11 @@ function unique(p: Pen, lv: number): void {
 }
 function house(p: Pen): void {
   base(p);
-  chimney(p, 132, 60, 20, 50, 12); block(p, 40, 122, 120, 64, 8); cornice(p, 32, 114, 136, 11); plates(p, 100, 117, 150, 46, 0.5); door(p, 100, 186, 30, 42); win(p, 62, 150, 18); win(p, 138, 150, 18); flag(p, 64, 72, 32, 30, 1); banner(p, 40, 130, 13, 34); banner(p, 160, 130, 13, 34); lamp(p, 76, 140, 15);
+  chimney(p, 132, 60, 20, 50, 12); block(p, 40, 122, 120, 64, 8); cornice(p, 32, 114, 136, 11); plates(p, 100, 117, 150, 46, 0.5); door(p, 100, 186, 30, 42); win(p, 62, 150, 18); win(p, 138, 150, 18); flag(p, 64, 72, 32, 30, 1); banner(p, 40, 130, 13, 34); banner(p, 160, 130, 13, 34);
 }
 function graveyard(p: Pen): void {
   base(p);
-  p.poly([42, 187, 46, 104, 66, 82, 134, 82, 154, 104, 158, 187], W, { light: 0.9 }); stones(p, 50, 100, 98, 70, W.d, 8); cornice(p, 52, 72, 96, 13); p.poly([62, 73, 74, 54, 126, 54, 138, 73], C, { light: 0.7 });
+  p.poly([42, 187, 46, 104, 66, 82, 134, 82, 154, 104, 158, 187], W, { light: 0.9 }); stones(p, 50, 100, 98, 70, W.d); cornice(p, 52, 72, 96, 13); p.poly([62, 73, 74, 54, 126, 54, 138, 73], C, { light: 0.7 });
   p.ell(100, 142, 36, 38, K, { light: 0.8 }); p.ell(100, 142, 28, 30, W, { light: 0.7, drop: 0 }); crossed(axe, hammer)(p, 100, 142, 40); for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.28; p.dot(100 + Math.cos(a) * 32, 142 + Math.sin(a) * 34, 1.8, G.b); }
   const T = tone('#a5a6a3'); tombstone(T)(p, 22, 160, 54, -0.06); tombstone(T)(p, 178, 160, 54, 0.06); tombstone(T)(p, 44, 176, 30, 0.08); tombstone(T)(p, 156, 176, 30, -0.08); rune(G, 2)(p, 22, 154, 20); rune(G, 3)(p, 178, 154, 20); banner(p, 60, 92, 13, 40); banner(p, 140, 92, 13, 40); flame()(p, 100, 42, 28); p.s('M86 56 L114 56 L108 48 L92 48 Z', IRON);
 }

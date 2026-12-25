@@ -25,7 +25,7 @@ const RACE_BUILDINGS: Record<string, Record<string, (p: Pen, lv: number) => void
  */
 const FRAMES: Record<string, readonly [rest: number, attack: number, scale: number]> = {
   mon_rat: [94, 92, 0.9], mon_wolf: [95, 92, 0.86], mon_slime: [100, 97, 0.92], mon_spider: [100, 98, 0.94], mon_troll: [100, 94, 0.83], mon_golem: [100, 100, 0.87],
-  mon_dragon: [95, 93, 0.86], mon_orc: [98, 74, 0.88], sum_golem: [100, 100, 0.87], sum_treant: [100, 100, 0.93], undead_banshee: [100, 100, 0.94], elf_blade: [97, 72, 0.92], dwarf_breaker: [97, 74, 0.9],
+  mon_dragon: [95, 93, 0.86], mon_orc: [98, 74, 0.88], sum_golem: [100, 100, 0.87], sum_treant: [100, 100, 0.93], undead_banshee: [100, 100, 0.94], undead_deathknight: [97, 76, 0.91], elf_blade: [97, 72, 0.92], dwarf_breaker: [97, 74, 0.9],
 };
 function framing(type: string, atk: boolean): readonly [number, number] {
   if (type.endsWith('_caravan')) return [100, 0.94];
@@ -59,7 +59,7 @@ function painter(spec: SpriteSpec): Paint | null {
 const blank: Paint = (p) => { p.poly([30, 40, 170, 34, 174, 164, 26, 168], CREAM, { light: 0.8 }); p.ell(100, 100, 30, 30, SEAL); };
 
 const INK: Record<SpriteSpec['kind'], number> = { building: 2.1, unit: 2.6, decor: 2.4, icon: 3, portrait: 1.9, texture: 0, scene: 0, ui: 2.4 };
-const BORDER: Record<SpriteSpec['kind'], number> = { building: 4.6, unit: 4.6, decor: 4.2, icon: 6, portrait: 4.4, texture: 0, scene: 0, ui: 5 };
+const BORDER: Record<SpriteSpec['kind'], number> = { building: 5.4, unit: 5.6, decor: 5, icon: 6.5, portrait: 5, texture: 0, scene: 0, ui: 5.5 };
 
 /** Dessine l'image `id` dans le rectangle (x, y, w, h) en pixels. Toujours le même résultat pour un même id et une même taille. */
 export function drawSprite(out: Ctx, id: string, x: number, y: number, w: number, h: number, fine = false): void {

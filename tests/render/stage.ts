@@ -44,7 +44,7 @@ export function stage(snapshot: string, map: MapData, scene: SceneName): string 
   if (scene === 'show' || scene === 'build' || scene === 'siege') {
     s.players.forEach((p, slot) => {
       const pal = palace(slot);
-      if (scene === 'show') { pal.level = 1 + slot; pal.hp = BUILDINGS[pal.type]!.hp[pal.level - 1]!; }
+      if (scene === 'show') { pal.level = 1 + (slot % 3); pal.hp = BUILDINGS[pal.type]!.hp[pal.level - 1]!; }
       ROLES.forEach((role, i) => {
         const type = buildingId(p.race, role), def = BUILDINGS[type]!, at = near(pal.x + 1, pal.y + 1, def.size);
         if (!at) return;

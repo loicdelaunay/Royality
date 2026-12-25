@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { lobbyProblem, mapCapacity } from '../../src/game/lobby.ts';
+import { has } from '../../src/i18n/index.ts';
+import { lobbyProblem, mapCapacity, SMALL_MAX } from '../../src/game/lobby.ts';
 import type { LobbyState } from '../../src/net/protocol.ts';
 import { FIXED_MAPS } from '../../src/sim/map/index.ts';
 import type { MatchConfig } from '../../src/sim/types.ts';
-import { reviveLobby, soloControl, validMap } from '../../src/ui/menus/lobby/controller.ts';
+import { REFUSAL, reviveLobby, soloControl, validMap } from '../../src/ui/menus/lobby/controller.ts';
 
 const seated = (l: LobbyState): LobbyState['slots'] => l.slots.filter((s) => s.kind === 'human' || s.kind === 'bot');
 const unique = (a: number[]): boolean => new Set(a).size === a.length;
@@ -55,6 +56,21 @@ describe('salon solo', () => {
     c.start();
     expect(got).toHaveLength(0);
   });
+});
+
+describe('petite carte au hasard', () => {
+  const small = (players: number) => ({ kind: 'random', seed: 5, biome: 'meadow', size: 'small', players }) as const;
+  it('passe en taille moyenne au-delà de quatre royaumes, d\'où qu\'elle vienne', () => {
+    const c = soloControl('Loïc', () => undefined);
+    c.setMap(small(SMALL_MAX));
+    expect(c.lobby.value!.map).toMatchObject({ size: 'small' });
+    for (const n of [5, 6]) { c.setMap(small(n)); expect(c.lobby.value!.map).toMatchObject({ size: 'medium', players: n }); }
+    expect(reviveLobby({ ...c.lobby.value!, map: small(6) }, 'A').map).toMatchObject({ size: 'medium', players: 6 });
+  });
+});
+
+describe('refus de lancer', () => {
+  it.each(Object.entries(REFUSAL))('« %s » est expliqué', (_, key) => { expect(has(key)).toBe(true); });
 });
 
 describe('cartes enregistrées', () => {

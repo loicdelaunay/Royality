@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { t } from '../../i18n/index.ts';
 import { Glyph, Icon, SpriteImg, Tooltip } from '../kit/index.ts';
 import { HudGlyph } from './bits.tsx';
+import { ChatTag } from './Chat.tsx';
 import { clock, num } from './format.ts';
 import { SPEEDS } from './input.ts';
 import { teamHex } from './names.ts';
@@ -52,6 +53,7 @@ export function ClockTags({ canSpeed, onMenu }: { canSpeed: boolean; onMenu: () 
   const alive = kings.filter((k) => k.alive).length;
   return (
     <div class="h-tags h-tags--right">
+      {hud.chat && <ChatTag box={hud.chat} />}
       <button type="button" class="h-tag h-kings" onClick={() => hud.openDrawer('kingdoms')} aria-expanded={hud.drawer.value === 'kingdoms'}
         aria-label={`${t('hud.top.kingdoms')}. ${t('hud.top.kingdomsLeft', { n: alive, total: kings.length })}`} title={t('hud.top.kingdoms')}>
         {kings.map((k, i) => <span key={i} class={`h-pennant${k.alive ? '' : ' h-pennant--down'}`} style={{ background: k.hex }} />)}

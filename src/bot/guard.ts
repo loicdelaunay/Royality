@@ -57,6 +57,7 @@ export function defend(r: Realm, a: Alarm | null): void {
 function tidy(r: Realm): void {
   for (const f of r.flags) {
     if (f.kind === 'defend') {
+      if (f.target === 0) continue;
       const b = r.sim.building(f.target);
       if (r.tick - f.bornAt > 250 && (!b || r.tick - b.hurtAt > 220)) r.order({ t: 'flagRemove', id: f.id }, -f.gold);
     } else if (f.kind === 'attack') {

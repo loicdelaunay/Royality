@@ -51,4 +51,3 @@ export const hexRgb = (hex: string): RGB => {
 };
 
 export const INK = '#2b2118';
-export const PAPER = '#f6efdf';

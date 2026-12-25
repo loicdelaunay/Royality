@@ -21,11 +21,12 @@
     <style>
       html, body { margin: 0; height: 100%; background: #182536; }
       .boot { height: 100%; display: grid; place-items: center; color: #f3ead6; font: 700 2rem/1 Georgia, serif; }
+      .nojs { position: fixed; inset: auto 0 20% 0; text-align: center; color: #f3ead6; font-family: sans-serif; }
     </style>
   </head>
   <body>
     <div id="app"><div class="boot">Royality</div></div>
-    <noscript><p style="position:fixed;inset:auto 0 20% 0;text-align:center;color:#f3ead6;font-family:sans-serif">Royality a besoin de JavaScript. Royality needs JavaScript.</p></noscript>
+    <noscript><p class="nojs">Royality a besoin de JavaScript. Royality needs JavaScript.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

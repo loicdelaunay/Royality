@@ -1,4 +1,4 @@
-/** Chiffres d'or et de primes, dessinés avec les glyphes de la page d'effets. */
+/** Chiffres d'or et de primes : encre sur étiquettes de papier teintées, avec les signes de la page d'effets. */
 import type { Ctx } from '../ctx.ts';
 import { RIGHT } from '../camera.ts';
 import { easeOutBack, clamp01, type RGB } from '../util.ts';
@@ -6,7 +6,8 @@ import { GLYPHS } from './atlas.ts';
 
 const digits = new Uint8Array(8);
 const PLUS = GLYPHS.indexOf('+');
-export const GOLD_COLOR: RGB = [1, 0.84, 0.30];
+export const GOLD_COLOR: RGB = [1, 0.84, 0.42];
+const DARK: RGB = [0.23, 0.17, 0.12];
 
 /** Écrit un entier positif centré au-dessus d'un point ; `px` = hauteur des chiffres en px CSS. */
 export function drawNumber(c: Ctx, x: number, y: number, h: number, up: number, px: number, value: number, plus: boolean, coin: boolean, col: RGB, alpha: number): void {
@@ -17,10 +18,12 @@ export function drawNumber(c: Ctx, x: number, y: number, h: number, up: number, 
   const total = n * step + coinW, up1 = c.cam, dy = up * k;
   const bx = x + up1.upX * dy, by = y + up1.upZ * dy, bh = h + up1.upY * dy;
   let at = -total / 2;
-  if (coin) { const o = at + coinW * 0.4; c.over.put(c.atlas.get('coin'), bx + RIGHT.x * o, by + RIGHT.y * o, bh, k * 0.82, k * 0.82, 0, 0, 1, 1, 1, alpha); at += coinW; }
-  for (let i = n - 1; i >= 0; i--) {
-    const o = at + step / 2; at += step;
-    c.over.put(c.atlas.glyph(digits[i]!), bx + RIGHT.x * o, by + RIGHT.y * o, bh, k * 1.25, k * 1.25, 0, 0, col[0], col[1], col[2], alpha);
+  if (coin) { const o = at + coinW * 0.4; c.over.put(c.atlas.get('coin'), bx + RIGHT.x * o, by + RIGHT.y * o, bh, k * 0.86, k * 0.86, 0, 0, 1, 1, 1, alpha); at += coinW; }
+  // Toutes les étiquettes d'abord, puis les chiffres : aucun bord ne mord sur le chiffre voisin.
+  for (let pass = 0; pass < 2; pass++) for (let i = n - 1, o = at + step / 2; i >= 0; i--, o += step) {
+    const g = digits[i]!;
+    if (pass) c.over.put(c.atlas.glyph(g), bx + RIGHT.x * o, by + RIGHT.y * o, bh, k * 1.25, k * 1.25, 0, 0, DARK[0], DARK[1], DARK[2], alpha);
+    else c.over.put(c.atlas.back(g), bx + RIGHT.x * o, by + RIGHT.y * o, bh, k * 1.25, k * 1.25, 0, 0, col[0], col[1], col[2], alpha);
   }
 }
 

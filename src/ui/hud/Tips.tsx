@@ -77,9 +77,9 @@ function Bubble({ id, race, hex, last }: { id: TipId; race: string; hex: string;
     return () => removeEventListener('resize', place);
   }, [id]);
   return (
-    <div class="h-tip sheet-framed" ref={box} style={style} role="status" data-testid="tip">
+    <div class={`h-tip h-tip--${id} sheet-stack`} ref={box} style={style} role="status" data-testid="tip">
       <SpriteImg id={`p/${race}_advisor`} team={hex} size={3.2} class="h-tip__who" />
-      <div><p>{t(`hud.tip.${id}`)}</p>
+      <div class="h-tip__main"><p>{t(`hud.tip.${id}`)}</p>
         <div class="h-tip__acts"><Button size="s" tone="gold" onClick={() => { step.value++; }}>{t('hud.tip.ok')}</Button>
           {!last && <Button size="s" tone="bare" onClick={() => { tipsOff.value = true; }}>{t('hud.tip.off')}</Button>}</div></div>
     </div>

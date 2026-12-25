@@ -1,7 +1,7 @@
 /** Faux client réseau pour les démonstrations d'écran : même façade que createNetClient, sans serveur. */
 import { signal } from '@preact/signals';
 import * as rules from '../../src/game/lobby.ts';
-import type { MatchStart, NetClient, NetError, RoomView } from '../../src/net/api.ts';
+import type { ChatLine, MatchStart, NetClient, NetError, RoomView } from '../../src/net/api.ts';
 import type { ChatMsg, LobbyState, RoomSummary, RoomVisibility } from '../../src/net/protocol.ts';
 import type { MapSpec } from '../../src/sim/types.ts';
 
@@ -11,8 +11,9 @@ const MAP: MapSpec = { kind: 'fixed', id: 'oasis' };
 export function fakeNet(scenario: Scenario): NetClient {
   const status = signal<'offline' | 'connecting' | 'online'>('offline');
   const error = signal<NetError | null>(null), rooms = signal<RoomSummary[]>([]), room = signal<RoomView | null>(null);
-  const lobby = signal<LobbyState | null>(null), chat = signal<ChatMsg[]>([]), match = signal<MatchStart | null>(null);
-  let me = 'Loïc';
+  const lobby = signal<LobbyState | null>(null), chat = signal<ChatLine[]>([]), match = signal<MatchStart | null>(null);
+  let me = 'Loïc', heard = 0;
+  const line = (m: ChatMsg): ChatLine => ({ ...m, id: ++heard, mine: m.from === me });
   const edit = (f: (l: LobbyState) => LobbyState): void => { if (lobby.peek()) lobby.value = f(lobby.peek()!); };
   const mine = (): number => lobby.peek()!.slots.findIndex((s) => s.peer === 'p-me');
   const enter = (code: string, visibility: RoomVisibility, host: boolean): void => {
@@ -30,11 +31,11 @@ export function fakeNet(scenario: Scenario): NetClient {
     };
     lobby.value = l;
     chat.value = visibility === 'private'
-      ? [{ from: 'Aliénor', slot: 1, text: 'Je prends les nains, ils ont de meilleures barbes.', team: false }, { from: 'Bohémond de Long-Nom', slot: 2, phrase: 1, team: false }, { from: me, slot: 0, text: 'On joue sur Oasis ?', team: false }]
-      : [{ from: 'Aliénor', slot: 1, phrase: 0, team: false }];
+      ? ([{ from: 'Aliénor', slot: 1, text: 'Je prends les nains, ils ont de meilleures barbes.', team: false }, { from: 'Bohémond de Long-Nom', slot: 2, phrase: 1, team: false }, { from: me, slot: 0, text: 'On joue sur Oasis ?', team: false }] as ChatMsg[]).map(line)
+      : [line({ from: 'Aliénor', slot: 1, phrase: 0, team: false })];
   };
   return {
-    status, error, rooms, room, lobby, chat, match,
+    status, error, rooms, room, lobby, chat, match, rejoining: signal(false),
     connect: async (name) => {
       me = name;
       if (status.peek() === 'online') return true;
@@ -62,8 +63,8 @@ export function fakeNet(scenario: Scenario): NetClient {
     kick: (p) => edit((l) => rules.removeHuman(l, p)),
     start: () => (rules.lobbyProblem(lobby.peek()!) ? { ok: false, reason: 'notReady' } : { ok: true }),
     want: (p) => edit((l) => rules.patchSlot(l, mine(), p)), takeSlot: (i) => edit((l) => rules.moveHuman(l, 'p-me', i)),
-    say: (text, team) => { chat.value = [...chat.peek(), { from: me, slot: mine(), text, team }]; },
-    phrase: (n, team) => { chat.value = [...chat.peek(), { from: me, slot: mine(), phrase: n, team }]; },
+    say: (text, team) => { chat.value = [...chat.peek(), line({ from: me, slot: mine(), text, team })]; },
+    phrase: (n, team) => { chat.value = [...chat.peek(), line({ from: me, slot: mine(), phrase: n, team })]; },
     endMatch: () => { match.value = null; },
   };
 }

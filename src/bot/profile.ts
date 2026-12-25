@@ -35,6 +35,8 @@ export interface Profile {
   bounty: number; coax: boolean;
   /** Choisit les cibles selon les défenses, ouvre un second drapeau, met les chefs ennemis à prix. */
   tactics: boolean;
+  /** Rassemble ses héros avant de les lancer sur l'ennemi. */
+  rally: boolean;
   /** Répond aux attaques par des primes et des tours. */
   guard: boolean;
   /** Préférences de tempérament : multiplicateurs des envies. */
@@ -43,15 +45,15 @@ export interface Profile {
 
 const LEVELS: Record<BotLevel, Profile> = {
   0: { book: 'novice', pace: 6, reflex: 5, orders: 1, float: 350, buildGap: 520, heroes: 7, guilds: 2, posts: 1, towers: 1, palace: 1, science: 0, magic: 0, scouts: 1, hunter: false,
-    odds: 2.6, insight: 0, warFrom: 16800, warband: 6, bounty: 0.2, coax: false, tactics: false, guard: false, army: 0.8, trade: 1, walls: 1 },
+    odds: 2.6, insight: 0, warFrom: 16800, warband: 6, bounty: 0.2, coax: false, rally: false, tactics: false, guard: false, army: 0.8, trade: 1, walls: 1 },
   1: { book: 'novice', pace: 4, reflex: 4, orders: 1, float: 180, buildGap: 260, heroes: 13, guilds: 4, posts: 2, towers: 2, palace: 2, science: 1, magic: 1, scouts: 1, hunter: true,
-    odds: 1.7, insight: 0, warFrom: 9600, warband: 7, bounty: 0.3, coax: false, tactics: false, guard: true, army: 0.9, trade: 1, walls: 1 },
+    odds: 1.7, insight: 0, warFrom: 9600, warband: 7, bounty: 0.3, coax: false, rally: false, tactics: false, guard: true, army: 0.9, trade: 1, walls: 1 },
   2: { book: 'regular', pace: 3, reflex: 2, orders: 2, float: 40, buildGap: 90, heroes: 24, guilds: 7, posts: 4, towers: 5, palace: 3, science: 2, magic: 2, scouts: 2, hunter: true,
-    odds: 1.3, insight: 0.3, warFrom: 6000, warband: 7, bounty: 0.45, coax: true, tactics: true, guard: true, army: 1, trade: 1, walls: 1 },
+    odds: 1.3, insight: 0.3, warFrom: 6000, warband: 7, bounty: 0.45, coax: true, rally: true, tactics: true, guard: true, army: 1, trade: 1, walls: 1 },
   3: { book: 'expert', pace: 2, reflex: 1, orders: 4, float: 0, buildGap: 0, heroes: 40, guilds: 10, posts: 7, towers: 8, palace: 3, science: 3, magic: 3, scouts: 3, hunter: true,
-    odds: 1.05, insight: 1, warFrom: 4800, warband: 7, bounty: 0.6, coax: true, tactics: true, guard: true, army: 1, trade: 1, walls: 1 },
+    odds: 1.05, insight: 1, warFrom: 4800, warband: 7, bounty: 0.6, coax: true, rally: true, tactics: true, guard: true, army: 1, trade: 1, walls: 1 },
   4: { book: 'expert', pace: 1, reflex: 1, orders: 5, float: 0, buildGap: 0, heroes: 40, guilds: 10, posts: 8, towers: 10, palace: 3, science: 3, magic: 3, scouts: 3, hunter: true,
-    odds: 1, insight: 1, warFrom: 4200, warband: 7, bounty: 0.6, coax: true, tactics: true, guard: true, army: 1, trade: 1, walls: 1 },
+    odds: 1, insight: 1, warFrom: 4200, warband: 7, bounty: 0.6, coax: true, rally: true, tactics: true, guard: true, army: 1, trade: 1, walls: 1 },
 };
 
 function make(level: BotLevel, mood: BotTemperament): Profile {

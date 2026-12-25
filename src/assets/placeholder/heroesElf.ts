@@ -43,9 +43,9 @@ export function archer(p: Pen, atk: boolean): void {
   leaning(p, atk, () => {
     if (atk) arm(p, [111, 108, 134, 105, 156, 102], DEEP, 11, LEATHER); else { longbow(p, 142, 112, 1.02, 0); arm(p, [111, 108, 126, 120, 138, 114], DEEP, 11, LEATHER); hand(p, 142, 113, SK); }
     torso(p, LF, { w: 36, hip: 44, h: 50 }); p.s('M76 146 L120 146 L124 164 L110 158 L98 167 L88 158 L72 165 Z', LF, { light: 0.7 }); belt(p, LEATHER, { y: 137, w: 42, buckle: GOLD }); p.s('M80 102 L88 97 L117 140 L108 144 Z', LEATHER, { ink: 0.7, drop: 0.4 });
-    head(p, 105, 70, { skin: SK, mood: atk ? 'fierce' : 'smug', ear: 'long', k: 0.94 }); bangs(p, COPPER);
-    // Tresse et capuche rabattue
-    p.tube(atk ? [86, 70, 70, 88, 52, 92, 38, 104] : [84, 74, 76, 96, 80, 118, 74, 136], [16, 14, 11, 4], COPPER, { light: 0.9 }); for (const f of atk ? [[66, 88], [54, 93]] : [[78, 100], [79, 116]]) p.ell(f[0]!, f[1]!, 6, 3, LF, { drop: 0, ink: 0.6 });
+    head(p, 105, 70, { skin: SK, mood: atk ? 'fierce' : 'smug', ear: 'long', k: 0.94 }); bangs(p, SILVER); leaf(DEEP)(p, 96, 42, 17, -0.6); leaf(LF)(p, 108, 40, 17, 0.4);
+    // Longue tresse argentée, couronne de feuilles
+    p.tube(atk ? [86, 70, 70, 88, 52, 92, 38, 104] : [84, 74, 76, 96, 80, 118, 74, 136], [17, 15, 12, 5], SILVER, { light: 0.9 }); for (const f of atk ? [[66, 88], [54, 93]] : [[78, 100], [79, 116]]) p.ell(f[0]!, f[1]!, 6, 3, SILVER.d, { ink: 0 });
     p.s('M78 98 Q94 86 120 98 Q114 110 98 110 Q84 110 78 98 Z', p.cloth, { light: 0.7 }); leaf(GOLD)(p, 104, 104, 13);
     if (atk) { longbow(p, 164, 102, 1.02, 58); arrow(p, 136, 102, 92, 1.571); hand(p, 163, 102, SK); arm(p, [84, 108, 72, 92, 98, 100], DEEP, 11, LEATHER); hand(p, 102, 101, SK); } else { arm(p, [84, 108, 76, 126, 86, 138], DEEP, 11, LEATHER); hand(p, 88, 139, SK); }
   }, 0.03);

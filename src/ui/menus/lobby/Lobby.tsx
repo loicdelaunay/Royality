@@ -36,15 +36,16 @@ export function Lobby({ ctl, onLeave }: { ctl: LobbyControl; onLeave: () => void
   const [peekStart, setPeekStart] = useState(-1);
   const [picking, setPicking] = useState(false);
   const [kicking, setKicking] = useState(-1);
-  const [read, setRead] = useState(0);
+  /** Dernier message lu : ceux échangés pendant la partie précédente ne sont plus à lire. */
+  const [read, setRead] = useState(() => ctl.chat.peek().at(-1)?.id ?? 0);
   const l = ctl.lobby.value;
   if (!l) return null;
   const host = ctl.isHost.value, mine = ctl.mine.value, room = ctl.room.value, solo = ctl.mode === 'solo';
   const cap = mapCapacity(l.map);
   const problem = ctl.cut.value ? t('lobby.reconnecting') : problemText(ctl, l);
   const me = l.slots[mine];
-  const chatCount = ctl.chat.value.length;
-  if (tab === 'chat' && read !== chatCount) setRead(chatCount);
+  const heard = ctl.chat.value.at(-1)?.id ?? 0;
+  if (tab === 'chat' && read !== heard) setRead(heard);
 
   const title = solo ? t('lobby.solo') : l.visibility === 'public' ? t('lobby.public') : t('lobby.private');
   const start = (): void => { if (problem) toast(problem, { key: 'problem' }); else ctl.start(); };
@@ -97,7 +98,7 @@ export function Lobby({ ctl, onLeave }: { ctl: LobbyControl; onLeave: () => void
     if (!tall) tabs.push({ id: 'map', label: t('lobby.tab.map') });
     const shown = tall && tab === 'map' ? 'slots' : tab;
     const side = <div class="lobtab__side scroll">{random}<Rules ctl={ctl} lobby={l} /></div>;
-    if (room) tabs.push({ id: 'chat', label: t('lobby.tab.chat'), badge: tab === 'chat' ? 0 : Math.max(0, chatCount - read) }, { id: 'invite', label: room.code, icon: 'share' });
+    if (room) tabs.push({ id: 'chat', label: t('lobby.tab.chat'), badge: tab === 'chat' ? 0 : ctl.chat.value.filter((m) => m.id > read && !m.mine).length }, { id: 'invite', label: room.code, icon: 'share' });
     return (
       <Screen title={title} onBack={onLeave} backLabel={solo ? t('menu.back') : t('lobby.leave')} class="screen--lobby screen--compact" tools={launch}
         middle={tabs.length > 1 ? <Tabs<TabId> tabs={tabs} value={shown} onChange={setTab} label={t('lobby.tab.label')} idBase="lob" /> : undefined}>
@@ -117,7 +118,7 @@ export function Lobby({ ctl, onLeave }: { ctl: LobbyControl; onLeave: () => void
         <div class="lobgrid__left">
           <Panel class="lobgrid__slots" label={t('lobby.tab.slots')}>{slots}</Panel>
           <div class={`lobgrid__low${room ? ' lobgrid__low--net' : ''}`}>
-            <Panel tight tone="kraft" class="lobgrid__race" label={t('lobby.col.race')}><RaceCard race={peek ?? me?.race ?? 'random'} /></Panel>
+            <Panel tone="kraft" class="lobgrid__race" label={t('lobby.col.race')}><RaceCard race={peek ?? me?.race ?? 'random'} /></Panel>
             {room && <Panel tight class="lobgrid__chat" label={t('lobby.chat')}><Chat ctl={ctl} lobby={l} /></Panel>}
           </div>
         </div>
@@ -125,7 +126,7 @@ export function Lobby({ ctl, onLeave }: { ctl: LobbyControl; onLeave: () => void
           {room && <Panel tight class="lobgrid__invite" label={t('lobby.tab.invite')}><Invite room={room} /></Panel>}
           <Panel tight class="lobgrid__map" label={t('lobby.tab.map')}>{mapPanel}{random}</Panel>
           <Panel tight class="lobgrid__rules" label={t('lobby.tab.rules')}><Rules ctl={ctl} lobby={l} /></Panel>
-          {!low && <div class="lobgrid__go">{launch}{noteLine}</div>}
+          {!low && <div class="lobgrid__go">{noteLine}{launch}</div>}
         </div>
       </div>
       {modals}

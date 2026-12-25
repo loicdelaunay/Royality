@@ -2,10 +2,12 @@
 import { effect, signal, type ReadonlySignal } from '@preact/signals';
 import type { GameSession } from '../../game/contracts.ts';
 import type { MatchStart, NetClient } from '../../net/api.ts';
-import { browserStores, loadTicket } from '../../net/storage.ts';
+import { browserStores, clearTicket, loadTicket, type Ticket } from '../../net/storage.ts';
 import { TICKS_PER_SECOND, type MapSpec, type MatchConfig } from '../../sim/types.ts';
 import { t } from '../../i18n/index.ts';
 import { toast } from '../kit/Toast.tsx';
+import type { ChatPort } from '../hud/chat.ts';
+import { expose } from '../debug.ts';
 import { clearSolo, settings, soloSave, storeSolo } from '../store.ts';
 import { stageForPlay } from './fullscreen.ts';
 import { go, route, setGuard } from './route.ts';
@@ -17,6 +19,8 @@ export interface Playing {
   key: number; session: GameSession; config: MatchConfig; net: boolean;
   /** En réseau : suis-je l'hôte (il règle la vitesse) ? */
   isHost: ReadonlySignal<boolean> | null;
+  /** Discussion, s'il y a d'autres humains à qui parler. */
+  chat: ChatPort | null;
 }
 export const playing = signal<Playing | null>(null);
 
@@ -48,16 +52,24 @@ let timer = 0;
 let backAt = 0;
 let unguard = (): void => undefined;
 
+/** Ce que l'écran de partie doit savoir du réseau pour discuter : le client lui-même lui reste inconnu. */
+function chatPort(config: MatchConfig): ChatPort | null {
+  const net = netClient.peek();
+  if (!net || config.players.filter((p) => p.bot === null).length < 2) return null;
+  return { lines: net.chat, free: net.room.peek()?.visibility === 'private', say: (text, team) => net.say(text, team), phrase: (n, team) => net.phrase(n, team) };
+}
+
 function open(session: GameSession, config: MatchConfig, isHost: ReadonlySignal<boolean> | null): void {
   const net = isHost !== null;
-  playing.value = { key: ++count, session, config, net, isHost };
+  playing.value = { key: ++count, session, config, net, isHost, chat: net ? chatPort(config) : null };
+  expose({ session, net: netClient.peek() });
   go('play', '', { force: true });
   backAt = 0;
   unguard = setGuard((to) => {
     if (to.page === 'play') return true;
     if (Date.now() - backAt < 3500) { window.setTimeout(() => void exitMatch(), 0); return false; }
     backAt = Date.now();
-    toast(t('menu.backAgain'), { key: 'back' });
+    toast(t(net && !session.result.peek() ? 'menu.backAgainNet' : 'menu.backAgain'), { key: 'back' });
     return false;
   });
   clearInterval(timer);
@@ -168,7 +180,8 @@ export function restart(): void {
   const p = playing.peek();
   if (p && !p.net) void launchSolo({ ...p.config, seed: newSeed() });
 }
-export async function exitMatch(): Promise<void> {
+/** `lost` : la partie nous a été retirée (place reprise dans un autre onglet, expulsion) ; une annonce du réseau dit déjà pourquoi. */
+export async function exitMatch(lost = false): Promise<void> {
   const p = playing.peek();
   if (!p) return;
   saveNow();
@@ -176,6 +189,7 @@ export async function exitMatch(): Promise<void> {
     close();
     if (p.net) netClient.peek()?.endMatch();
     const back = p.net ? (netClient.peek()?.room.peek() ? 'room' : 'multi') : soloSave.peek() ? 'title' : 'solo';
+    if (back === 'multi' && !lost && !p.session.result.peek() && p.session.sim.player(p.session.localSlot).alive) toast(t('menu.leftMatch'), { key: 'left', ms: 5000 });
     go(back, '', { replace: true, force: true });
     await wait(0);
   });
@@ -187,35 +201,71 @@ let makeNet: () => Promise<NetClient> = async () => (await import('../../net/cli
 /** Réservé aux démonstrations et aux tests. */
 export function useNetFactory(f: () => Promise<NetClient>): void { makeNet = f; }
 let pending: Promise<NetClient> | null = null;
-let resuming = false;
+/** Vrai le temps de retrouver un salon après un rechargement : y entrer doit y mener, quelle que soit la page. */
+let returning = false;
 
 /** Le client réseau n'est chargé que si l'on ouvre le multijoueur. */
 export function ensureNet(): Promise<NetClient> {
   pending ??= makeNet().then((net) => {
     netClient.value = net;
+    expose({ net });
     let seen = '';
     effect(() => {
       const m = net.match.value;
       if (m && m.matchId !== seen) { seen = m.matchId; void launchNet(m); }
-      if (!m) seen = '';
+      if (m) return;
+      seen = '';
+      if (playing.peek()?.net) void exitMatch(true);
     });
     effect(() => {
       // Entrer dans un salon (créé, rejoint, ou retrouvé après coupure) y mène ; en sortir ramène à la liste.
-      const inRoom = net.room.value !== null;
+      const inRoom = net.room.value !== null, matchAhead = net.rejoining.value || net.match.value !== null;
       const page = route.peek().page;
-      if (inRoom && (page === 'multi' || page === 'join' || resuming)) { resuming = false; if (page !== 'play') go('room', '', { replace: page === 'join' }); }
-      else if (!inRoom && page === 'room') go('multi', '', { replace: true, force: true });
+      if (!inRoom) { if (page === 'room') go('multi', '', { replace: true, force: true }); return; }
+      // Une partie arrive : c'est elle qui s'ouvrira, pas le salon.
+      if (matchAhead || !(page === 'multi' || page === 'join' || (returning && page !== 'play'))) return;
+      returning = false;
+      go('room', '', { replace: page === 'join' });
     });
     return net;
   }, (e: unknown) => { pending = null; throw e; });
   return pending;
 }
-/** Page rechargée ou onglet tué par le téléphone : on retrouve sa place, au salon ou en pleine partie. */
+
+/** Partie en réseau quittée malgré soi (page rechargée, onglet tué par le téléphone) : on propose d'y revenir. */
+export const resumable = signal<Ticket | null>(null);
+export const resumeState = signal<'ask' | 'busy' | 'failed'>('ask');
+
+/** Au chargement de la page. Un salon se retrouve tout seul ; une partie se propose, car y revenir demande un geste (son, plein écran). */
 export async function resumeNet(): Promise<void> {
   const ticket = loadTicket(browserStores());
   if (!ticket) return;
-  resuming = true;
+  if (ticket.matchId !== '') { resumeState.value = 'ask'; resumable.value = ticket; return; }
+  returning = true;
   try { await (await ensureNet()).connect(ticket.name || settings.name.peek()); } catch (e) { console.warn('reprise', e); }
   // La place n'existe plus : ne pas emmener le joueur au salon s'il en rejoint un plus tard par un autre chemin.
-  setTimeout(() => { resuming = false; }, 5000);
+  setTimeout(() => { returning = false; }, 5000);
+}
+export async function acceptResume(): Promise<void> {
+  const ticket = resumable.peek();
+  if (!ticket || resumeState.peek() === 'busy') return;
+  resumeState.value = 'busy';
+  stageForPlay();
+  let back = false;
+  returning = true;
+  try {
+    const net = await ensureNet();
+    // « gone » : le serveur a bien répondu, mais la place n'existe plus ; une annonce le dit.
+    back = await net.connect(ticket.name || settings.name.peek()) || net.error.peek() === 'gone';
+    // La place revient juste après l'accueil : l'annonce « On retrouve votre partie » ne doit pas clignoter.
+    for (let i = 0; back && i < 20 && !net.room.peek() && net.error.peek() !== 'gone'; i++) await wait(50);
+  } catch (e) { console.warn('reprise', e); }
+  if (back) resumable.value = null; else resumeState.value = 'failed';
+  setTimeout(() => { returning = false; }, 5000);
+}
+/** Le joueur préfère laisser sa place : l'IA la garde. */
+export function declineResume(): void {
+  const ticket = resumable.peek();
+  resumable.value = null;
+  if (ticket) clearTicket(browserStores(), ticket.peer);
 }

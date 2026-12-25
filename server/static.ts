@@ -40,25 +40,27 @@ export interface StaticSite {
 }
 
 const hashOf = (s: string): string => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
-/** Empreintes CSP des scripts en ligne de index.html : ils restent permis sans ouvrir 'unsafe-inline'. */
-export function inlineHashes(html: string): string[] {
-  const out: string[] = [];
-  for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
-    if (m[2] && !/\ssrc\s*=/i.test(m[1] ?? '')) out.push(hashOf(m[2]));
+export interface Inline { scripts: string[]; styles: string[] }
+/** Empreintes CSP des scripts et styles en ligne de index.html : ils restent permis sans ouvrir 'unsafe-inline'. */
+export function inlineHashes(html: string): Inline {
+  const out: Inline = { scripts: [], styles: [] };
+  for (const m of html.matchAll(/<(script|style)(\s[^>]*)?>([\s\S]*?)<\/\1>/gi)) {
+    if (m[3] && !/\ssrc\s*=/i.test(m[2] ?? '')) out[m[1]!.toLowerCase() === 'style' ? 'styles' : 'scripts'].push(hashOf(m[3]));
   }
   return out;
 }
 
-export function contentSecurityPolicy(host: string, scripts: readonly string[]): string {
+export function contentSecurityPolicy(host: string, inline: Inline): string {
+  const hashes = (list: readonly string[]): string => list.map((h) => ` ${h}`).join('');
   // Safari ancien ne range pas ws(s): sous 'self' : l'hôte est donc nommé.
   const ws = host ? ` ws://${host} wss://${host}` : '';
   return [
     "default-src 'self'",
-    `script-src 'self'${scripts.map((h) => ` ${h}`).join('')}`,
+    `script-src 'self'${hashes(inline.scripts)}`,
     "worker-src 'self' blob:",
     "child-src 'self' blob:", // Safari < 15.5 ignore worker-src
-    // Le rendu crée des feuilles de style à la volée (étiquettes, bulles) ; un style ne peut pas exécuter de code.
-    "style-src 'self' 'unsafe-inline'",
+    // Le jeu ne pose de styles que par ses feuilles et par l'API (element.style), que la CSP laisse passer.
+    `style-src 'self'${hashes(inline.styles)}`,
     "img-src 'self' blob: data:",
     "media-src 'self' blob: data:",
     "font-src 'self' data:",
@@ -74,7 +76,7 @@ export function contentSecurityPolicy(host: string, scripts: readonly string[]):
 export function createStaticSite(distDir: string): StaticSite {
   const root = resolve(distDir);
   const cache = new Map<string, Entry>();
-  let policy: { etag: string; scripts: string[] } = { etag: '', scripts: [] };
+  let policy: Inline & { etag: string } = { etag: '', scripts: [], styles: [] };
 
   async function entry(path: string): Promise<Entry | null> {
     const file = resolve(join(root, path));
@@ -112,7 +114,7 @@ export function createStaticSite(distDir: string): StaticSite {
     // Le code du salon est dans l'adresse : elle ne doit jamais partir vers un autre site.
     res.setHeader('Referrer-Policy', 'same-origin');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-    res.setHeader('Content-Security-Policy', contentSecurityPolicy(host, policy.scripts));
+    res.setHeader('Content-Security-Policy', contentSecurityPolicy(host, policy));
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   }
@@ -138,7 +140,7 @@ export function createStaticSite(distDir: string): StaticSite {
       if (!e) return fail(res, 503, 'Jeu non construit : lancez « npm run build ». / Game not built: run "npm run build".');
     }
     if (path === '/index.html' && policy.etag !== e.etag && e.body) {
-      policy = { etag: e.etag, scripts: inlineHashes(e.body.toString('utf8')) };
+      policy = { etag: e.etag, ...inlineHashes(e.body.toString('utf8')) };
     }
     security(res, host);
     res.setHeader('Content-Type', e.type);

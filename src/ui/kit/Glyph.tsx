@@ -1,42 +1,53 @@
-/** Pictogrammes d'interface au trait (vectoriels, héritent de la couleur du texte). Pour les images du jeu : Icon et SpriteImg. */
+/** Pictogrammes d'interface découpés dans un seul papier : des aplats qui héritent de la couleur du texte. Pour les images du jeu : Icon et SpriteImg. */
 import type { JSX } from 'preact';
 
+/** Rond et rectangle en tracé, pour ajourer une forme (fill-rule « evenodd »). */
+const o = (x: number, y: number, r: number): string => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+const box = (x: number, y: number, w: number, h: number): string => `M${x} ${y}h${w}v${h}h${-w}z`;
+const Cut = ({ d }: { d: string }): JSX.Element => <path fill-rule="evenodd" d={d} />;
+
+/** Roue dentée : huit dents franches et un moyeu ajouré. */
+const GEAR = `M${Array.from({ length: 32 }, (_, i) => {
+  const a = ((i - 0.5) / 32) * Math.PI * 2, r = i % 4 < 2 ? 10 : 7.2;
+  return `${(12 + r * Math.cos(a)).toFixed(1)} ${(12 + r * Math.sin(a)).toFixed(1)}`;
+}).join('L')}Z${o(12, 12, 3)}`;
+
 const PATHS = {
-  back: <path d="M14.5 5 7.5 12l7 7" />,
-  close: <path d="m6 6 12 12M18 6 6 18" />,
-  check: <path d="m5 12.5 4.5 4.5L19 7" stroke-width="2.8" />,
-  caret: <path d="m7 10 5 5 5-5" />,
-  play: <path class="solid" d="M7 4.5v15l12.5-7.5z" />,
-  dice: <><rect x="4" y="4" width="16" height="16" rx="3" /><g class="solid"><circle cx="8.6" cy="8.6" r="1.5" /><circle cx="15.4" cy="8.6" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="8.6" cy="15.4" r="1.5" /><circle cx="15.4" cy="15.4" r="1.5" /></g></>,
-  copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,
-  share: <><circle cx="6" cy="12" r="2.6" /><circle cx="17.5" cy="5.8" r="2.6" /><circle cx="17.5" cy="18.2" r="2.6" /><path d="m8.3 10.8 6.9-3.8M8.3 13.2l6.9 3.8" /></>,
-  qr: <><rect x="4" y="4" width="6" height="6" /><rect x="14" y="4" width="6" height="6" /><rect x="4" y="14" width="6" height="6" /><path d="M14 14h2v2M20 14v2M14 20h2M18 18h2v2" /></>,
-  expand: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
-  shrink: <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />,
-  bot: <><path d="M4 18V8l4 3 4-6 4 6 4-3v10z" /><path d="M4 18h16" /></>,
-  person: <><circle cx="12" cy="8" r="3.6" /><path d="M4.8 20c.6-4.2 3.4-6.2 7.2-6.2s6.6 2 7.2 6.2" /></>,
-  lock: <><rect x="5" y="11" width="14" height="9" rx="1.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
-  door: <><path d="M6 20V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v14M3.5 20h17" /><circle class="solid" cx="14.5" cy="12.5" r="1.3" /></>,
-  kick: <><path d="M13 4H6v16h7" /><path d="M10 12h10M16.5 8l4 4-4 4" /></>,
-  chat: <path d="M4 5h16v11H11l-5 4v-4H4z" />,
-  send: <path d="M4 12 20 5l-4.5 14-4-5.5zM11.5 13.5 20 5" />,
-  crown: <><path class="solid" d="M3.5 18 2.5 7l5.3 4L12 4.5 16.2 11l5.3-4-1 11z" /></>,
-  globe: <><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c5 5 5 11 0 16M12 4c-5 5-5 11 0 16" /></>,
-  wifi: <><path d="M3.5 9.5c5-4.6 12-4.6 17 0M6.8 13c3-2.8 7.4-2.8 10.4 0" /><circle class="solid" cx="12" cy="17.3" r="1.7" /></>,
-  signal: <path d="M5 18v-4M12 18V9M19 18V5" stroke-width="3" />,
-  info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5" /><circle class="solid" cx="12" cy="7.8" r="1.3" /></>,
-  warn: <><path d="M12 4 2.8 19.5h18.4z" /><path d="M12 10v4.5" /><circle class="solid" cx="12" cy="17" r="1.1" /></>,
-  refresh: <><path d="M19 12a7 7 0 1 1-2.2-5.1" /><path d="M19.5 3.5V8H15" /></>,
-  map: <path d="m3.5 6.5 5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13" />,
-  gear: <><circle cx="12" cy="12" r="3" /><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9 18 18M18 6l-2.1 2.1M8.1 15.9 6 18" stroke-width="2.6" /></>,
-  help: <><circle cx="12" cy="12" r="8.5" /><path d="M9.5 9.7c0-3.4 5-3.2 5-.2 0 2-2.5 2-2.5 4" /><circle class="solid" cx="12" cy="16.6" r="1.2" /></>,
-  rotate: <><rect x="8.5" y="3.5" width="7" height="12" rx="1.5" /><path d="M4 14c.5 4 4 6.5 8 6.5s7-2 8-5.5M20.5 18l-.5-3.5-3.3 1.2" /></>,
-  dots: <g class="solid"><circle cx="5.5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="18.5" cy="12" r="2" /></g>,
-  plus: <path d="M12 5v14M5 12h14" />,
-  minus: <path d="M5 12h14" />,
-  eye: <><path d="M2.5 12C6 6 18 6 21.5 12 18 18 6 18 2.5 12z" /><circle class="solid" cx="12" cy="12" r="2.6" /></>,
-  sound: <><path class="solid" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15 9c1.7 1.7 1.7 4.3 0 6M17.8 6.5c3 3 3 8 0 11" /></>,
-  home: <path d="M4 11.5 12 5l8 6.5M6.5 10v9.5h11V10M10.5 19.5V14h3v5.5" />,
+  back: <path d="M14.3 3.8 17 6.3 11.3 12l5.7 5.7-2.7 2.5L6.2 12z" />,
+  close: <path d="M5 7.2 7.3 4.9 12 9.6l4.7-4.7L19 7.2 14.3 12l4.7 4.8-2.3 2.3L12 14.4l-4.7 4.7L5 16.8 9.7 12z" />,
+  check: <path d="M3.4 12.7 6 10l3.9 3.7L18 5l2.7 2.5L10 18.9z" />,
+  caret: <path d="M5.5 9.6 7.6 7.5 12 11.9l4.4-4.4 2.1 2.1L12 16.2z" />,
+  play: <path d="M6.3 3.6 20.3 12 6.3 20.4z" />,
+  dice: <Cut d={`M4.2 3.6 20 4l.3 16-16.2.4z${o(8.4, 8.4, 1.6)}${o(15.6, 8.4, 1.6)}${o(12, 12, 1.6)}${o(8.4, 15.6, 1.6)}${o(15.6, 15.6, 1.6)}`} />,
+  copy: <><path class="under" d="M3.4 3.6 15 3.4l.2 11.8H3.2z" /><path d="M8.8 8.6 20.6 9l-.2 11.8L8.6 20.6z" /></>,
+  share: <><path class="under" d="m6.6 10.2 10.8-6 1.2 2.6-9.4 5.2 9.4 5.2-1.2 2.6-10.8-6z" /><path d={`${o(6, 12, 3.2)}${o(18, 5.6, 3)}${o(18, 18.4, 3)}`} /></>,
+  qr: <Cut d={`${box(3.4, 3.4, 7.4, 7.4)}${box(5.6, 5.6, 3, 3)}${box(13.2, 3.4, 7.4, 7.4)}${box(15.4, 5.6, 3, 3)}${box(3.4, 13.2, 7.4, 7.4)}${box(5.6, 15.4, 3, 3)}${box(13.2, 13.2, 3.4, 3.4)}${box(17.2, 17.2, 3.4, 3.4)}`} />,
+  expand: <path d="M3.5 3.5H10v3.1H6.6V10H3.5zM14 3.5h6.5V10h-3.1V6.6H14zM3.5 14h3.1v3.4H10v3.1H3.5zM17.4 14h3.1v6.5H14v-3.1h3.4z" />,
+  shrink: <path d="M6.9 3.5H10V10H3.5V6.9h3.4zM14 3.5h3.1v3.4h3.4V10H14zM3.5 14H10v6.5H6.9v-3.4H3.5zM14 14h6.5v3.1h-3.4v3.4H14z" />,
+  bot: <><path d="M3.4 15.6V7.2l4.6 3L12 4.4l4 5.8 4.6-3v8.4z" /><path class="under" d="M3.4 17h17.2v3.2H3.4z" /></>,
+  person: <><path d={o(12, 7.4, 4.2)} /><path d="M3.8 20.6c.5-5.2 3.6-7.8 8.2-7.8s7.7 2.6 8.2 7.8z" /></>,
+  lock: <><path class="under" fill-rule="evenodd" d="M6.8 11V8.2a5.2 5.2 0 0 1 10.4 0V11h-2.8V8.2a2.4 2.4 0 0 0-4.8 0V11z" /><Cut d={`M4.6 10.4h14.8v10H4.6z${box(10.9, 13.4, 2.2, 4)}`} /></>,
+  door: <><path class="under" d="M4 3.6h16v17H4z" /><Cut d={`M7 20.6V9.4a5 5 0 0 1 10 0v11.2z${o(14.4, 14, 1.2)}`} /></>,
+  kick: <><path class="under" d="M4 3.6h9v17H4z" /><path d="M9.5 10.5h5.3V7l6 5-6 5v-3.5H9.5z" /></>,
+  chat: <path d="M3.2 4.2 20.8 4l-.3 13-8 .2L7 21.4v-4.2l-3.6-.2z" />,
+  send: <><path d="m3 11.4 18-8-5.5 17.2-4.3-6z" /><path class="under" d="M3 11.4 21 3.4 8.4 13.8v5z" /></>,
+  crown: <><path d="M3.7 19.4 2 7.4l5.7 4L12 3.8l4.3 7.6 5.7-4-1.7 12z" /></>,
+  globe: <Cut d={`${o(12, 12, 9.4)}M7 12a5 9.4 0 1 0 10 0a5 9.4 0 1 0-10 0zM8.8 12a3.2 9.4 0 1 0 6.4 0a3.2 9.4 0 1 0-6.4 0z${box(2.6, 11.1, 4.4, 1.8)}${box(8.8, 11.1, 6.4, 1.8)}${box(17, 11.1, 4.4, 1.8)}`} />,
+  wifi: <><path class="band" d="M3 9.8c5.3-4.8 12.7-4.8 18 0" /><path class="band" d="M6.8 14.2c3.2-2.7 7.2-2.7 10.4 0" /><path d={o(12, 18.4, 2.1)} /></>,
+  signal: <path d="M3.6 14h4v6.4h-4zM10 9h4v11.4h-4zM16.4 3.8h4v16.6h-4z" />,
+  info: <Cut d={`${o(12, 12, 9)}${o(12, 7.7, 1.6)}${box(10.6, 10.6, 2.8, 6.6)}`} />,
+  warn: <Cut d={`M12 3 22 20.6H2z${box(10.7, 9.4, 2.6, 5.2)}${o(12, 17.3, 1.5)}`} />,
+  refresh: <><path class="band" d="M18.3 14.2A6.7 6.7 0 1 1 16.8 7.2" /><path d="M20.8 2.9v8.4h-8.2z" /></>,
+  map: <><path d="m2.8 6.4 6-2.6v14l-6 2.6zM15.2 6.4l6-2.6v14l-6 2.6z" /><path class="under" d="m8.8 3.8 6.4 2.6v14l-6.4-2.6z" /></>,
+  gear: <Cut d={GEAR} />,
+  help: <><path class="under" d={o(12, 12, 9)} /><path d={`M7.8 9.6c0-5.8 8.8-5.7 8.8-.3 0 3-3.1 3-3.1 5h-3c0-3.4 3-3.2 3-4.9 0-1.7-2.7-1.7-2.7.2z${o(12, 17.3, 1.7)}`} /></>,
+  rotate: <><path class="under" d="M8 2.8h8v13H8z" /><path class="band" d="M4 13.6c.4 4.3 4 6.8 8 6.8 3 0 5.6-1.1 7.2-3.6" /><path d="m22.4 18-1.6-6-5 3.4z" /></>,
+  dots: <path d={`${o(5, 12, 2.4)}${o(12, 12, 2.4)}${o(19, 12, 2.4)}`} />,
+  plus: <path d="M10.3 4h3.4v6.3H20v3.4h-6.3V20h-3.4v-6.3H4v-3.4h6.3z" />,
+  minus: <path d="M4 10.3h16v3.4H4z" />,
+  eye: <Cut d={`M1.8 12C6 4.4 18 4.4 22.2 12 18 19.6 6 19.6 1.8 12z${o(12, 12, 4.4)}${o(12, 12, 2.2)}`} />,
+  sound: <><path d="M3.4 8.8h4L13 4.2v15.6l-5.6-4.6h-4z" /><path class="band" d="M16.2 7.4c2.6 2.6 2.6 6.6 0 9.2" /></>,
+  home: <><path d="M12 3 2.4 11.6l1.9 2L12 6.8l7.7 6.8 1.9-2z" /><Cut d={`M5.6 13.8 12 8.2l6.4 5.6v6.8H5.6z${box(10.4, 15, 3.2, 5.6)}`} /></>,
 } as const;
 export type GlyphName = keyof typeof PATHS;
 

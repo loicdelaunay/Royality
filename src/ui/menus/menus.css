@@ -9,6 +9,8 @@
 
   .backstage { position: fixed; inset: 0; background: var(--night-3); }
   .backstage svg { width: 100%; height: 100%; }
+  /* Grain du papier, posé une fois pour tout le décor. */
+  .backstage::after, .theatre::after { content: ''; position: absolute; inset: 0; background: var(--grain); opacity: 0.55; pointer-events: none; }
 
   .screen {
     height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--s3);
@@ -18,63 +20,57 @@
   .screen__bar { display: flex; align-items: center; gap: var(--s4); min-height: var(--tap); min-width: 0; }
   .screen__title { color: var(--on-night); font-size: var(--fs-2xl); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 0.1em; }
   .screen__tools { margin-inline-start: auto; display: flex; align-items: center; gap: var(--s3); flex: none; }
-  .screen :focus-visible { outline-color: var(--night); }
-  .screen__bar :focus-visible, .title__foot :focus-visible { outline-color: var(--gold); box-shadow: none; }
+  .screen__bar > .k-btn:focus-visible, .screen__tools :focus-visible { outline-color: var(--gold); box-shadow: none; }
   .screen__title:focus-visible { outline: none; box-shadow: none; }
 
   /* ───────── Écran titre ───────── */
-  .title { position: relative; height: 100dvh; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+  .title { position: relative; height: 100dvh; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--night-3); --px: 0; --py: 0; }
   .title__front {
-    position: relative; z-index: 2; align-self: center; justify-self: start; width: min(31rem, 46vw);
-    margin-left: calc(max(6.5vw, 4.5rem) + var(--safe-l)); padding-top: 7vh;
+    position: relative; z-index: 2; align-self: center; justify-self: start; width: min(26rem, 36vw);
+    margin-left: calc(max(5vw, 2.4rem) + var(--safe-l)); padding-top: 3vh; color: var(--on-night);
+    transform: translate3d(calc(var(--px) * 5px), calc(var(--py) * 3px), 0);
   }
+  .title__logo { margin: 0 -0.6rem; }
   .title__logo .logo { width: 100%; height: auto; }
-  .title__tag {
-    display: inline-block; margin: 0.1rem 0 var(--s5) 1rem; padding: 0.2em 0.9em 0.3em; font-family: var(--font-speech); font-size: 1.35rem; line-height: 1.2; rotate: -1.2deg;
-    border: 0 solid transparent; border-image: url('../theme/svg/tag-paper.svg') 22 fill / 15px / 5px stretch;
-  }
+  .title__tag { margin: var(--s3) 0 var(--s6); font-family: var(--font-speech); font-size: 1.4rem; line-height: 1.2; }
   .title__nav { display: grid; gap: var(--s4); }
-  .title__bills { display: grid; gap: var(--s3); width: min(24rem, 100%); }
-  .title__more { display: flex; flex-wrap: wrap; gap: var(--s3); }
-  .bill { justify-content: flex-start; text-align: start; padding: 0.55rem 1.2rem; gap: 0.9rem; min-height: 4.1rem; }
-  .bill__icon { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; }
-  .bill__icon .k-sprite { width: 3.2rem; height: 3.2rem; margin: -0.3rem; }
+  .title__bills { display: grid; gap: var(--s3); width: min(22rem, 100%); }
+  .title__more { display: flex; flex-wrap: wrap; gap: 0 var(--s1); margin-inline-start: -0.8em; }
+  .title__more .k-btn { color: var(--on-night); padding-inline: 0.8em; }
+  .title__more .k-btn:hover, .title__foot .k-btn:hover { border-image-source: url('../theme/svg/chip-night.svg') !important; }
+  .bill { justify-content: flex-start; text-align: start; padding: 0.7rem 1.4rem; gap: 1.1rem; min-height: 4.4rem; }
+  .bill__icon { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; }
+  .bill__icon .k-sprite { width: 3.2rem; height: 3.2rem; margin: -0.5rem; }
   .bill__icon .k-glyph { width: 1.9rem; height: 1.9rem; }
-  .bill__text { display: grid; gap: 0.1rem; }
-  .bill b { font-family: var(--font-title); font-size: 1.65rem; font-weight: 700; line-height: 1; }
+  .bill__text { display: grid; gap: 0.15rem; }
+  .bill b { font-family: var(--font-title); font-size: 1.7rem; font-weight: 700; line-height: 1; }
   .bill small { font-size: var(--fs-s); font-weight: 500; }
+  .title :focus-visible { outline-color: var(--paper-hi); box-shadow: none; }
   .title__foot {
     position: relative; z-index: 3; display: flex; align-items: center; gap: var(--s5); color: var(--on-night);
-    padding: 0 calc(max(6vw, 4rem) + var(--safe-r)) calc(0.15rem + var(--safe-b)) calc(max(6.5vw, 4.5rem) + var(--safe-l));
+    padding: 0 calc(1.2rem + var(--safe-r)) calc(0.6rem + var(--safe-b)) calc(max(5vw, 2.4rem) + var(--safe-l));
   }
-  .footlink { min-height: var(--tap); text-decoration: underline; text-decoration-color: rgb(243 234 214 / 0.45); text-underline-offset: 0.25em; font-weight: 500; }
+  .footlink { min-height: var(--tap); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgb(246 239 223 / 0.5); text-underline-offset: 0.3em; font-weight: 500; font-size: var(--fs-s); }
   .footlink:hover { text-decoration-color: currentColor; }
-  .footlink--icon { margin-inline-start: auto; color: var(--on-night); }
+  .footlink--icon { color: var(--on-night); }
 
-  .theatre { position: absolute; inset: 0; overflow: hidden; background: #a9cfd6; --px: 0; --py: 0; }
-  .theatre__layer { position: absolute; will-change: transform; }
-  .theatre__sky { inset: -3%; transform: translate3d(calc(var(--px) * -6px), calc(var(--py) * -4px), 0); }
-  .theatre__backdrop { width: 100%; height: 100%; object-fit: cover; }
-  .theatre__far { left: -4%; width: 108%; height: 34%; bottom: 12%; transform: translate3d(calc(var(--px) * -12px), calc(var(--py) * -5px), 0); }
-  .theatre__cast { left: -2%; width: 104%; top: 0; bottom: 0; transform: translate3d(calc(var(--px) * -22px), calc(var(--py) * -8px), 0); }
-  .theatre__near { left: -4%; width: 108%; height: 22%; bottom: 0; transform: translate3d(calc(var(--px) * -34px), calc(var(--py) * -10px), 0); }
-  .theatre__fly { right: 17%; top: 0; height: 40%; transform-origin: 50% 0; animation: m-sway 7s ease-in-out infinite; }
-  .theatre__fly img { height: 62%; margin-top: 12vh; width: auto; filter: drop-shadow(4px 6px 0 rgb(18 13 8 / 0.25)); }
-  .theatre__fly i { position: absolute; top: 0; width: 1.5px; height: 14vh; background: var(--ink); left: 36%; }
-  .theatre__fly i + i { left: 62%; height: 16vh; }
-  .puppet { position: absolute; translate: -50% 0; transform-origin: 50% 190%; animation: m-puppet 4.6s ease-in-out infinite; }
-  .puppet img { position: relative; height: 100%; width: auto; filter: drop-shadow(4px 5px 0 rgb(18 13 8 / 0.28)); }
-  .puppet i { position: absolute; left: calc(50% - 3px); top: 86%; width: 7px; height: 160%; background: #c9a673; border: 1.5px solid var(--ink); }
-  .theatre__floor {
-    position: absolute; left: 0; right: 0; bottom: 0; height: calc(3.1rem + var(--safe-b)); border-top: 4px solid #fffaf0;
-    background: repeating-linear-gradient(90deg, #4a3526 0 7.6rem, #2b2118 7.6rem calc(7.6rem + 2px)); box-shadow: 0 -5px 0 rgb(18 13 8 / 0.3);
-  }
-  .theatre__wing { position: absolute; top: 0; bottom: 0; width: max(5.6vw, 3.6rem); }
-  .theatre__wing--l { left: 0; } .theatre__wing--r { right: 0; }
-  .drape { width: 100%; height: 100%; overflow: visible; }
-  .valance { position: absolute; left: 0; top: 0; width: 100%; height: 11vh; overflow: visible; }
-  @keyframes m-sway { 0%, 100% { rotate: -2.2deg; } 50% { rotate: 2.2deg; } }
-  @keyframes m-puppet { 0%, 100% { rotate: -2deg; } 25% { transform: translateY(-1.2%); } 50% { rotate: 2deg; transform: none; } 75% { transform: translateY(-1.2%); } }
+  .theatre { position: absolute; inset: 0; overflow: hidden; }
+  /* La scène commence sous le rideau : son centre est au milieu de ce qui reste visible. */
+  .theatre__stage { position: absolute; top: 0; bottom: 0; left: 28%; right: 0; }
+  .theatre__plane { position: absolute; will-change: transform; overflow: visible; }
+  .theatre__back { inset: -2% -3%; transform: translate3d(calc(var(--px) * -7px), calc(var(--py) * -4px), 0); }
+  .theatre__art { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 37% 60%; }
+  .theatre__near { left: -4%; width: 108%; height: 25%; bottom: 0; transform: translate3d(calc(var(--px) * -13px), calc(var(--py) * -6px), 0); }
+  .theatre__cast { inset: 0; transform: translate3d(calc(var(--px) * -20px), calc(var(--py) * -8px), 0); }
+  .theatre__front { left: -5%; width: 110%; height: 14%; bottom: -1%; transform: translate3d(calc(var(--px) * -28px), calc(var(--py) * -10px), 0); }
+  .theatre__curtain { position: absolute; top: 0; overflow: visible; }
+  .theatre__curtain--l { left: -1%; width: 60%; height: 100%; transform: translate3d(calc(var(--px) * 5px), 0, 0); }
+  .theatre__curtain--r { right: -1%; width: 17%; height: 100%; transform: translate3d(calc(var(--px) * 5px), 0, 0); }
+  .theatre__curtain--top { display: none; }
+  .puppet { position: absolute; translate: -50% 0; transform-origin: 50% 190%; animation: m-puppet 5.2s ease-in-out infinite; }
+  .puppet img { position: relative; height: 100%; width: auto; filter: var(--drop); }
+  .puppet i { position: absolute; left: calc(50% - 4px); top: 88%; width: 8px; height: 130%; background: #c9a673; }
+  @keyframes m-puppet { 0%, 100% { rotate: -1.6deg; } 25% { transform: translateY(-1%); } 50% { rotate: 1.6deg; transform: none; } 75% { transform: translateY(-1%); } }
 
   /* ───────── Rideau de transition ───────── */
   .callcurtain { position: fixed; inset: 0; z-index: var(--z-curtain); display: flex; pointer-events: auto; overflow: hidden; }
@@ -97,50 +93,57 @@
   @media (orientation: portrait) and (max-width: 640px) {
     .rotate--menu {
       position: fixed; z-index: var(--z-pop); left: 10px; right: 10px; bottom: calc(10px + var(--safe-b)); display: flex; align-items: center; gap: var(--s3); padding: 0 0 0 var(--s4); font-weight: 500; line-height: 1.2;
-      border: 0 solid transparent; border-image: url('../theme/svg/tag-gold.svg') 22 fill / 15px / 5px stretch;
+      border: 0 solid transparent; border-image: url('../theme/svg/tag-paper.svg') 22 fill / 15px / 5px stretch;
     }
     .rotate--menu span { flex: 1; }
     .rotate--game {
       position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-content: center; justify-items: center; gap: var(--s4); padding: var(--s5); text-align: center; background: var(--night-3); color: var(--on-night);
     }
     .rotate--game .k-btn { color: var(--ink); }
-    .rotate--game > .k-glyph { width: 5rem; height: 5rem; stroke-width: 1.3; }
+    .rotate--game > .k-glyph { width: 5rem; height: 5rem; }
   }
 
   /* ───────── Téléphone couché ───────── */
   @media (max-height: 520px) {
     .screen { padding: calc(6px + var(--safe-t)) calc(12px + var(--safe-r)) calc(10px + var(--safe-b)) calc(12px + var(--safe-l)); gap: var(--s2); }
     .screen__title { font-size: var(--fs-xl); }
-    .title__front { width: min(27rem, 58vw); padding-top: 4vh; margin-left: calc(max(6vw, 2.6rem) + var(--safe-l)); }
-    .title__logo .logo { width: 15.5rem; }
-    .title__tag { font-size: 1.05rem; margin: 0 0 0.6rem 0.6rem; }
-    .title__nav { gap: 0.6rem; }
-    .title__bills { grid-template-columns: 1fr 1fr; width: 100%; gap: 0.6rem; }
+    .title__front { width: min(23.5rem, 55vw); padding-top: 0; margin-left: calc(2rem + var(--safe-l)); }
+    .title__logo .logo { width: 14.5rem; }
+    .title__tag { font-size: 1.1rem; margin: 0.2rem 0 0.9rem; }
+    .title__nav { gap: 0.4rem; }
+    .title__bills { grid-template-columns: 1fr 1fr; width: 100%; gap: 0.7rem; }
     .title__bills > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
-    .title__more { gap: 0.6rem; flex-wrap: nowrap; }
-    .title__more .k-btn { white-space: nowrap; padding-inline: 0.8em; gap: 0.35em; }
-    .bill { min-height: 3.3rem; padding: 0.3rem 0.8rem; gap: 0.55rem; }
+    .title__more { flex-wrap: nowrap; }
+    .title__more .k-btn { white-space: nowrap; padding-inline: 0.6em; gap: 0.35em; font-size: var(--fs-s); }
+    .bill { min-height: 3.6rem; padding: 0.4rem 0.9rem; gap: 0.7rem; }
     .bill b { font-size: 1.35rem; } .bill small { font-size: 0.8125rem; line-height: 1.15; }
-    .bill__icon { width: 1.8rem; height: 1.8rem; } .bill__icon .k-sprite { width: 2.5rem; height: 2.5rem; margin: -0.35rem; } .bill__icon .k-glyph { width: 1.5rem; height: 1.5rem; }
-    .title__foot { padding-left: calc(max(6vw, 2.6rem) + var(--safe-l)); min-height: var(--tap); }
-    .theatre__floor { height: calc(44px + var(--safe-b)); }
-    .theatre__wing { width: max(5vw, 2.1rem); }
-    .theatre__cast { left: 36%; width: 64%; }
+    .bill__icon { width: 1.5rem; height: 1.5rem; } .bill__icon .k-sprite { width: 2.5rem; height: 2.5rem; margin: -0.5rem; } .bill__icon .k-glyph { width: 1.4rem; height: 1.4rem; }
+    .title__foot { padding-left: calc(2rem + var(--safe-l)); padding-bottom: var(--safe-b); }
+    .theatre__stage { left: 44%; }
+    .theatre__curtain--l { width: 84%; }
+    .theatre__curtain--r { width: 11%; }
+    .puppet:nth-child(1) { left: 36% !important; } .puppet:nth-child(2) { left: 57% !important; } .puppet:nth-child(3) { left: 79% !important; } .puppet:nth-child(4) { display: none; }
+    @media (max-width: 740px) { .theatre__curtain--l { width: 91%; } .theatre__stage { left: 48%; } .puppet:nth-child(1) { left: 41% !important; } .puppet:nth-child(2) { left: 74% !important; } .puppet:nth-child(3) { display: none; } }
   }
   /* ───────── Téléphone debout ───────── */
   @media (max-width: 640px) {
     /* L'invite à tourner le téléphone garde sa place en bas : elle ne recouvre rien. */
     body:has(.rotate--menu) .page, body:has(.rotate--menu) .title { height: calc(100dvh - 4.6rem - var(--safe-b)); }
     body:has(.rotate--menu) .k-toasts { bottom: calc(5.2rem + var(--safe-b)); }
-    .title__front { width: auto; margin: 0 calc(3.2rem + var(--safe-r)) 0 calc(3.2rem + var(--safe-l)); padding-top: 12vh; align-self: start; }
-    .title__bills { grid-template-columns: 1fr; }
-    .title__tag { font-size: 1.1rem; margin-left: 0; }
-    .title__more .k-btn { flex: 1 0 auto; }
-    .title__foot { flex-wrap: wrap; gap: 0 var(--s4); padding: 0 3.6rem calc(0.15rem + var(--safe-b)); }
-    .theatre__floor { height: calc(6.3rem + var(--safe-b)); }
-    .theatre__fly { display: none; }
-    .theatre__cast { left: -72%; width: 191%; }
-    .puppet { bottom: 13% !important; height: 15% !important; }
+    .title { grid-template-rows: auto minmax(0, 1fr); }
+    .title__front { width: auto; justify-self: stretch; margin: 0 calc(1.8rem + var(--safe-r)) 0 calc(1.8rem + var(--safe-l)); padding-top: calc(4.5vh + var(--safe-t)); align-self: start; }
+    .title__logo .logo { max-width: 21rem; }
+    .title__tag { font-size: 1.2rem; margin-bottom: var(--s4); }
+    .title__bills { grid-template-columns: 1fr; width: 100%; }
+    .title__foot { align-self: end; flex-wrap: wrap; gap: 0 var(--s4); padding: 0 1.8rem calc(0.15rem + var(--safe-b)); }
+    /* Rideau à demi levé : le menu dessus, les marionnettes dessous. */
+    .theatre__stage { left: 0; top: 46%; }
+    .theatre__curtain--l, .theatre__curtain--r { display: none; }
+    .theatre__curtain--top { display: block; left: 0; width: 100%; height: 66%; }
+    .theatre__near { height: 34%; } .theatre__front { height: 24%; }
+    .puppet { height: 40% !important; bottom: 18% !important; }
+    .theatre__art { object-position: 50% 60%; }
+    .puppet:nth-child(1) { left: 14% !important; } .puppet:nth-child(2) { left: 39% !important; } .puppet:nth-child(3) { left: 64% !important; } .puppet:nth-child(4) { left: 87% !important; }
     .screen { padding-left: 12px; padding-right: 12px; }
     .screen__title { font-size: var(--fs-xl); }
     .screen__tools .k-btn:not(.launch) .k-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

@@ -1,28 +1,41 @@
 /** Formes de l'aperçu de carte : contours lissés des zones de terrain et projection « table inclinée ». Aucun accès au DOM. */
-import { Terrain, type MapData, type TerrainCode } from '../../../sim/types.ts';
+import type { MapData, TerrainCode } from '../../../sim/types.ts';
 
 export type Loop = [number, number][];
 
-/** Champ lissé d'une zone : 1 au cœur, 0 dehors ; entouré d'un anneau nul pour que tout contour se referme. */
-function field(map: MapData, codes: readonly TerrainCode[]): { f: Float32Array; w: number; h: number } {
-  const w = map.w + 4, h = map.h + 4;
-  const at = (x: number, y: number): number => {
-    const cx = Math.min(map.w - 1, Math.max(0, x)), cy = Math.min(map.h - 1, Math.max(0, y));
-    return codes.includes(map.terrain[cy * map.w + cx] as TerrainCode) ? 1 : 0;
+/** Réglages d'un contour : `inset` = tuiles rognées sur tout le bord (feuilles empilées en gradins), `soft` = passes de lissage en plus. */
+export interface ContourOptions { level?: number; inset?: number; soft?: number }
+
+/** Distance (en tuiles) de chaque tuile de la zone au bord de la zone. Hors de la carte, la zone est censée continuer. */
+function depthOf(map: MapData, codes: readonly TerrainCode[]): Uint16Array {
+  const { w, h, terrain } = map, far = 0xffff;
+  const d = Uint16Array.from(terrain, (c) => (codes.includes(c as TerrainCode) ? far : 0));
+  const relax = (i: number, x: number, y: number, dx: number, dy: number, cost: number): void => {
+    const nx = x + dx, ny = y + dy;
+    if (nx >= 0 && ny >= 0 && nx < w && ny < h) d[i] = Math.min(d[i]!, d[ny * w + nx]! + cost);
   };
-  const f = new Float32Array(w * h);
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const mx = x - 2, my = y - 2;
-    f[y * w + x] = (at(mx, my) * 4 + at(mx - 1, my) + at(mx + 1, my) + at(mx, my - 1) + at(mx, my + 1)) / 8;
-  }
-  return { f, w, h };
+  // Chanfrein 2-3 : deux balayages suffisent, au demi-pas près.
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (d[i]) { relax(i, x, y, -1, 0, 2); relax(i, x, y, 0, -1, 2); relax(i, x, y, -1, -1, 3); relax(i, x, y, 1, -1, 3); } }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { const i = y * w + x; if (d[i]) { relax(i, x, y, 1, 0, 2); relax(i, x, y, 0, 1, 2); relax(i, x, y, 1, 1, 3); relax(i, x, y, -1, 1, 3); } }
+  return d;
 }
 
 /**
- * Contours (marching squares) des tuiles d'un des `codes`, en coordonnées de carte. À remplir en « evenodd » : les îles sont des trous.
+ * Contours (marching squares) d'une grille de valeurs 0 à 1, en coordonnées de carte. À remplir en « evenodd » : les îles sont des trous.
+ * Hors de la grille la zone est censée continuer ; un anneau nul, plus loin, referme tout contour.
  */
-export function contours(map: MapData, codes: readonly TerrainCode[], level = 0.42): Loop[] {
-  const { f, w, h } = field(map, codes);
+export function outlines(grid: ArrayLike<number>, gw: number, gh: number, level: number, soft: number): Loop[] {
+  const w = gw + 4, h = gh + 4;
+  let src: ArrayLike<number> = grid;
+  const at = (x: number, y: number): number => src[Math.min(gh - 1, Math.max(0, y)) * gw + Math.min(gw - 1, Math.max(0, x))]!;
+  const blur = (x: number, y: number): number => (at(x, y) * 4 + at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1)) / 8;
+  for (let k = 0; k < soft; k++) {
+    const next = new Float32Array(gw * gh);
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) next[y * gw + x] = blur(x, y);
+    src = next;
+  }
+  const f = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) f[y * w + x] = blur(x - 2, y - 2);
   // Chaque point de coupe vit sur une arête de grille : 2*i = arête horizontale partant du nœud i, 2*i+1 = verticale.
   const next = new Map<number, number>();
   const cut = (a: number, b: number): number => (level - a) / (b - a);
@@ -71,6 +84,13 @@ export function contours(map: MapData, codes: readonly TerrainCode[], level = 0.
   return loops;
 }
 
+/** Contours des tuiles d'un des `codes`. */
+export function contours(map: MapData, codes: readonly TerrainCode[], { level = 0.42, inset = 0, soft = 0 }: ContourOptions = {}): Loop[] {
+  const depth = inset > 0 ? depthOf(map, codes) : null;
+  const grid = Float32Array.from(map.terrain, (c, i) => (depth ? (depth[i]! > inset * 2 ? 1 : 0) : codes.includes(c as TerrainCode) ? 1 : 0));
+  return outlines(grid, map.w, map.h, level, soft);
+}
+
 /** Passage tuiles → pixels CSS de l'aperçu. Même orientation que la caméra du jeu : l'axe horizontal est x - y. */
 export interface Projection { width: number; height: number; unit: number; at(x: number, y: number): [number, number] }
 /** Inclinaison de la feuille (hauteur / largeur) : on la redresse un peu quand la boîte est haute. */
@@ -88,36 +108,11 @@ export function fitMap(w: number, h: number, boxW: number, boxH: number): Projec
   };
 }
 
-export interface Standing { x: number; y: number; kind: 'tree' | 'peak' | 'deposit' | 'lair'; size: number; v: number }
-/** Petites découpes à planter : arbres et montagnes clairsemés selon l'échelle, gisements, tanières. Triées du fond vers l'avant. `k` = taille du trait. */
-export function standing(map: MapData, unit: number, k = 1): Standing[] {
-  const out: Standing[] = [];
-  const { w, h, terrain } = map;
-  const hash = (x: number, y: number): number => {
-    let n = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263) ^ map.seed;
-    n = Math.imul(n ^ (n >>> 13), 1274126177);
-    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-  };
-  const same = (x: number, y: number, code: number): boolean => x < 0 || y < 0 || x >= w || y >= h || terrain[y * w + x] === code;
-  // Un arbre fait ~9 px de large quelle que soit la taille de la carte : on saute des tuiles quand elle est grande.
-  const treeStep = Math.max(1, Math.round((5.5 * k) / unit)), peakStep = Math.max(2, Math.round((11 * k) / unit));
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const code = terrain[y * w + x];
-    if (code === Terrain.Forest && (x + (y % 2 ? treeStep >> 1 : 0)) % treeStep === 0 && y % treeStep === 0) {
-      const r = hash(x, y);
-      out.push({ x: x + 0.5 + (r - 0.5) * 0.6, y: y + 0.5 + (hash(y, x) - 0.5) * 0.6, kind: 'tree', size: 7.5 + r * 3, v: r });
-    } else if (code === Terrain.Rock && (x + (Math.floor(y / peakStep) % 2 ? peakStep >> 1 : 0)) % peakStep === 0 && y % peakStep === 0) {
-      // Plus on est au cœur du massif, plus le sommet est haut.
-      let depth = 0;
-      while (depth < 4 && same(x - depth - 1, y, code) && same(x + depth + 1, y, code) && same(x, y - depth - 1, code) && same(x, y + depth + 1, code)) depth++;
-      out.push({ x: x + 0.5, y: y + 0.5, kind: 'peak', size: 9 + depth * 3 + hash(x, y) * 3, v: hash(y, x) });
-    }
-  }
-  for (const d of map.deposits) out.push({ x: d.x + 1, y: d.y + 1, kind: 'deposit', size: 9, v: 0.5 });
-  for (const l of map.lairs) out.push({ x: l.x + 1, y: l.y + 1, kind: 'lair', size: 8 + l.tier * 2, v: hash(l.x, l.y) });
-  // Rien ne pousse sur un départ : le repère doit rester lisible.
-  const clear = Math.max(3, (9 * k) / unit);
-  return out
-    .filter((s) => s.kind !== 'tree' || !map.starts.some((p) => Math.abs(p.x - s.x) < clear && Math.abs(p.y - s.y) < clear))
-    .sort((a, b) => a.x + a.y - (b.x + b.y) || a.x - b.x);
+export interface Landmark { x: number; y: number; kind: 'deposit' | 'lair'; size: number }
+/** Les seuls repères posés sur la carte : gisements et tanières. Triés du fond vers l'avant. */
+export function landmarks(map: MapData): Landmark[] {
+  return [
+    ...map.deposits.map((d): Landmark => ({ x: d.x + 1, y: d.y + 1, kind: 'deposit', size: 9 })),
+    ...map.lairs.map((l): Landmark => ({ x: l.x + 1, y: l.y + 1, kind: 'lair', size: 8 + l.tier * 1.5 })),
+  ].sort((a, b) => a.x + a.y - (b.x + b.y) || a.x - b.x);
 }

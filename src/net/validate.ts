@@ -134,7 +134,7 @@ export function parseLobby(v: unknown): LobbyState | null {
 }
 function parseChat(v: unknown): ChatMsg | null {
   if (!isObj(v)) return null;
-  const base = { from: cleanName(v.from), slot: isInt(v.slot, -1, MAX_PLAYERS - 1) ? v.slot : -1, team: v.team === true };
+  const base = { from: cleanName(v.from), slot: isInt(v.slot, -1, MAX_PLAYERS - 1) ? v.slot : -1, team: v.team === true, ...(isColor(v.color) ? { color: v.color } : {}) };
   if (isInt(v.phrase, 0, 99)) return { ...base, phrase: v.phrase };
   const text = cleanText(v.text, CHAT_MAX);
   return text ? { ...base, text } : null;

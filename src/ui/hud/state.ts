@@ -7,9 +7,11 @@ import type { SfxName } from '../../audio/recipes.ts';
 import type { GameSession, GameView, Tool } from '../../game/contracts.ts';
 import type { ISim } from '../../sim/api.ts';
 import { BUILDINGS, RULES, SPELLS, SPELLS_BY_RACE } from '../../sim/content/index.ts';
-import type { Command, EntityId, FlagKind, RejectReason, Slot } from '../../sim/types.ts';
+import type { Building, Command, EntityId, FlagKind, RejectReason, Slot } from '../../sim/types.ts';
 import { readStore, settings, writeStore } from '../store.ts';
 import { AlertQueue, type Alert } from './alerts.ts';
+import { ChatBox, type ChatPort } from './chat.ts';
+import { Sightings } from './memory.ts';
 import { evaluateAim, nearestSpot, rejectKey, snapBuild, targetFor, type AimResult } from './aim.ts';
 
 export type Drawer = 'build' | 'spells' | 'flags' | 'heroes' | 'kingdoms';
@@ -33,6 +35,10 @@ export class HudState {
   readonly drawer: Signal<Drawer | null> = signal<Drawer | null>(null);
   readonly follow: Signal<EntityId | null> = signal<EntityId | null>(null);
   readonly menu: Signal<boolean> = signal(false);
+  /** Le joueur écrit dans la discussion (clavier virtuel ouvert au doigt). */
+  readonly typing: Signal<boolean> = signal(false);
+  /** Discussion d'une partie réseau ; null en solo. */
+  readonly chat: ChatBox | null;
   readonly toasts: Signal<readonly Toast[]> = signal<readonly Toast[]>([]);
   readonly alerts: Signal<readonly Alert[]> = signal<readonly Alert[]>([]);
   readonly flagGold: Signal<number> = signal(readFlagGold());
@@ -49,11 +55,13 @@ export class HudState {
   aimAt: { x: number; y: number } | null = null;
   readonly keys = new Set<string>();
   readonly mouse = { x: -1, y: -1, inside: false };
+  private readonly sightings = new Sightings();
   private toastId = 1;
   private hovered: EntityId | null = null;
 
-  constructor(session: GameSession) {
+  constructor(session: GameSession, chat: ChatPort | null = null) {
     this.session = session;
+    this.chat = chat && new ChatBox(chat);
     this.queue = new AlertQueue(() => (this.compact.peek() ? 2 : 3));
   }
 
@@ -98,6 +106,7 @@ export class HudState {
       this.tool.value = tool;
       this.aim.value = NO_AIM;
       this.aimAt = null;
+      if (tool.k !== 'select' && this.compact.peek()) this.chat?.toggle(false);
       if (tool.k !== 'select') { this.follow.value = null; this.drawer.value = null; } // la carte doit être dégagée pour viser
     });
     const view = this.view.peek();
@@ -185,6 +194,7 @@ export class HudState {
 
   /** Échap, clic droit, bouton Annuler : referme la chose la plus récente. Rend false s'il n'y avait rien à fermer. */
   cancel(): boolean {
+    if (this.chat?.open.peek()) { this.chat.toggle(false); return true; }
     if (this.tool.peek().k !== 'select') { this.setTool({ k: 'select' }); return true; }
     if (this.drawer.peek()) { this.drawer.value = null; return true; }
     if (this.follow.peek() !== null) { this.follow.value = null; return true; }
@@ -211,7 +221,7 @@ export class HudState {
   select(id: EntityId | null): void {
     batch(() => {
       this.selection.value = id;
-      if (id !== null && this.compact.peek()) this.drawer.value = null;
+      if (id !== null && this.compact.peek()) { this.drawer.value = null; this.chat?.toggle(false); }
       if (id === null || (this.follow.peek() !== null && this.follow.peek() !== id)) this.follow.value = null;
     });
     this.view.peek()?.setSelection(id);
@@ -224,6 +234,18 @@ export class HudState {
       this.play(this.drawer.peek() ? 'ui.open' : 'ui.close');
       // Sur téléphone, une seule feuille à la fois : la carte doit rester visible.
       if (this.drawer.peek() && this.compact.peek()) this.select(null);
+      if (this.drawer.peek() && (this.compact.peek() || d === 'kingdoms')) this.chat?.toggle(false);
+    });
+  }
+
+  /** La discussion prend la même place que les tiroirs : elle les replie en s'ouvrant. */
+  toggleChat(on = !this.chat?.open.peek()): void {
+    if (!this.chat) return;
+    batch(() => {
+      this.chat!.toggle(on);
+      if (!on) return;
+      if (this.tool.peek().k !== 'select') this.setTool({ k: 'select' });
+      if (this.compact.peek()) { this.drawer.value = null; this.select(null); } else if (this.drawer.peek() === 'kingdoms') this.drawer.value = null;
     });
   }
 
@@ -237,6 +259,10 @@ export class HudState {
   }
   get overEntity(): boolean { return this.hovered !== null; }
 
+  private get allSeeing(): boolean { return this.session.spectating.peek() || !this.sim.state.config.options.fog; }
+  /** Bâtiment d'un autre, hors de vue : tel qu'on l'a vu pour la dernière fois. */
+  lastKnown(id: EntityId): Building | undefined { return this.sightings.stale(this.sim, this.slot, id, this.allSeeing); }
+
   locate(id: EntityId): { x: number; y: number } | null {
     const sim = this.sim;
     const u = sim.unit(id);
@@ -245,7 +271,7 @@ export class HudState {
       if (home) { const s = sim.buildingDef(home).size / 2; return { x: home.x + s, y: home.y + s }; }
       return { x: u.x, y: u.y };
     }
-    const b = sim.building(id);
+    const b = sim.building(id) ?? this.lastKnown(id);
     if (b) { const s = sim.buildingDef(b).size / 2; return { x: b.x + s, y: b.y + s }; }
     const f = sim.flag(id);
     return f ? { x: f.x, y: f.y } : null;
@@ -323,6 +349,7 @@ export class HudState {
 
   /** Relevé périodique : retire les sélections mortes ou disparues dans le brouillard, les messages expirés. */
   tick(now: number): void {
+    this.sightings.update(this.sim, this.slot, this.allSeeing);
     const id = this.selection.peek();
     if (id !== null && !this.stillSelectable(id)) this.select(null);
     this.refreshAim();
@@ -332,11 +359,12 @@ export class HudState {
       // La voix dit la réplique affichée, pas une autre tirée de son côté.
       for (const a of this.queue.shown) if (!a.spoken) { a.spoken = true; this.audio?.voice(this.sim.player(this.slot).race, a.kind, a.variant); }
     }
+    if (this.chat?.tick(now).length) this.play('bubble');
     while (this.pings[0] && now - this.pings[0].at > 6000) this.pings.shift();
   }
   private stillSelectable(id: EntityId): boolean {
     const sim = this.sim;
-    if (sim.building(id) || sim.flag(id)) return true;
+    if (sim.building(id) || sim.flag(id) || this.lastKnown(id)) return true;
     const u = sim.unit(id);
     if (!u) return false;
     return u.owner === this.slot || this.session.spectating.peek() || sim.isAlly(u.owner, this.slot) || sim.isVisible(this.team, u.x, u.y);
@@ -358,6 +386,8 @@ export class HudState {
   quickFlag(kind: FlagKind, target: EntityId): void {
     const at = this.locate(target);
     if (!at) return;
+    // Rasé loin de nos yeux : la sim refuserait, mais le joueur ne peut pas le savoir.
+    if (!this.sim.unit(target) && !this.sim.building(target)) { this.toast('hud.target.gone', 'bad'); return; }
     const r = evaluateAim(this.sim, this.slot, { k: 'flag', flag: kind, gold: this.flagGold.peek() }, at, target);
     if (!r.ok) { this.toast(rejectKey(r), 'bad'); return; }
     this.send({ t: 'flag', kind, x: at.x, y: at.y, target, gold: this.flagGold.peek() });

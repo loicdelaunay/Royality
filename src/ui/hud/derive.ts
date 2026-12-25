@@ -141,6 +141,8 @@ export interface BuildingVM {
   roster: { heroes: { id: EntityId; type: string; name: string; level: number; hp: number }[]; queued: number; dead: number; capacity: number } | null;
   research: (ActionVM & { id: string; done: boolean; active: boolean })[];
   refund: number; demolish: boolean; repairing: boolean; flag: { id: EntityId; gold: number } | null;
+  /** Hors de vue : la fiche montre le dernier état connu. */
+  stale: boolean;
 }
 export interface UnitVM {
   k: 'unit'; id: EntityId; type: string; name: string; className: string; role: string; owner: OwnerVM; hp: number; maxHp: number;
@@ -165,7 +167,7 @@ const flagOn = (sim: ISim, me: Slot, id: EntityId): { id: EntityId; gold: number
   return f ? { id: f.id, gold: Math.floor(f.gold) } : null;
 };
 
-function buildingVM(sim: ISim, me: Slot, b: Building): BuildingVM {
+function buildingVM(sim: ISim, me: Slot, b: Building, stale: boolean): BuildingVM {
   const def = sim.buildingDef(b);
   const owner = ownerOf(sim, me, b.owner);
   const up = def.upgrades[b.level - 1];
@@ -191,7 +193,7 @@ function buildingVM(sim: ISim, me: Slot, b: Building): BuildingVM {
       done: sim.player(me).research.includes(id), active: b.queue.some((q) => q.kind === 'research' && q.what === id),
     })) : [],
     refund: Math.floor(done ? spent * RULES.demolishRefund : def.cost), demolish: owner.mine && def.playerBuilt,
-    repairing: owner.mine && done && b.hp < maxHp - 1, flag: flagOn(sim, me, b.id),
+    repairing: owner.mine && done && b.hp < maxHp - 1, flag: flagOn(sim, me, b.id), stale,
   };
 }
 function queueLabel(sim: ISim, me: Slot, b: Building, q: QueueItem): string {
@@ -219,11 +221,11 @@ function unitVM(sim: ISim, me: Slot, u: Unit, all: boolean): UnitVM {
   };
 }
 
-/** `all` : un spectateur a le droit de tout savoir. */
-export function selectionVM(sim: ISim, me: Slot, id: EntityId | null, all = false): SelectionVM | null {
+/** `all` : un spectateur a le droit de tout savoir. `last` : bâtiment hors de vue, tel qu'on l'a vu pour la dernière fois. */
+export function selectionVM(sim: ISim, me: Slot, id: EntityId | null, all = false, last?: Building): SelectionVM | null {
   if (id === null) return null;
-  const b = sim.building(id);
-  if (b) return buildingVM(sim, me, b);
+  const b = last ?? sim.building(id);
+  if (b) return buildingVM(sim, me, b, last !== undefined);
   const u = sim.unit(id);
   if (u) return unitVM(sim, me, u, all);
   const f = sim.flag(id);

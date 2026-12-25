@@ -3,12 +3,13 @@
  * On remplit `d` puis on appelle `put` : rien n'est alloué pendant une image.
  */
 import {
-  AlwaysStencilFunc, BufferAttribute, DynamicDrawUsage, EqualStencilFunc, GLSL3, GreaterDepth, InstancedBufferGeometry, InstancedInterleavedBuffer,
+  AlwaysStencilFunc, BufferAttribute, EqualStencilFunc, GLSL3, GreaterDepth, InstancedBufferGeometry, type InstancedInterleavedBuffer,
   InterleavedBufferAttribute, KeepStencilOp, LessEqualDepth, Mesh, NoBlending, NormalBlending, NotEqualStencilFunc, RawShaderMaterial,
   ReplaceStencilOp, type IUniform, type Object3D, type StencilFunc, type StencilOp, type Texture,
 } from 'three';
 import type { SpriteRef } from '../assets/library.ts';
 import { ORDER } from './order.ts';
+import { send, stream, type Stream } from './stream.ts';
 import { CUTOUT_FRAG, CUTOUT_VERT } from './cutoutGlsl.ts';
 
 export const STRIDE = 24;
@@ -24,7 +25,7 @@ export class Draw {
   sx = 1; sy = 1;
   r = 1; g = 1; b = 1;            // couleur du royaume
   flash = 0;                      // -1..1 : négatif = teinte rouge, positif = blanc
-  /** 0..1 : le papier se consume. Négatif : chantier, -avancement (au-dessus, simple croquis). */
+  /** 0..1 : le papier se consume. Négatif : chantier, -avancement (au-dessus, papier vierge). */
   dissolve = 0;
   /** 0 = suit le brouillard, 1 = se déplie quand la zone est découverte, 2 = ignore le brouillard. */
   fog = 0;
@@ -54,12 +55,11 @@ const corners = new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 
 const quadIndex = new BufferAttribute(new Uint16Array([0, 2, 1, 1, 2, 3]), 1);
 
 interface Page {
-  buffer: InstancedInterleavedBuffer;
+  stream: Stream;
   data: Float32Array;
   geo: InstancedBufferGeometry;
   meshes: Mesh[];
   count: number;
-  range: { start: number; count: number };
 }
 
 export interface LayerOptions {
@@ -138,10 +138,7 @@ export class CutoutLayer {
       p.geo.instanceCount = p.count;
       for (const m of p.meshes) m.visible = p.count > 0;
       if (p.count === 0) continue;
-      p.range.start = 0; p.range.count = p.count * STRIDE;
-      p.buffer.updateRanges.length = 0;
-      p.buffer.updateRanges.push(p.range);
-      p.buffer.needsUpdate = true;
+      send(p.stream, p.count * STRIDE);
     }
   }
   get instances(): number { let n = 0; for (const p of this.pages) n += p.count; return n; }
@@ -153,20 +150,16 @@ export class CutoutLayer {
   }
 
   private allocate(capacity: number): Page {
-    const data = new Float32Array(capacity * STRIDE);
-    const buffer = new InstancedInterleavedBuffer(data, STRIDE, 1);
-    buffer.setUsage(DynamicDrawUsage);
-    return { buffer, data, geo: geometry(buffer), meshes: [], count: 0, range: { start: 0, count: 0 } };
+    const data = new Float32Array(capacity * STRIDE), s = stream(data, STRIDE);
+    return { stream: s, data, geo: geometry(s.buffer), meshes: [], count: 0 };
   }
   private grow(p: Page): void {
     const data = new Float32Array(p.data.length * 2);
     data.set(p.data);
-    const buffer = new InstancedInterleavedBuffer(data, STRIDE, 1);
-    buffer.setUsage(DynamicDrawUsage);
-    const geo = geometry(buffer);
+    const s = stream(data, STRIDE), geo = geometry(s.buffer);
     for (const m of p.meshes) m.geometry = geo;
     p.geo.dispose();
-    p.data = data; p.buffer = buffer; p.geo = geo;
+    p.data = data; p.stream = s; p.geo = geo;
   }
 }
 

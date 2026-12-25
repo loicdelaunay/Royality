@@ -74,7 +74,7 @@ describe('textes de contenu', () => {
     expect(fr['spell.human_heal.desc']).toContain('60\u00a0PV');
     expect(en['spell.human_judgement.desc']).toContain('190');
     expect(fr['ability.fireball.desc']).toContain('1,8');
-    expect(fr['building.human_market.desc']).toContain('55\u00a0or');
+    expect(fr['building.human_market.desc']).toContain(`${BUILDINGS['human_market']!.income![0]}\u00a0or`);
   });
 });
 

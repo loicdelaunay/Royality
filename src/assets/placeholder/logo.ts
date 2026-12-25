@@ -1,8 +1,7 @@
-/** Logo « Royality » : lettres gothiques découpées, couronne et ruban. Repère 400 × 200. */
+/** Logo « Royality » : lettres gothiques de papier uni, couronne et ruban. Repère 400 × 200. */
 import fontUrl from '@fontsource/grenze-gotisch/files/grenze-gotisch-latin-800-normal.woff2?url';
-import { GOLD, INK, SEAL } from './color.ts';
-import { context, makeCanvas } from './finish.ts';
-import { Pen, type Ctx } from './pen.ts';
+import { GOLD, HUMAN, MOSS, PAPER, SEAL } from './color.ts';
+import type { Ctx, Pen } from './pen.ts';
 import { crown } from './props.ts';
 
 const FAMILY = 'Royality Logo';
@@ -19,18 +18,19 @@ export function loadLogoFont(): Promise<void> {
   })();
   return ready;
 }
+/** Lettres de papier uni, sans contour : chaque lettre a sa couleur et projette une ombre nette sur la feuille crème. */
+const LETTERS = [SEAL.b, GOLD.b, MOSS.b, HUMAN.roof.b, GOLD.b, SEAL.b, MOSS.b, GOLD.b];
 export function logo(p: Pen, g: Ctx, k: number): void {
-  p.s('M38 158 L9 151 L21 170 L8 186 L44 183 Z', SEAL.d, { shade: 0 }); p.s('M362 158 L391 151 L379 170 L392 186 L356 183 Z', SEAL.d, { shade: 0 });
-  p.s('M30 150 Q200 170 370 150 L368 180 Q200 200 32 180 Z', SEAL, { light: 0.8 }); p.curve([44, 157, 200, 174, 356, 157], 0.7, GOLD.l, 0.2); p.curve([44, 175, 200, 193, 356, 175], 0.7, GOLD.l, 0.2);
-  crown(p, 200, 38, 56);
-  // Lettres sur une toile à part : aplat doré à deux tons, ombre franche, puis contour d'encre.
-  const W = Math.ceil(400 * k), H = Math.ceil(200 * k), c = makeCanvas(W, H), t = context(c), text = 'Royality';
-  const setup = (q: Ctx): void => { q.setTransform(k, 0, 0, k, 0, 0); q.font = `800 122px "${FAMILY}", "Grenze Gotisch", Georgia, serif`; q.textAlign = 'center'; q.textBaseline = 'alphabetic'; q.lineJoin = 'round'; };
-  setup(t); const fit = Math.min(1, 366 / t.measureText(text).width);
-  const put = (q: Ctx, dx: number, dy: number, how: 'fill' | 'stroke'): void => { q.save(); q.translate(200 + dx, 142 + dy); q.scale(fit, 1); if (how === 'fill') q.fillText(text, 0, 0); else q.strokeText(text, 0, 0); q.restore(); };
-  t.fillStyle = GOLD.b; put(t, 0, 0, 'fill');
-  t.globalCompositeOperation = 'source-atop'; t.fillStyle = GOLD.l; t.fillRect(0, 0, 400, 88); t.fillStyle = GOLD.b; t.beginPath(); t.moveTo(0, 96); for (let x = 0; x <= 400; x += 20) t.lineTo(x, 92 + Math.sin(x * 0.07) * 4); t.lineTo(400, 200); t.lineTo(0, 200); t.fill(); t.fillStyle = GOLD.d; t.fillRect(0, 128, 400, 72);
-  setup(g); g.save();
-  g.strokeStyle = INK; g.lineWidth = 13; put(g, 1.5, 4, 'stroke'); put(g, 0, 0, 'stroke');
-  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c as CanvasImageSource, 0, 0); g.restore();
+  p.s('M96 160 Q200 172 304 160 L302 180 Q200 192 98 180 Z', SEAL);
+  crown(p, 200, 34, 52);
+  const text = 'Royality';
+  g.save(); g.setTransform(k, 0, 0, k, 0, 0);
+  g.font = `800 128px "${FAMILY}", "Grenze Gotisch", Georgia, serif`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+  const width = g.measureText(text).width, fit = Math.min(1, 366 / width), x0 = 200 - (width * fit) / 2;
+  const at = (i: number): number => x0 + g.measureText(text.slice(0, i)).width * fit;
+  const each = (fn: (c: string, i: number) => void): void => { [...text].forEach((c, i) => { g.save(); g.translate(at(i), 146); g.scale(fit, 1); fn(c, i); g.restore(); }); };
+  g.strokeStyle = PAPER; g.lineWidth = 15; each((c) => g.strokeText(c, 0, 0));
+  g.fillStyle = 'rgba(38,28,20,0.3)'; each((c) => g.fillText(c, 2.4, 4));
+  each((c, i) => { g.fillStyle = LETTERS[i] ?? SEAL.b; g.fillText(c, 0, 0); });
+  g.restore();
 }

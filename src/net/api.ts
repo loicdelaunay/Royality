@@ -2,6 +2,7 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { TurnSource, NetStatus } from '../game/contracts.ts';
 import type { MatchConfig, MapSpec, MatchOptions, Slot, BotConfig } from '../sim/types.ts';
+import type { LobbyProblem } from '../game/lobby.ts';
 import type { ChatMsg, LobbyPatch, LobbyState, PeerId, RoomSummary, RoomVisibility, ServerErrorCode } from './protocol.ts';
 
 export interface RoomView {
@@ -32,7 +33,12 @@ export interface NetTurnSource extends TurnSource {
   /** Pseudo de l'auteur de la pause en cours, '' si pause automatique. Toujours fourni par le client réel. */
   readonly pausedBy?: ReadonlySignal<string>;
 }
-export type NetError = ServerErrorCode | 'offline' | 'lost';
+/** 'gone' : la place qu'on voulait reprendre n'existe plus. */
+export type NetError = ServerErrorCode | 'offline' | 'lost' | 'gone';
+/** Pourquoi l'hôte ne peut pas lancer. 'linking' : un joueur prêt n'est pas encore joignable. */
+export type StartRefusal = LobbyProblem | 'notHost' | 'started' | 'linking';
+/** Un message entendu : `id` croît sans trou, pour compter les non-lus. */
+export interface ChatLine extends ChatMsg { id: number; mine: boolean }
 
 export interface NetClient {
   readonly status: ReadonlySignal<'offline' | 'connecting' | 'online'>;
@@ -40,8 +46,10 @@ export interface NetClient {
   readonly rooms: ReadonlySignal<RoomSummary[]>;
   readonly room: ReadonlySignal<RoomView | null>;
   readonly lobby: ReadonlySignal<LobbyState | null>;
-  readonly chat: ReadonlySignal<ChatMsg[]>;
+  readonly chat: ReadonlySignal<ChatLine[]>;
   readonly match: ReadonlySignal<MatchStart | null>;
+  /** Place retrouvée en pleine partie, on attend l'état du jeu ; `match` suit. */
+  readonly rejoining: ReadonlySignal<boolean>;
 
   connect(name: string): Promise<boolean>;
   disconnect(): void;
@@ -58,7 +66,7 @@ export interface NetClient {
   setSlotKind(index: number, kind: 'open' | 'closed' | 'bot', bot?: BotConfig): void;
   setSlot(index: number, patch: LobbyPatch & { bot?: BotConfig }): void;
   kick(peer: PeerId): void;
-  start(): { ok: true } | { ok: false; reason: string };
+  start(): { ok: true } | { ok: false; reason: StartRefusal };
   // Tous
   want(patch: LobbyPatch): void;
   takeSlot(index: number): void;

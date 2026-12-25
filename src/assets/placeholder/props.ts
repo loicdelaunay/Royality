@@ -10,7 +10,7 @@ const FLAT = { ink: 0, shade: 0, drop: 0 } as const;
 // ── Armes ── (poignée en bas, pointe en haut)
 export const sword = prop((p) => {
   p.s('M-7 18 L-7 -34 L0 -50 L7 -34 L7 18 Z', STEEL, { shade: 1.4 });
-  p.line('M0 -36 L0 12', 0.5, STEEL.d);
+
   p.s('M-20 16 Q0 22 20 16 L20 25 Q0 30 -20 25 Z', GOLD);
   p.rect(-4.5, 27, 9, 15, LEATHER, { shade: 0.6 });
   p.ell(0, 46, 6, 6, GOLD);
@@ -27,7 +27,7 @@ export const hammer = prop((p) => {
 });
 export const bow = prop((p) => {
   p.tube([-14, -50, 12, -34, 20, 0, 12, 34, -14, 50], [5, 9, 11, 9, 5], WOOD, { light: 0.6 });
-  p.line('M-14 -49 L-14 49', 0.55, '#8a7a5e', 0);
+
   p.rect(14, -9, 11, 18, LEATHER, { shade: 0.5 });
 });
 export const arrow = prop((p) => {
@@ -81,7 +81,7 @@ export const coins = prop((p) => {
 });
 export const barrel = prop((p) => {
   p.s('M-28 -44 Q-42 0 -28 46 Q0 52 28 46 Q42 0 28 -44 Q0 -50 -28 -44 Z', WOOD, { light: 0.8 });
-  p.line('M-12 -46 Q-20 0 -12 48', 0.55); p.line('M10 -46 Q18 0 10 48', 0.55);
+
   p.s('M-34 -26 Q0 -20 34 -26 L36 -16 Q0 -10 -36 -16 Z', IRON, { drop: 0 }); p.s('M-36 18 Q0 24 36 18 L34 28 Q0 34 -34 28 Z', IRON, { drop: 0 });
 });
 export const crate = prop((p) => {
@@ -97,7 +97,7 @@ export const sack = prop((p) => {
 export const mug = prop((p) => {
   p.s('M22 -18 Q50 -20 48 8 Q46 30 22 30 L22 18 Q34 18 35 6 Q35 -6 22 -6 Z', WOOD);
   p.rect(-32, -28, 56, 74, WOOD, { light: 0.8 });
-  p.line('M-14 -20 L-14 44', 0.6); p.line('M6 -20 L6 44', 0.6);
+
   p.rect(-34, 26, 60, 11, GOLD, { drop: 0 });
   p.s('M-40 -20 Q-46 -36 -30 -38 Q-26 -52 -8 -46 Q8 -56 18 -42 Q36 -40 30 -22 Q26 -8 18 -18 Q10 -8 4 -18 Q-6 -4 -14 -18 Q-26 -10 -40 -20 Z', CREAM);
 });
@@ -107,7 +107,7 @@ export const anvil = prop((p) => {
 });
 export const scales = prop((p) => {
   p.tube([0, 46, 0, -40], [7, 6], GOLD); p.tube([-40, -26, 0, -36, 40, -26], [5, 7, 5], GOLD); p.ell(0, -42, 7, 7, GOLD); p.rect(-20, 40, 40, 9, GOLD);
-  for (const x of [-38, 38]) { p.line(`M${x} -26 L${x - 13} 6`, 0.5); p.line(`M${x} -26 L${x + 13} 6`, 0.5); p.s(`M${x - 17} 5 L${x + 17} 5 Q${x} 26 ${x - 17} 5 Z`, GOLD); }
+  for (const x of [-38, 38]) { p.s(`M${x - 17} 5 L${x + 17} 5 Q${x} 26 ${x - 17} 5 Z`, GOLD); }
 });
 export const lantern = (light: Tone): Prop => prop((p) => {
   p.line('M0 -50 L0 -34', 1.2);
@@ -117,7 +117,7 @@ export const lantern = (light: Tone): Prop => prop((p) => {
 });
 export const gem = (t: Tone): Prop => prop((p) => {
   p.s('M-34 -20 L-16 -44 L16 -44 L34 -20 L0 46 Z', t, { light: 1 });
-  p.line('M-34 -20 L34 -20', 0.6); p.line('M-12 -20 L0 44', 0.5); p.line('M12 -20 L0 44', 0.5); p.line('M-12 -20 L-4 -44', 0.5); p.line('M12 -20 L4 -44', 0.5);
+
 });
 export const pickaxe = prop((p) => {
   p.tube([0, 50, 0, -30], [8, 8], WOOD);
@@ -137,14 +137,14 @@ export const sun = (t: Tone = GOLD): Prop => prop((p) => {
   p.ell(0, 0, 27, 27, t, { light: 1.2 });
 });
 export const moon = (t: Tone): Prop => prop((p) => p.s('M12 -46 Q-44 -38 -42 6 Q-36 48 14 46 Q-14 30 -14 0 Q-14 -30 12 -46 Z', t, { light: 1 }));
-export const leaf = (t: Tone): Prop => prop((p) => { p.s('M0 -50 Q42 -18 24 22 Q14 40 0 44 Q-14 40 -24 22 Q-42 -18 0 -50 Z', t, { light: 0.8 }); p.line('M0 -38 L0 50', 0.8, t.d, 0.6); p.line('M0 -8 L14 -20', 0.5, t.d); p.line('M0 -8 L-14 -20', 0.5, t.d); p.line('M0 14 L15 2', 0.5, t.d); p.line('M0 14 L-15 2', 0.5, t.d); });
+export const leaf = (t: Tone): Prop => prop((p) => { p.s('M0 -50 Q42 -18 24 22 Q14 40 0 44 Q-14 40 -24 22 Q-42 -18 0 -50 Z', t, { light: 0.8 }); p.line('M0 -38 L0 50', 0.8, t.d, 0.6); });
 export const flame = (t: Tone = FIRE): Prop => prop((p) => {
   p.s('M0 -50 Q8 -28 26 -14 Q46 12 30 34 Q0 58 -30 34 Q-44 12 -24 -10 Q-18 6 -10 4 Q-16 -26 0 -50 Z', { b: t.b, d: t.d, l: t.l }, { shade: 1.2 });
   p.s('M4 -10 Q22 14 16 30 Q0 46 -16 30 Q-22 16 -8 6 Q0 4 4 -10 Z', t.l, { ink: 0, shade: 0, drop: 0 });
 });
 export const crystal = (t: Tone): Prop => prop((p) => {
   p.s('M-38 44 L-44 10 L-30 -8 L-18 44 Z', t); p.s('M38 44 L46 0 L30 -20 L16 44 Z', t);
-  p.s('M-20 46 L-18 -24 L2 -50 L20 -20 L20 46 Z', t, { light: 1.4 }); p.line('M2 -46 L4 44', 0.6, t.d);
+  p.s('M-20 46 L-18 -24 L2 -50 L20 -20 L20 46 Z', t, { light: 1.4 });
 });
 export const skull = prop((p) => {
   p.s('M-40 -6 Q-42 -46 0 -47 Q42 -46 40 -6 Q40 12 26 16 L24 40 Q0 48 -24 40 L-26 16 Q-40 12 -40 -6 Z', BONE, { light: 0.8 });
@@ -163,7 +163,7 @@ export const potion = (t: Tone): Prop => prop((p) => {
 export const book = (t: Tone): Prop => prop((p) => {
   p.s('M-44 34 L-36 -36 Q-14 -44 0 -32 Q14 -44 36 -36 L44 34 Q14 28 0 40 Q-14 28 -44 34 Z', t);
   p.s('M-34 26 L-29 -30 Q-12 -36 0 -24 L0 32 Q-14 22 -34 26 Z', CREAM, { ink: 0.7, drop: 0 }); p.s('M34 26 L29 -30 Q12 -36 0 -24 L0 32 Q14 22 34 26 Z', CREAM, { ink: 0.7, drop: 0, shade: 0.4 });
-  for (const y of [-16, -4, 8]) { p.line(`M-26 ${y} L-8 ${y + 4}`, 0.5, '#8b7a5c'); p.line(`M26 ${y} L8 ${y + 4}`, 0.5, '#8b7a5c'); }
+
 });
 export const amulet = prop((p) => {
   p.curve([-30, -48, -24, -14, 0, 4, 24, -14, 30, -48], 2, GOLD.d, 0); p.curve([-30, -48, -24, -14, 0, 4, 24, -14, 30, -48], 1, GOLD.l, 0);
@@ -193,7 +193,7 @@ export const lute = prop((p) => {
   p.tube([0, 0, 0, -44], [9, 7], WOOD); p.s('M-9 -40 L9 -40 L14 -52 L-6 -52 Z', DARKWOOD);
   p.s('M0 -16 Q34 -6 34 20 Q30 48 0 48 Q-30 48 -34 20 Q-34 -6 0 -16 Z', { b: '#cf9350', d: '#9c6630', l: '#edbd80' }, { light: 1 });
   p.ell(0, 14, 9, 9, DARKWOOD.d, { ink: 0.5, drop: 0, shade: 0 }); p.rect(-14, 32, 28, 6, DARKWOOD, { ink: 0.5, drop: 0 });
-  for (const x of [-4, 0, 4]) p.line(`M${x} -40 L${x} 33`, 0.3, '#fdf3d6', 0);
+
 });
 export const bomb = prop((p) => {
   p.ell(-4, 10, 36, 36, { b: '#4c5158', d: '#30343a', l: '#8b939a' }, { light: 1.4 }); p.s('M8 -26 L24 -18 L18 -6 L2 -14 Z', IRON);
@@ -266,14 +266,11 @@ export function ground(p: Pen, t: Tone, x0 = 8, x1 = 192, y = 186, h = 8): void 
 export function tuft(p: Pen, x: number, y: number, s: number, t: Tone): void {
   p.s(`M${x - s * 0.5} ${y} Q${x - s * 0.5} ${y - s * 0.5} ${x - s * 0.8} ${y - s * 0.8} Q${x - s * 0.2} ${y - s * 0.6} ${x - s * 0.1} ${y - s * 0.35} Q${x} ${y - s * 0.8} ${x + s * 0.15} ${y - s * 1.15} Q${x + s * 0.25} ${y - s * 0.7} ${x + s * 0.2} ${y - s * 0.35} Q${x + s * 0.5} ${y - s * 0.6} ${x + s * 0.85} ${y - s * 0.65} Q${x + s * 0.5} ${y - s * 0.4} ${x + s * 0.5} ${y} Z`, t, { ink: 0.7, shade: 0.6, drop: 0 });
 }
-/** Points de rivets ou de clous. */
-export function rivets(p: Pen, list: readonly number[], r = 1.6, color = GOLD.l): void {
-  for (let i = 0; i < list.length; i += 2) p.dot(list[i]!, list[i + 1]!, r, color);
-}
-/** Joints de pierre tirés au sort dans un rectangle, discrets. */
-export function stones(p: Pen, x: number, y: number, w: number, h: number, color: string, n = 6): void {
-  for (let i = 0; i < n; i++) {
-    const a = p.r.range(x + 4, x + w - 12), b = p.r.range(y + 4, y + h - 5), l = p.r.range(6, 12);
-    p.line(`M${a} ${b} L${a + l} ${b}`, 0.55, color); if (p.r.next() < 0.6) p.line(`M${a + l * 0.6} ${b} L${a + l * 0.6} ${b + 5}`, 0.5, color);
+/** Deux pierres apparentes, au plus, sur un grand mur : le reste demeure uni. */
+export function stones(p: Pen, x: number, y: number, w: number, h: number, color: string): void {
+  if (w < 26 || h < 34) return;
+  for (const f of [0.3, 0.74]) {
+    const a = x + (f < 0.5 ? 4 : w - 11) + p.r.range(-1, 1), b = y + h * f;
+    p.rect(a, b, 7, 3.4, color, { ink: 0, shade: 0, drop: 0 });
   }
 }

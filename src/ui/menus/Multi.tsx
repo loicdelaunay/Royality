@@ -23,7 +23,7 @@ function Status({ net, failed }: { net: NetClient | null; failed: boolean }): JS
 }
 function Unreachable({ retry }: { retry: () => void }): JSX.Element {
   return (
-    <Panel tone="framed" class="unreach">
+    <Panel tone="stack" class="unreach">
       <h2><Glyph name="warn" />{t('multi.unreachable')}</h2>
       <p>{t('multi.unreachableWhy')}</p>
       <div class="unreach__acts"><Button icon="refresh" tone="gold" onClick={retry}>{t('menu.retry')}</Button><Button icon="play" onClick={() => go('solo', '', { replace: true })}>{t('multi.playSolo')}</Button></div>
@@ -145,7 +145,7 @@ export function Join({ code }: { code: string }): JSX.Element {
     <Screen title={t('multi.title')} onBack={() => go('multi', '', { replace: true })} tools={<Status net={net} failed={failed} />}>
       <div class="joinbox scroll">
         {failed ? <Unreachable retry={retry} /> : (
-          <Panel tone="framed" class="joinbox__card">
+          <Panel tone="stack" class="joinbox__card">
             <h2>{t('multi.invited')}</h2>
             <CodeTiles code={code} />
             <p>{t('multi.invitedHint')}</p>

@@ -48,10 +48,10 @@ export function PauseMenu({ canSpeed, onClose, onExit }: { canSpeed: boolean; on
   }
   if (page === 'quit') {
     return (
-      <Modal title={t('hud.menu.quit')} size="s" onClose={() => setPage('main')} actions={<>
+      <Modal title={t(solo ? 'hud.menu.quit' : 'hud.menu.quitNetTitle')} size="s" onClose={() => setPage('main')} actions={<>
         <Button onClick={() => setPage('main')}>{t('hud.menu.back')}</Button>
-        <Button tone="seal" onClick={onExit}>{t('hud.menu.quit')}</Button></>}>
-        <p>{t(solo ? 'hud.menu.quitAsk' : 'hud.menu.quitNet')}</p></Modal>
+        <Button tone="seal" icon="door" onClick={onExit}>{t(solo ? 'hud.menu.quit' : 'hud.menu.leaveNet')}</Button></>}>
+        <p>{t(solo ? 'hud.menu.quitAsk' : 'hud.menu.quitNet')}{!solo && canSpeed && ` ${t('hud.menu.quitHost')}`}</p></Modal>
     );
   }
   const speed = session.speed.value;
@@ -62,7 +62,10 @@ export function PauseMenu({ canSpeed, onClose, onExit }: { canSpeed: boolean; on
           <div class="h-menu__speed" role="radiogroup" aria-label={t('hud.menu.speed')}><span>{t('hud.menu.speed')}</span>
             <div>{SPEEDS.map((s) => <button key={s} type="button" role="radio" aria-checked={speed === s} aria-pressed={speed === s} class="k-btn k-btn--s" onClick={() => { session.speed.value = s; }}>×{speedText(s)}</button>)}</div></div>
         ) : <p class="h-desc">{t('hud.menu.speedHost', { n: speedText(speed) })}</p>}
-        {!solo && !over && <Button block onClick={() => { session.paused.value = !session.paused.peek(); }}>{t(session.paused.value ? 'hud.menu.resumeNet' : 'hud.menu.pauseNet')}</Button>}
+        {!solo && !over && (
+          <div><Button block onClick={() => { session.paused.value = !session.paused.peek(); }}>{t(session.paused.value ? 'hud.menu.resumeNet' : 'hud.menu.pauseNet')}</Button>
+            {hud.chat && !hud.chat.port.free && <p class="h-desc">{t('hud.menu.pausePublic')}</p>}</div>
+        )}
         <Button block icon="gear" onClick={() => setPage('options')}>{t('hud.menu.options')}</Button>
         {solo && !over && (
           <div><button type="button" class="k-btn k-btn--block" onClick={save} data-testid="save"><HudGlyph name="save" />{t('hud.menu.save')}</button>
@@ -70,18 +73,19 @@ export function PauseMenu({ canSpeed, onClose, onExit }: { canSpeed: boolean; on
         )}
         <div class="h-menu__pair">
           {!over && <Button onClick={() => setPage('surrender')}>{t('hud.menu.surrender')}</Button>}
-          <Button icon="door" onClick={quit}>{t(solo && !over ? 'hud.menu.saveQuit' : 'hud.menu.quit')}</Button>
+          <Button icon="door" onClick={quit}>{t(solo && !over ? 'hud.menu.saveQuit' : solo ? 'hud.menu.quit' : 'hud.menu.leaveNet')}</Button>
         </div>
-        {!hud.compact.value && <Keys />}
+        {!hud.compact.value && <Keys chat={hud.chat !== null} />}
       </div>
     </Modal>
   );
 }
 
-function Keys(): JSX.Element {
+function Keys({ chat }: { chat: boolean }): JSX.Element {
   const rows: [string, string][] = [
     [t('hud.menu.keys.panKeys'), t('hud.menu.keys.pan')], ['B', t('hud.act.build')], ['F', t('hud.act.flags')], ['H', t('hud.act.heroes')], ['1\u20136', t('hud.menu.keys.spells')],
     [t('hud.menu.keys.space'), t('hud.menu.keys.alert')], ['+  \u2212', t('hud.menu.keys.speed')], ['P', t('hud.menu.keys.pause')], [t('hud.menu.keys.escape'), t('hud.menu.keys.cancel')],
+    ...(chat ? [[t('hud.menu.keys.enter'), t('hud.menu.keys.chat')] as [string, string]] : []),
   ];
   return <section class="h-keys"><h3>{t('hud.menu.keys')}</h3><dl>{rows.map(([k, v]) => <div key={v}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></div>)}</dl></section>;
 }

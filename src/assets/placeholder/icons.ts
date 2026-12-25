@@ -73,10 +73,9 @@ const UI: Record<string, Art> = {
 };
 export const ICON_BACK: Record<string, Tone> = { human: { b: '#86a9d6', d: '#5f86ba', l: '#b9d0ea' }, elf: { b: '#a6c687', d: '#7da25f', l: '#cfe3b6' }, dwarf: { b: '#dba577', d: '#b67c4d', l: '#f1cda9' }, undead: { b: '#6f9089', d: '#4c6c66', l: '#a3c0b8' }, research: { b: '#e3cb94', d: '#bd9f60', l: '#f4e6c2' } };
 
-/** Pastille : disque de papier, fond de couleur à rayons, motif. Repère 200 × 200. */
+/** Pastille : disque de papier, fond de couleur uni, motif. Repère 200 × 200. */
 function pastille(p: Pen, back: Tone, art: Art): void {
   p.ell(100, 100, 94, 94, PAPER, { shade: 0.6, light: 0.6 }); p.ell(100, 100, 82, 82, back, { drop: 0, ink: 0.8, shade: 0.8 });
-  for (let i = 0; i < 12; i++) p.at(100, 100, 1, i * 0.5236 + 0.12, () => p.s('M-3 -30 L-9 -76 L9 -76 L3 -30 Z', back.l, { ink: 0, shade: 0, drop: 0 }));
   p.at(100, 100, 1.3, 0, () => art(p));
 }
 export function iconArt(name: string): Art | null {
@@ -90,7 +89,7 @@ export function emblem(p: Pen, race: RaceId): void {
   p.at(100, 100, 1.86, 0, () => {
     p.s(SHIELD_D, { human: GOLD, elf: ELF.wall, dwarf: DWARF.roof, undead: BONE }[race], { light: 1 }); p.at(0, 0, 0.84, 0, () => { p.s(SHIELD_D, p.cloth, { light: 1, shade: 1.2 }); });
   });
-  if (race === 'human') { sun()(p, 100, 92, 108); crown(p, 100, 92, 44); }
+  if (race === 'human') crown(p, 100, 92, 92);
   else if (race === 'elf') { p.tube([100, 156, 99, 110], [13, 9], ELF.wall, { drop: 0.5 }); foliage(p, 100, 78, 42, 34, ELF.roof, 9); star(ELF.glow)(p, 100, 76, 34); leaf(ELF.roof)(p, 74, 134, 28, -1); leaf(ELF.roof)(p, 126, 134, 28, 1); }
   else if (race === 'dwarf') { crossed(axe, hammer)(p, 100, 92, 110); }
   else { bone(p, 100, 100, 120, 0.8); bone(p, 100, 100, 120, -0.8); skull(p, 100, 88, 88); p.dot(85, 86, 6, SPECTRE.b); p.dot(115, 86, 6, SPECTRE.b); }

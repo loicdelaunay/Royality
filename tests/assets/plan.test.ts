@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG, SPRITES } from '../../src/assets/catalog.ts';
-import { tintPixels } from '../../src/assets/placeholder/jobs.ts';
+import { CATALOG, SPRITES, type AtlasFile } from '../../src/assets/catalog.ts';
+import { tintPixels } from '../../src/assets/placeholder/canvas.ts';
 import { pack, type PackItem } from '../../src/assets/placeholder/pack.ts';
 import { parsePath, polyPts, smooth, tubePts } from '../../src/assets/placeholder/path.ts';
-import { groupsFor, MAX_PAGES, missingGroups, PAGE_MAX, sizeOf, texturesFor, urlSize } from '../../src/assets/placeholder/plan.ts';
-import { cleanAtlas } from '../../src/assets/placeholder/remote.ts';
+import { groupsFor, MAX_PAGES, missingGroups, PAGE_MAX, pagesFor, sizeOf, standIn, texturesFor, urlSize } from '../../src/assets/placeholder/plan.ts';
+import { cleanAtlas, finePages } from '../../src/assets/placeholder/remote.ts';
 import { BIOMES, RACES } from '../../src/sim/types.ts';
 
 describe('rangement des pages', () => {
@@ -45,6 +45,18 @@ describe('plan de chargement', () => {
     expect(missingGroups(groups, new Set())).toEqual(groups);
     expect(missingGroups(groups, new Set(groups.flatMap((g) => g.ids)))).toEqual([]);
   });
+  it('laisse toujours de la place aux pages d’un atlas partiel', () => {
+    for (const q of ['low', 'medium', 'high'] as const) for (const biome of BIOMES) {
+      const groups = groupsFor({ races: RACES, biome }), one = new Set(groups.map((g) => g.ids[0]!));
+      expect(pagesFor(missingGroups(groups, one), q), `${q} ${biome}`).toBeLessThan(MAX_PAGES);
+    }
+  });
+  it('ne mélange pas deux styles sur un même sujet', () => {
+    const got = new Set(['u/mon_wolf', 'u/elf_blade', 'u/elf_blade_atk', 'u/mon_rat_atk', 'b/elf_guild3_1', 'b/human_palace_1', 'b/human_palace_2']), via = (id: string): string | null => standIn(id, (i) => got.has(i));
+    expect(via('u/mon_wolf')).toBe('u/mon_wolf'); expect(via('u/mon_wolf_atk')).toBe('u/mon_wolf'); expect(via('u/elf_blade_atk')).toBe('u/elf_blade_atk');
+    expect(via('u/mon_rat')).toBeNull(); expect(via('u/mon_rat_atk')).toBeNull(); // attaque seule : les deux poses restent dessinées
+    expect(via('b/elf_guild3_2')).toBe('b/elf_guild3_1'); expect(via('b/human_palace_3')).toBe('b/human_palace_2'); expect(via('b/dwarf_inn_1')).toBeNull();
+  });
   it('garde les proportions du catalogue', () => {
     for (const s of CATALOG) { const { w, h } = urlSize(s); expect(Math.abs(w / h - s.aspect)).toBeLessThan(0.02); }
   });
@@ -58,6 +70,11 @@ describe('atlas distant', () => {
     expect(a!.sprites.defaut).toMatchObject({ ax: 0.5, ay: 0.95 });
     expect(a!.files).toEqual({ 't/paper': 'p.webp' });
     for (const bad of [null, 3, 'x', [], {}, { pages: 'non' }]) expect(cleanAtlas(bad)).toBeNull();
+  });
+  it('n’accepte les pages fines que si elles vont avec l’atlas de base', () => {
+    const make = (version: number, side: number, file = 'a.webp'): AtlasFile => ({ version, pages: [{ file, w: side, h: side / 2 }], sprites: {}, files: {} }), base = make(7, 2048);
+    expect(finePages(base, make(7, 4096, 'a@2x.webp'))).toEqual([{ file: 'a@2x.webp', w: 4096, h: 2048 }]);
+    for (const bad of [null, make(8, 4096), make(7, 2048), make(7, 4096, ''), { ...make(7, 4096), pages: [] }]) expect(finePages(base, bad)).toBeNull();
   });
 });
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildMasks, fordAxes, RANGE, signedDistance, TEXELS } from '../../src/render/ground/masks.ts';
 import { placeDecor } from '../../src/render/decor.ts';
+import { flatten, PAPERS } from '../../src/render/ground/ground.ts';
+import { hexRgb } from '../../src/render/util.ts';
 import { buildMap, FIXED_MAPS } from '../../src/sim/map/index.ts';
 import { Terrain, type MapData } from '../../src/sim/types.ts';
 
@@ -39,11 +41,38 @@ describe('décor', () => {
       const m = buildMap({ kind: 'fixed', id: f.id }), k = buildMasks(m), a = placeDecor(m, k), b = placeDecor(m, k);
       expect(b).toEqual(a);
       expect(a.length).toBeGreaterThan(300);
+      // Sol dégagé : très peu de menus détails.
+      expect(a.filter((d) => d.id[0] === '#').length).toBeLessThan((m.w * m.h) / 25);
       for (const d of a) {
         const t = m.terrain[Math.min(m.h - 1, Math.max(0, Math.floor(d.y))) * m.w + Math.min(m.w - 1, Math.max(0, Math.floor(d.x)))];
         expect(t === Terrain.Water && d.tile >= 0).toBe(false);
         if (d.tile >= 0) for (const s of m.starts) expect(Math.hypot(d.x - s.x, d.y - s.y)).toBeGreaterThan(1.9);
       }
     }
+  });
+});
+
+describe('papiers du sol', () => {
+  /** Image d'essai : fond uni et bandes de contraste donné. */
+  const striped = (base: number, gap: number): Uint8ClampedArray => {
+    const px = new Uint8ClampedArray(32 * 32 * 4);
+    for (let i = 0; i < px.length; i += 4) { const v = base + ((i >> 2) % 4 < 2 ? gap : -gap); px[i] = v; px[i + 1] = v; px[i + 2] = v; px[i + 3] = 255; }
+    return px;
+  };
+  it('la teinte vient du code et le motif reste discret, quelle que soit l’image', () => {
+    const tint = hexRgb(PAPERS.desert.grass);
+    for (const [base, gap] of [[60, 50], [220, 4], [128, 0]] as const) {
+      const out = new Uint8Array(32 * 32 * 4);
+      flatten(striped(base, gap), tint, out, 0);
+      for (let c = 0; c < 3; c++) {
+        let sum = 0, lo = 255, hi = 0;
+        for (let i = c; i < out.length; i += 4) { sum += out[i]!; lo = Math.min(lo, out[i]!); hi = Math.max(hi, out[i]!); }
+        expect(Math.abs(sum / (32 * 32) - tint[c]! * 255)).toBeLessThan(1);
+        expect(hi - lo).toBeLessThan(6);
+      }
+    }
+  });
+  it('chaque sol est assez foncé pour détacher un bord crème', () => {
+    for (const p of Object.values(PAPERS)) for (const hex of Object.values(p)) { const [r, g, b] = hexRgb(hex); expect(0.3 * r + 0.55 * g + 0.15 * b).toBeLessThan(0.83); }
   });
 });

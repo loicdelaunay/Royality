@@ -2,22 +2,26 @@
 import { SPRITES } from '../assets/catalog.ts';
 import type { SpriteRef } from '../assets/library.ts';
 import { BUILDINGS } from '../sim/content/index.ts';
-import type { Building, BuildingDef, BuildingTypeId, EntityId, RaceId, Slot } from '../sim/types.ts';
+import type { BiomeId, Building, BuildingDef, BuildingTypeId, EntityId, Slot } from '../sim/types.ts';
 import type { ISim } from '../sim/api.ts';
 import { AWAY, RIGHT } from './camera.ts';
 import { cardPoint, colorOf, isMine, type Ctx } from './ctx.ts';
 import { BAR } from './fx/bars.ts';
 import { DECAL } from './fx/decals.ts';
-import { clamp01, damp, easeOutBack, easeOutBounce, hash2, lerp, wobble, type RGB } from './util.ts';
+import { clamp01, damp, easeOutBack, easeOutBounce, hash2, hexRgb, lerp, wobble, type RGB } from './util.ts';
 
 /** Avancée de l'image vers l'avant de l'emprise, en fraction de la taille du bâtiment. */
-const FRONT = 0.3;
-const PADS: Record<RaceId | 'lair', RGB> = {
-  human: [0.80, 0.72, 0.56], elf: [0.70, 0.74, 0.47], dwarf: [0.62, 0.60, 0.57], undead: [0.50, 0.53, 0.47], lair: [0.55, 0.45, 0.34],
-};
+export const FRONT = 0.34;
+/** Terre battue sous les bâtiments : plus foncée que le sol, le bord crème des façades s'y lit bien. */
+const EARTH: Record<BiomeId, RGB> = { meadow: hexRgb('#a5815a'), snow: hexRgb('#8b8580'), desert: hexRgb('#a3714a'), swamp: hexRgb('#6c5a46') };
+
+/** Feuille glissée sous le socle d'un bâtiment choisi ou survolé. */
+export const PICKED: RGB = [0.90, 0.67, 0.19], POINTED: RGB = [0.95, 0.90, 0.78];
 
 export interface BuildingView {
   id: EntityId; type: BuildingTypeId; owner: Slot;
+  /** Racine de la clé de traduction. */
+  label: string;
   x: number; y: number; size: number;
   level: number; hp: number; maxHp: number; progress: number;
   /** Impôt en attente du collecteur. */
@@ -116,7 +120,7 @@ export class Buildings {
       v.onScreen = c.cam.sees(v.ax, v.ay, v.w * 0.8, v.tall * 1.1);
       if (!v.onScreen) continue;
       const col = colorOf(c, v.owner), sel = c.selection === v.id, hov = c.hover === v.id;
-      this.pad(c, v);
+      this.pad(c, v, sel ? PICKED : hov ? POINTED : null);
       const building = v.progress < 1;
       const born = clamp01(v.open / 0.7), pop = born < 1 ? easeOutBack(born, 2.2) : 1;
       // Chantier : la carte se relève à mesure que les bâtisseurs travaillent.
@@ -174,18 +178,20 @@ export class Buildings {
     }
   }
 
-  private pad(c: Ctx, v: BuildingView): void {
-    const col = PADS[v.def.race ?? 'lair'], k = Math.min(1, v.open * 3), r = (v.size / 2 + 0.3) * k;
-    c.decals.put(DECAL.pad, v.x + v.size / 2, v.y + v.size / 2, r, r, 0, 0, 0, col[0], col[1], col[2], 1);
+  private pad(c: Ctx, v: BuildingView, halo: RGB | null): void {
+    const r = (v.size / 2 + 0.24) * Math.min(1, v.open * 3);
+    if (halo) c.decals.pad(v.x + v.size / 2, v.y + v.size / 2, r + (halo === PICKED ? 0.34 + 0.05 * Math.sin(c.time * 4) : 0.26), halo, null);
+    c.decals.pad(v.x + v.size / 2, v.y + v.size / 2, r, EARTH[c.map.biome], v.owner >= 0 ? colorOf(c, v.owner) : null);
   }
 
   private scaffolding(c: Ctx, v: BuildingView, building: boolean): void {
     const d = c.stand.d, k = clamp01(v.open / 0.35), out = building ? 0 : clamp01(v.done / 0.45);
     if (out >= 1) return;
-    const w = v.size * 1.12;
+    // Appuyé sur un côté : on voit le bâtiment monter à côté.
+    const w = v.size * 0.72;
     d.reset();
-    d.x = v.ax + 0.12; d.y = v.ay + 0.12; d.bias = -v.size * FRONT * Math.SQRT2 + 0.06;
-    d.w = w; d.tall = Math.min((w / this.scaffold.aspect) * 0.95, v.tall * 1.05);
+    d.x = v.ax + RIGHT.x * v.w * 0.25 + 0.14; d.y = v.ay + RIGHT.y * v.w * 0.25 + 0.14; d.bias = -v.size * FRONT * Math.SQRT2 + 0.06;
+    d.w = w; d.tall = w / this.scaffold.aspect;
     // Fini : l'échafaudage bascule vers l'avant.
     d.lean = -out * out * 1.7; d.sy = easeOutBack(k); d.dissolve = out > 0.6 ? (out - 0.6) * 2 : 0;
     c.stand.put(this.scaffold);
@@ -240,7 +246,7 @@ export class Buildings {
   private create(c: Ctx, b: Building, def: BuildingDef): BuildingView {
     const s = def.size, k = s * FRONT;
     const v: BuildingView = {
-      id: b.id, type: b.type, owner: b.owner, x: b.x, y: b.y, size: s, level: b.level, hp: b.hp, maxHp: def.hp[0]!, progress: b.progress, gold: b.gold, def,
+      id: b.id, type: b.type, owner: b.owner, label: `building.${b.type}`, x: b.x, y: b.y, size: s, level: b.level, hp: b.hp, maxHp: def.hp[0]!, progress: b.progress, gold: b.gold, def,
       ref: this.scaffold, w: 1, tall: 1, top: 1, ax: b.x + s / 2 + k, ay: b.y + s / 2 + k, mark: 0, seen: true,
       shown: b.progress, open: 0, bounce: 9, hit: 9, done: 9, hurtAt: b.hurtAt, smoke: hash2(b.id, 1, 1), onScreen: false,
     };

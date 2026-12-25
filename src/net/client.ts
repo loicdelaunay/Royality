@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import { lobbyProblem, lobbyToMatch } from '../game/lobby.ts';
 import type { BotConfig, MapSpec, MatchConfig, MatchOptions } from '../sim/types.ts';
-import type { MatchStart, NetClient, NetError, RoomView } from './api.ts';
+import type { ChatLine, MatchStart, NetClient, NetError, RoomView, StartRefusal } from './api.ts';
 import { ChatDesk, defaultMap, LobbyDesk } from './lobbydesk.ts';
 import { MatchNet } from './match.ts';
 import { Mesh } from './mesh.ts';
@@ -46,8 +46,9 @@ class Client implements NetClient {
   readonly rooms = signal<RoomSummary[]>([]);
   readonly room = signal<RoomView | null>(null);
   readonly lobby = signal<LobbyState | null>(null);
-  readonly chat = signal<ChatMsg[]>([]);
+  readonly chat = signal<ChatLine[]>([]);
   readonly match = signal<MatchStart | null>(null);
+  readonly rejoining = signal(false);
   readonly status;
 
   private readonly tm: NetTimings;
@@ -76,6 +77,7 @@ class Client implements NetClient {
   private hello: ((ok: boolean) => void) | null = null;
   private entering: { create: RoomVisibility | null; done: (ok: boolean) => void } | null = null;
   private savedAt = 0;
+  private heard = 0;
   private pingsAt = 0;
   private linksAt = 0;
   private linksDirty = false;
@@ -193,7 +195,12 @@ class Client implements NetClient {
         if (this.live && !this.live.finishedAt) mesh.orphan = true; else { this.error.value = 'lost'; this.dropRoom(); }
       }
       mesh.setServer(true);
-    } else if (this.ticket && this.ticket.peer !== m.peer) { clearTicket(this.stores, this.ticket.peer); this.ticket = null; }
+    } else if (this.ticket && this.ticket.peer !== m.peer) {
+      // Partie finie, ou place expirée : le dire, sinon la reprise demandée reste sans réponse.
+      this.error.value = 'gone';
+      clearTicket(this.stores, this.ticket.peer);
+      this.ticket = null;
+    }
     if (this.watching) this.socket.send({ t: 'list' });
     this.hello?.(true);
   }
@@ -295,7 +302,7 @@ class Client implements NetClient {
     this.mesh?.dispose(); this.mesh = null;
     this.at = null; this.returned = false; this.unreadied = false;
     if (peer) clearTicket(this.stores, peer, keepTicket);
-    this.match.value = null; this.lobby.value = null; this.room.value = null; this.chat.value = [];
+    this.rejoining.value = false; this.match.value = null; this.lobby.value = null; this.room.value = null; this.chat.value = [];
     this.ticker?.setInterval(TICK_IDLE);
   }
   private refreshRoom(): void {
@@ -361,13 +368,13 @@ class Client implements NetClient {
     if (!this.mesh) return;
     if (this.speaker === this.mesh.me) this.onChat(this.mesh.me, msg); else this.mesh.send(this.speaker, { t: 'chat', msg });
   }
-  private teamOf(peer: PeerId): { slot: number; team: number; name: string } | null {
+  private teamOf(peer: PeerId): { slot: number; team: number; name: string; color: number } | null {
     if (this.live && !this.returned) {
       const slot = this.live.peers.indexOf(peer), p = this.live.config.players[slot];
-      return p ? { slot, team: p.team, name: p.name } : null;
+      return p ? { slot, team: p.team, name: p.name, color: p.color } : null;
     }
     const slots = this.lobby.peek()?.slots ?? [], slot = slots.findIndex((s) => s.peer === peer), s = slots[slot];
-    return s ? { slot, team: s.team, name: s.name } : null;
+    return s ? { slot, team: s.team, name: s.name, color: s.color } : null;
   }
   private onChat(from: PeerId, msg: ChatMsg): void {
     const { mesh, at } = this;
@@ -383,16 +390,19 @@ class Client implements NetClient {
     for (const p of mesh.links.keys()) if (reaches(p)) mesh.send(p, { t: 'chat', msg: out });
     if (reaches(mesh.me)) this.hear(out);
   }
-  private hear(msg: ChatMsg): void { this.chat.value = [...this.chat.peek().slice(1 - CHAT_KEEP), msg]; }
+  private hear(msg: ChatMsg): void {
+    const mine = msg.slot === (this.mesh ? this.teamOf(this.mesh.me)?.slot : undefined);
+    this.chat.value = [...this.chat.peek().slice(1 - CHAT_KEEP), { ...msg, id: ++this.heard, mine }];
+  }
 
   // ───────────────────────────── Partie ─────────────────────────────
-  start(): { ok: true } | { ok: false; reason: string } {
+  start(): { ok: true } | { ok: false; reason: StartRefusal } {
     const { mesh, at } = this, l = this.lobby.peek();
     if (!mesh || !at || !l || !this.isHost) return { ok: false, reason: 'notHost' };
     if (this.match.peek()) return { ok: false, reason: 'started' };
     const problem = lobbyProblem(l);
     if (problem) return { ok: false, reason: problem };
-    if (l.slots.some((s) => s.kind === 'human' && s.peer !== mesh.me && !mesh.up(s.peer!))) return { ok: false, reason: 'notReady' };
+    if (l.slots.some((s) => s.kind === 'human' && s.peer !== mesh.me && !mesh.up(s.peer!))) return { ok: false, reason: 'linking' };
     const { config, peers } = lobbyToMatch(l, crypto.getRandomValues(new Uint32Array(1))[0]!);
     const matchId = randomId();
     this.socket.send({ t: 'summary', summary: { started: true } });
@@ -410,6 +420,7 @@ class Client implements NetClient {
     this.live = live;
     this.ticker?.setInterval(TICK_MATCH);
     this.match.value = { matchId, config, localSlot: live.slot, source: live, snapshot: from?.json ?? null };
+    this.rejoining.value = false;
     this.save(true);
   }
   /** Page rechargée en pleine partie : on redemande l'état complet. */
@@ -436,6 +447,7 @@ class Client implements NetClient {
     });
     fetcher.want();
     this.rejoin = { fetcher, since: Date.now() };
+    this.rejoining.value = true;
   }
   endMatch(): void {
     const live = this.live;

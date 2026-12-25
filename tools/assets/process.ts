@@ -114,6 +114,8 @@ const r3 = (n: number): number => Math.round(n * 1000) / 1000;
 const FILE_KINDS: Partial<Record<SpriteSpec['kind'], { dir: string; w: number; q: number }>> = {
   texture: { dir: 'tex', w: 1024, q: 84 }, scene: { dir: 'scene', w: 1344, q: 82 }, portrait: { dir: 'portrait', w: 512, q: 86 }, icon: { dir: 'icon', w: 256, q: 88 }, ui: { dir: 'ui', w: 512, q: 90 },
 };
+/** Personnages de l'écran titre : aussi en fichiers seuls, pour ne pas y charger quatre pages d'atlas entières. */
+const TITLE_CAST = new Set(['u/human_knight', 'u/elf_archer', 'u/dwarf_breaker', 'u/undead_necromancer']);
 /** Retire les grandes taches de lumière : répétées tous les 8 carreaux, elles sauteraient aux yeux. */
 async function evenLight(i: Img): Promise<Img> {
   const blur = await load(await toSharp(i).blur(i.w / 7).png().toBuffer()), o: Img = { data: new Uint8ClampedArray(i.data), w: i.w, h: i.h }, mean = [0, 0, 0];
@@ -132,7 +134,7 @@ async function resizeWrapped(i: Img, to: number): Promise<Sharp> {
 async function buildFiles(b: Built): Promise<void> {
   const cells: Cell[] = [], tex: Cell[] = [];
   for (const s of CATALOG) {
-    const k = FILE_KINDS[s.kind], c = k ? await clean(s) : null;
+    const k = FILE_KINDS[s.kind] ?? (TITLE_CAST.has(s.id) ? { dir: 'cast', w: 512, q: 88 } : undefined), c = k ? await clean(s) : null;
     if (!k || !c) continue;
     const file = `${k.dir}/${s.id.split('/')[1]}.webp`, to = path.join(OUT, file);
     if (s.kind === 'texture') {
@@ -141,7 +143,7 @@ async function buildFiles(b: Built): Promise<void> {
       await (await resizeWrapped(t, k.w)).removeAlpha().webp({ quality: k.q, effort: 5 }).toFile(to);
       tex.push({ id: s.id, img: t, ax: -1, ay: -1, warnings: c.meta.warnings, team: false });
     } else {
-      const img = s.cutout ? framePlain(c.img, s.kind === 'portrait' ? { ...s, kind: 'icon' } : s).img : c.img, w = s.id === 'ui/logo' ? 1024 : k.w;
+      const img = s.cutout ? framePlain(c.img, s.kind === 'portrait' || TITLE_CAST.has(s.id) ? { ...s, kind: 'icon' } : s).img : c.img, w = s.id === 'ui/logo' ? 1024 : k.w;
       const out = toSharp(img).resize({ width: Math.min(w, img.w) });
       await (s.cutout ? out : out.removeAlpha()).webp({ quality: k.q, alphaQuality: 95, effort: 5 }).toFile(to);
       if (!b.atlas.sprites[s.id]) cells.push({ id: s.id, img, ax: -1, ay: -1, warnings: c.meta.warnings, team: s.team });
@@ -166,7 +168,7 @@ function guard(force: boolean): void {
 export async function processAll(force = false): Promise<Built> {
   guard(force);
   const b: Built = { atlas: { version: Math.floor(Date.now() / 1000), pages: [], sprites: {}, files: {} }, hi: [], reports: [] };
-  for (const d of ['atlas', ...Object.values(FILE_KINDS).map((k) => k.dir)]) { await rm(path.join(OUT, d), { recursive: true, force: true }); await mkdir(path.join(OUT, d), { recursive: true }); }
+  for (const d of ['atlas', 'cast', ...Object.values(FILE_KINDS).map((k) => k.dir)]) { await rm(path.join(OUT, d), { recursive: true, force: true }); await mkdir(path.join(OUT, d), { recursive: true }); }
   await mkdir(path.join(WORK, 'sheets'), { recursive: true });
   await buildPages(b);
   await buildFiles(b);

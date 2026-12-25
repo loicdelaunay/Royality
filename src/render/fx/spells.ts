@@ -25,7 +25,7 @@ function strike(fx: Effects, x: number, y: number, tall: number, delay: number, 
     if (!landed) { landed = true; fx.boom(k, x, y, r * 0.75, false); k.cam.shake(0.09); }
     const on = t < 0.1 || (t > 0.15 && t < 0.42);
     if (on) stand(k, 'lightning', x, y, tall, 0, 1, 0.04 * Math.sin(t * 70));
-    k.decals.put(DECAL.halftone, x, y, r * 1.8, r, 0, 0.36, 0, 1, 0.92, 0.55, 0.9 * (1 - t / 0.42));
+    k.decals.put(DECAL.area, x, y, r * 1.8, r, 0, 0.36, 0, 1, 0.92, 0.55, 0.9 * (1 - t / 0.42));
   }, delay);
 }
 /** Objet qui tombe du ciel en biais avec une traîne, puis éclate. */
@@ -62,11 +62,11 @@ const CASTS: Record<SpellId, Cast> = {
     fx.shock(_c, x, y, r, SKY, 0.8);
   },
   human_bless: (_c, fx, x, y, r) => {
-    fx.rays(x, y, r, 12, 1.6, GOLD_COLOR); fx.spiral('sparkle', x, y, r * 0.8, 18, 1.7, 0.58, 2.4, 0.8);
+    fx.rays(x, y, r, 12, 1.6, GOLD_COLOR); fx.spiral('sparkle', x, y, r * 0.8, 9, 1.7, 0.58, 2.4, 0.8);
     fx.play(1.6, (c, t) => { const s = easeOutBack(clamp01(t / 0.3)) * clamp01((1.6 - t) * 4); c.over.put(c.atlas.get('halo'), x, y, 2.3 - t * 0.5, 2 * s, 1.5 * s, 0, 0, 1, 1, 1, 1); });
   },
   human_lightning: (c, fx, x, y, r) => { strike(fx, x, y, 7.5, 0, r); strike(fx, x + 0.5, y - 0.4, 6.5, 0.16, r * 0.6); fx.word(c, 'zap', x, y, 2.2, 1.1, true); },
-  human_recall: (c, fx, x, y, r) => { fx.spiral('curl', x, y, r * 0.9, 24, 1.2, 0.58, 3.2, 1.6, SKY); fx.rays(x, y, r, 8, 1.1, SKY); fx.shock(c, x, y, r, SKY, 0.6); burst(c, fx, 'puffWhite', x, y, r, 14, 0.55, 1, 0, 0.9); },
+  human_recall: (c, fx, x, y, r) => { fx.spiral('curl', x, y, r * 0.9, 11, 1.2, 0.58, 3.2, 1.6, SKY); fx.rays(x, y, r, 8, 1.1, SKY); fx.shock(c, x, y, r, SKY, 0.6); burst(c, fx, 'puffWhite', x, y, r, 14, 0.55, 1, 0, 0.9); },
   human_judgement: (_c, fx, x, y, r) => {
     let hit = false;
     fx.play(2.6, (k, t) => {
@@ -78,7 +78,7 @@ const CASTS: Record<SpellId, Cast> = {
     for (let i = 0; i < 6; i++) { const [a, b] = scatter(i, 6, r, 1); strike(fx, x + a, y + b, 6, 0.5 + i * 0.12, 0.9); }
   },
   elf_bloom: (c, fx, x, y, r) => { fx.shock(c, x, y, r * 1.1, GREEN, 0.6); burst(c, fx, 'petal', x, y, r, 20, 0.3, 2.8, 3, 1.6); },
-  elf_wind: (c, fx, x, y, r) => { fx.spiral('swirl', x, y, r, 14, 1.4, 1.05, 1.6, 1.6); fx.spiral('leaf', x, y, r * 0.8, 22, 1.6, 0.44, 2.8, 2.2); fx.shock(c, x, y, r, [0.93, 0.96, 0.88], 0.5); },
+  elf_wind: (c, fx, x, y, r) => { fx.spiral('swirl', x, y, r, 6, 1.4, 1.05, 1.6, 1.6); fx.spiral('leaf', x, y, r * 0.8, 10, 1.6, 0.44, 2.8, 2.2); fx.shock(c, x, y, r, [0.93, 0.96, 0.88], 0.5); },
   elf_thorns: (c, fx, x, y, r) => { fx.shock(c, x, y, r, [0.42, 0.52, 0.24], 0.5); burst(c, fx, 'splinter', x, y, r, 10, 0.22, 3.4, 9); burst(c, fx, 'leaf', x, y, r, 8, 0.24, 2.6, 5); },
   elf_mist: (c, fx, x, y, r) => { burst(c, fx, 'puffWhite', x, y, r, 18, 0.7, 0.6, 0, 1.4); },
   elf_treants: (c, fx, x, y, r) => {
@@ -103,7 +103,7 @@ const CASTS: Record<SpellId, Cast> = {
     }, i * 0.16);
     fx.rays(x, y, 2.4, 8, 1.1, GOLD_COLOR); fx.word(c, 'clang', x, y, 2.6, 0.9, true);
   },
-  dwarf_stoneskin: (c, fx, x, y, r) => { fx.spiral('rock', x, y, r * 0.8, 14, 1.2, 0.4, 1.2, 0.9); fx.shock(c, x, y, r, EARTH, 0.55); fx.play(1, (k, t) => { const s = 1.7 * easeOutBack(clamp01(t / 0.25)) * clamp01((1 - t) * 5); k.over.put(k.atlas.get('shield'), x, y, 1.6, s, s, 0, 0, 1, 1, 1, 1); }); },
+  dwarf_stoneskin: (c, fx, x, y, r) => { fx.spiral('rock', x, y, r * 0.8, 9, 1.2, 0.4, 1.2, 0.9); fx.shock(c, x, y, r, EARTH, 0.55); fx.play(1, (k, t) => { const s = 1.7 * easeOutBack(clamp01(t / 0.25)) * clamp01((1 - t) * 5); k.over.put(k.atlas.get('shield'), x, y, 1.6, s, s, 0, 0, 1, 1, 1, 1); }); },
   dwarf_barrage: (_c, fx, x, y, r) => { for (let i = 0; i < 9; i++) { const [a, b] = scatter((i * 4) % 9, 9, r, 0.3); meteor(fx, 'bomb', x + a, y + b, 0.7, i * 0.11, 0.95, 9, 'puffDark', true); } },
   dwarf_golem: (c, fx, x, y) => {
     fx.play(0.8, (k, t) => { for (let i = 0; i < 9; i++) { const p = clamp01(t / 0.7 - i * 0.02), a = (i / 9) * TAU, q = (1 - p) * 2.2; k.world.put(k.atlas.get(i % 2 ? 'rock' : 'rock2'), x + Math.cos(a) * q, y + Math.sin(a) * q, 0.2 + (i % 4) * 0.45 * p, 0.6, 0.6, a + t * 5, 0.3, 1, 1, 1, 1); } });
@@ -119,7 +119,7 @@ const CASTS: Record<SpellId, Cast> = {
   },
   undead_drain: (c, fx, x, y) => {
     fx.play(0.9, (k, t) => { const s = 1.5 * easeOutBack(clamp01(t / 0.2)) * clamp01((0.9 - t) * 5); k.over.put(k.atlas.get('skull'), x, y, 1.7 + t * 0.5, s, s, Math.sin(t * 16) * 0.12, 0, 0.8, 1, 0.85, 1); });
-    fx.spiral('rune1', x, y, 1.3, 10, 1, 0.32, 2.2, 1.4, SPECTRAL); fx.shock(c, x, y, 1.5, SPECTRAL, 0.5);
+    fx.spiral('rune1', x, y, 1.3, 7, 1, 0.32, 2.2, 1.4, SPECTRAL); fx.shock(c, x, y, 1.5, SPECTRAL, 0.5);
   },
   undead_plague: (c, fx, x, y, r) => { fx.shock(c, x, y, r, [0.62, 0.74, 0.28], 0.6); burst(c, fx, 'puffGreen', x, y, r, 18, 0.6, 1.3, 0, 1.3); burst(c, fx, 'drop', x, y, r, 8, 0.26, 3.4, 9); },
   undead_terror: (c, fx, x, y, r) => {
@@ -159,7 +159,7 @@ export function useAbility(c: Ctx, fx: Effects, id: AbilityId, src: EntityId, x:
   switch (e.k) {
     case 'damage':
       if (id === 'fireball' || id === 'bomb' || id === 'fire_breath') { fx.boom(c, x, y, r, true); if (id === 'fire_breath' && u) stream(fx, u.x, u.y, x, y); }
-      else if (id === 'ground_slam' || id === 'sunder') { fx.shock(c, x, y, r * 1.2, EARTH, 0.45); burst(c, fx, 'rock', x, y, r, 8, 0.3, 3.6, 10); c.cam.shake(0.05); fx.play(3, (k, t) => k.decals.put(DECAL.image, x, y, r, r, x, 0, 0, 0.2, 0.15, 0.11, 0.8 * clamp01(3 - t), k.atlas.get('crack'))); }
+      else if (id === 'ground_slam' || id === 'sunder') { fx.shock(c, x, y, r * 1.2, EARTH, 0.45); burst(c, fx, 'rock', x, y, r, 8, 0.3, 3.6, 10); c.cam.shake(0.05); fx.play(3, (k, t) => k.decals.put(DECAL.image, x, y, r, r, x, 0, 0, 0.34, 0.25, 0.18, 0.85 * clamp01(3 - t), k.atlas.get('crack'))); }
       else if (id === 'whirl') { fx.play(0.4, (k, t) => { for (let i = 0; i < 3; i++) { const a = t * 18 + (i * TAU) / 3; k.world.put(k.atlas.get('slash'), x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, 0.5, 0.9, 0.9, a, 0.3, 1, 1, 1, 1); } }); }
       else if (id === 'wail') { fx.shock(c, x, y, r, SPECTRAL, 0.5); fx.shock(c, x, y, r * 0.6, SPECTRAL, 0.35); burst(c, fx, 'ghost', x, y, r, 3, 0.5, 1.4, 0); }
       else if (id === 'volley') { for (let i = 0; i < 9; i++) { const a = i * 2.4, q = r * Math.sqrt(i / 9); fx.play(0.3, (k, t) => { const h = 4 * (1 - t / 0.26); k.world.put(k.atlas.get('leafDart'), x + Math.cos(a) * q, y + Math.sin(a) * q, Math.max(0.15, h), 0.5, 0.5, 1.35, 0.1, 1, 1, 1, 1); }, i * 0.03); } }

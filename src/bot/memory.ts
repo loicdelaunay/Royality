@@ -13,6 +13,8 @@ export interface War {
   /** Force engagée au départ : on décroche quand il n'en reste plus assez. */
   force: number;
   spent: number;
+  /** Point de ralliement tant que la troupe se rassemble. */
+  rally: [number, number] | null;
   /** Dernier tick où le siège a progressé. */
   gainAt: number;
 }

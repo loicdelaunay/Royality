@@ -1,7 +1,7 @@
 /** Ce qu'une partie doit charger : identifiants par groupe, tailles en pixels par qualité. Fonctions pures. */
 import { CATALOG, SPRITES, type SpriteSpec } from '../catalog.ts';
 import type { LoadOptions } from '../library.ts';
-import type { PackItem } from './pack.ts';
+import { pack, type PackItem } from './pack.ts';
 
 export type Quality = LoadOptions['quality'];
 export interface Group { key: string; ids: string[] }
@@ -47,6 +47,20 @@ export function missingGroups(groups: readonly Group[], have: ReadonlySet<string
   }
   if (rest.length) out.push({ key: 'rest', ids: rest });
   return out;
+}
+/** Pages que demandera le dessin de ces groupes. */
+export const pagesFor = (groups: readonly Group[], q: Quality): number =>
+  groups.reduce((n, g) => n + pack(g.ids.map((id) => sizeOf(id, q)), PAGE_MAX[q], PAGE_MAX[q]).length, 0);
+/**
+ * Image de l'atlas à montrer pour `id`, ou null s'il faut la dessiner. Un atlas incomplet ne doit pas faire alterner deux
+ * styles sur le même sujet : une attaque absente garde la pose de repos, un niveau absent garde le niveau précédent.
+ */
+export function standIn(id: string, has: (id: string) => boolean): string | null {
+  if (id.endsWith('_atk')) { const rest = id.slice(0, -4); return !has(rest) ? null : has(id) ? id : rest; }
+  if (has(id)) return id;
+  const m = /^(b\/.+_)([2-9])$/.exec(id);
+  if (m) for (let l = Number(m[2]) - 1; l > 0; l--) if (has(m[1]! + l)) return m[1]! + l;
+  return null;
 }
 /** Taille en pixels d'une image isolée demandée par l'interface. */
 export function urlSize(s: SpriteSpec): { w: number; h: number } {

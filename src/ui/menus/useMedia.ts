@@ -12,6 +12,6 @@ export function useMedia(query: string): boolean {
   return on;
 }
 /** Téléphone couché ou fenêtre étroite : les panneaux passent en onglets. */
-export const COMPACT = '(max-height: 600px), (max-width: 1023px)';
+export const COMPACT = '(max-height: 600px), (max-width: 1079px)';
 /** Le salon a besoin de plus de largeur que la partie : la tablette le voit aussi en onglets. */
 export const LOBBY_COMPACT = '(max-height: 600px), (max-width: 1179px)';

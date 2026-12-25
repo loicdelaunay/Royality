@@ -54,13 +54,20 @@ export function Banners({ desk, onResults, onLeave }: { desk: NewsDesk; onResult
   // La fiche du héros suivi porte déjà le bouton « Ne plus suivre ».
   const sheet = hud.selection.value !== null;
   const over = session.result.value !== null;
+  // En réseau, une pause sans auteur est automatique : on attend quelqu'un, personne ne peut « reprendre » à sa place.
+  const waited = session.waitingFor?.value ?? [], pauser = session.pausedBy?.value ?? '';
+  const paused = session.paused.value && !over && (net === 'solo' || pauser !== '');
+  const behind = session.behind?.value ?? 0;
+  const names = waited.join(', ');
   return (
     <div class="h-banners" aria-live="polite">
-      {session.paused.value && !hud.menu.value && !over && (
-        <div class="h-banner sheet-night h-banner--pause" data-testid="paused"><strong>{t('hud.banner.paused')}</strong><Button tone="gold" size="s" icon="play" onClick={() => { session.paused.value = false; }}>{t('hud.banner.resume')}</Button></div>
+      {paused && !hud.menu.value && (
+        <div class="h-banner sheet-night h-banner--pause" data-testid="paused"><strong>{t('hud.banner.paused')}</strong>{pauser && <span>{t('hud.banner.pausedBy', { name: pauser })}</span>}<Button tone="gold" size="s" icon="play" onClick={() => { session.paused.value = false; }}>{t('hud.banner.resume')}</Button></div>
       )}
       {net === 'reconnecting' && <div class="h-banner tag tag-seal"><i class="h-wait" />{t('hud.banner.reconnecting')}</div>}
-      {net === 'waiting' && <div class="h-banner h-banner--late tag tag-night"><i class="h-wait" />{t('hud.banner.waiting')}</div>}
+      {!over && net !== 'reconnecting' && names !== '' && <div class="h-banner tag tag-night" data-testid="waiting"><i class="h-wait" /><span>{t('hud.banner.waitingFor', { names })} {hud.sim.state.tick > 0 && <small>{t('hud.banner.waitingWhy')}</small>}</span></div>}
+      {!over && net === 'waiting' && names === '' && <div class="h-banner h-banner--late tag tag-night"><i class="h-wait" />{t('hud.banner.waiting')}</div>}
+      {!over && behind > 0 && <div class="h-banner tag tag-night" data-testid="behind"><i class="h-wait" />{t('hud.banner.behind', { n: behind })}</div>}
       {selfAway && <div class="h-banner tag tag-night">{t('hud.banner.selfAway')}</div>}
       {over && onResults && <div class="h-banner sheet-night"><Button tone="gold" size="s" onClick={onResults}>{t('hud.end.show')}</Button></div>}
       {!over && session.spectating.value && (

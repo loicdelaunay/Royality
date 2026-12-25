@@ -1,9 +1,9 @@
 import type { ComponentChildren, JSX } from 'preact';
 
-export type PanelTone = 'sheet' | 'framed' | 'kraft' | 'night';
+export type PanelTone = 'sheet' | 'stack' | 'kraft' | 'night';
 export interface PanelProps {
   children?: ComponentChildren;
-  /** sheet = feuille déchirée, framed = avec filet d'encre, kraft = carton clair, night = bleu nuit. */
+  /** sheet = feuille crème, stack = feuille doublée d'ocre (ce qui demande l'attention), kraft = carton clair, night = bleu nuit. */
   tone?: PanelTone;
   title?: ComponentChildren;
   tight?: boolean;

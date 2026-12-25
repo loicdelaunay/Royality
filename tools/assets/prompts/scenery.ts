@@ -37,10 +37,38 @@ export const COMMON_SUBJECTS: Record<string, string> = {
 };
 
 const GROUND: Record<BiomeId, Record<'grass' | 'dirt' | 'road' | 'water' | 'rock' | 'forest', string>> = {
-  meadow: { grass: 'plain moss-green paper with a few tiny scattered cut-paper grass blades in a slightly lighter green', dirt: 'plain warm brown paper with a few small darker paper pebbles', road: 'plain light beige paper with a few small paler paper pebbles', water: 'plain muted blue paper with a few short curved cut-paper wave strips in a lighter blue', rock: 'large angular pieces of grey-brown paper in two close tones', forest: 'plain dark green paper with scattered cut-paper leaves in a close tone' },
-  snow: { grass: 'plain off-white paper with a few very pale blue-grey soft-edged cut shapes', dirt: 'plain cold grey-brown paper with a few off-white patches', road: 'plain pale grey paper with a few small off-white pebbles', water: 'plain pale blue-grey paper with a few off-white angular ice plates', rock: 'large angular pieces of slate paper in two close tones', forest: 'plain dark pine-green paper with a few off-white specks' },
-  desert: { grass: 'plain sand-coloured paper with a few long gentle wave strips in a slightly darker sand', dirt: 'plain terracotta paper with a few simple crack lines cut out', road: 'plain pale ochre paper with a few small pebbles', water: 'plain teal paper with a few short curved cut-paper wave strips in a lighter teal', rock: 'large horizontal strips of terracotta paper in two close tones', forest: 'plain dusty olive paper with a few small twigs' },
-  swamp: { grass: 'plain murky olive paper with a few small moss shapes in a close tone', dirt: 'plain dark peat-brown paper with a few small wet darker shapes', road: 'plain grey-brown paper with a few pale flat plank strips', water: 'plain dark teal-green paper with a few round lily pads in a close tone', rock: 'large angular pieces of dark grey-green paper in two close tones', forest: 'plain very dark green-brown paper with a few root shapes in a close tone' },
+  meadow: {
+    grass: 'one single flat sheet of matte craft paper in one uniform colour #93b06a, almost completely empty; only three or four tiny blades of grass, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    dirt: 'one single flat sheet of matte craft paper in one uniform colour #c9a574, almost completely empty; only three or four tiny pebbles, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    road: 'one single flat sheet of matte craft paper in one uniform colour #e6d6ae, almost completely empty; only two or three tiny pebbles, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    water: 'one single flat sheet of matte craft paper in one uniform colour #82aebf, almost completely empty; only a few short thin curved wave strips, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    rock: 'one flat sheet of matte craft paper, uniform colour #a79d92, with a few large angular facets in one barely darker tone of the same colour. Perfectly even lighting, no vignette, no large shapes, no folds',
+    forest: 'one single flat sheet of matte craft paper in one uniform colour #648a57, almost completely empty; only three or four small leaves, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+  },
+  snow: {
+    grass: 'one single flat sheet of matte craft paper in one uniform colour #e9eeec, almost completely empty; only nothing else at all, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    dirt: 'one single flat sheet of matte craft paper in one uniform colour #bdb6ac, almost completely empty; only two or three tiny pebbles, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    road: 'one single flat sheet of matte craft paper in one uniform colour #d8d6cf, almost completely empty; only two or three tiny pebbles, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    water: 'one single flat sheet of matte craft paper in one uniform colour #a9cad8, almost completely empty; only a few small angular ice plates, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    rock: 'one flat sheet of matte craft paper, uniform colour #8b99a6, with a few large angular facets in one barely darker tone of the same colour. Perfectly even lighting, no vignette, no large shapes, no folds',
+    forest: 'one single flat sheet of matte craft paper in one uniform colour #7f9d92, almost completely empty; only three or four tiny white specks, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+  },
+  desert: {
+    grass: 'one single flat sheet of matte craft paper in one uniform colour #ecd5a0, almost completely empty; only one or two barely visible thin sand ripples, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    dirt: 'one single flat sheet of matte craft paper in one uniform colour #d39d70, almost completely empty; only two or three tiny pebbles, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    road: 'one single flat sheet of matte craft paper in one uniform colour #f2e2ba, almost completely empty; only two or three tiny pebbles, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    water: 'one single flat sheet of matte craft paper in one uniform colour #5aa9a6, almost completely empty; only a few short thin curved wave strips, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    rock: 'one flat sheet of matte craft paper, uniform colour #cd8460, with a few large horizontal layers in one barely darker tone of the same colour. Perfectly even lighting, no vignette, no large shapes, no folds',
+    forest: 'one single flat sheet of matte craft paper in one uniform colour #bdb478, almost completely empty; only three or four small twigs, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+  },
+  swamp: {
+    grass: 'one single flat sheet of matte craft paper in one uniform colour #8b9862, almost completely empty; only three or four tiny moss dots, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    dirt: 'one single flat sheet of matte craft paper in one uniform colour #8a7257, almost completely empty; only two or three small darker spots, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    road: 'one single flat sheet of matte craft paper in one uniform colour #b5a68b, almost completely empty; only two or three tiny pebbles, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    water: 'one single flat sheet of matte craft paper in one uniform colour #4c7f77, almost completely empty; only a few small round lily pads, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+    rock: 'one flat sheet of matte craft paper, uniform colour #74807a, with a few large angular facets in one barely darker tone of the same colour. Perfectly even lighting, no vignette, no large shapes, no folds',
+    forest: 'one single flat sheet of matte craft paper in one uniform colour #68754c, almost completely empty; only three or four small roots, very small, in a tone extremely close to the background. Perfectly even lighting, no vignette, no large shapes, no folds',
+  },
 };
 export const groundSubject = (b: BiomeId, layer: keyof (typeof GROUND)['meadow']): string => GROUND[b][layer];
 export const PAPER_SUBJECT = 'plain cream craft paper (#f6efdf) with very fine visible fibres, nothing else';
@@ -59,7 +87,7 @@ export const SPELL_ICONS: Record<string, string> = {
 export const RESEARCH_ICONS: Record<string, string> = {
   potions: 'three red healing potions in round corked bottles', trinkets: 'a golden amulet with a green stone on a chain',
   weapon1: 'one simple sharpened iron sword on a whetstone', weapon2: 'two crossed finely engraved steel swords', weapon3: 'a legendary golden flaming sword with a little face on the pommel',
-  armor1: 'one reinforced leather and iron breastplate', armor2: 'a polished steel plate armour with a crest', armor3: 'a legendary golden winged plate armour',
+  armor1: 'one plain leather and iron breastplate with two straps and a completely blank chest, no emblem', armor2: 'a polished steel plate armour with a crest', armor3: 'a legendary golden winged plate armour',
 };
 export const SYMBOL_ICONS: Record<string, string> = {
   gold: 'a small stack of three gold coins with a crown stamped on them', attack: 'two crossed swords in front of a red wax seal', explore: 'a brass spyglass over a folded blank map', defend: 'a sturdy shield with a gold rim and a tower emblem',
@@ -85,7 +113,7 @@ export const SCENE_SUBJECTS: Record<string, string> = {
   elf: 'one giant white tree palace with a round green crown at dawn, one rope bridge, one elf playing a lute on a branch, pale green hills',
   dwarf: 'one granite mountain with a huge round copper door glowing amber at dusk, two dwarves raising beer mugs on a scaffold, dark blue sky',
   undead: 'one crooked slate necropolis under a big pale green moon, a polite queue of four skeletons in the foreground, dark blue-grey hills',
-  title: 'four tiny rival castles on one round table seen like a paper theatre: a cream castle with blue roofs, a white tree palace, a granite hall with a copper door, a crooked slate necropolis with green windows; small paper soldiers on sticks running at each other in the middle; the upper third is calm empty cream sky',
+  title: 'a joyful cut-paper theatre stage seen from the front with strong depth between layers: in the right half, four big rival castles side by side on overlapping green hills: a cream castle with royal blue cone roofs, a white tree palace with a round green crown, a dark grey granite hall with a big copper door, a crooked slate-blue necropolis with glowing green windows; a big pale yellow paper sun behind them, three big cream clouds hanging from strings; in the foreground a few small paper knights, elves, dwarves and skeletons on wooden sticks happily charging at each other. The whole LEFT half is calm: soft pale blue and cream sky above simple empty green hills. Bright, warm, saturated but soft colours',
   victory: 'a royal banquet: one knight, one elf, one dwarf and one skeleton raising mugs behind one long table, one huge gold crown hanging from strings, a few pieces of confetti',
   defeat: 'one collapsed cream paper castle in light rain, one small king sitting on a suitcase under an umbrella held by his chamberlain, one crown in a puddle',
 };

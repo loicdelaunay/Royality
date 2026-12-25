@@ -33,7 +33,7 @@ describe('textes des menus', () => {
 });
 
 describe('messages du réseau', () => {
-  const codes: Record<NetError, true> = { version: true, badName: true, noRoom: true, roomFull: true, started: true, kicked: true, rate: true, tooManyRooms: true, notHost: true, badMessage: true, offline: true, lost: true };
+  const codes: Record<NetError, true> = { version: true, badName: true, noRoom: true, roomFull: true, started: true, kicked: true, rate: true, tooManyRooms: true, notHost: true, badMessage: true, offline: true, lost: true, gone: true };
   it.each(Object.keys(codes))('explique « %s »', (c) => { expect(has(`net.error.${c}`)).toBe(true); });
 });
 

@@ -60,17 +60,17 @@ export const EARTH: Tone = { b: '#b99a6b', d: '#8f744b', l: '#d6bd92' };
 export const BLACK: Tone = { b: '#4a4a4c', d: '#323336', l: '#75777a' };
 
 export const HUMAN = {
-  wall: { b: '#e7dabb', d: '#c4b189', l: '#f7f0db' } as Tone, roof: { b: '#40639f', d: '#2c4676', l: '#6c8dc6' } as Tone,
+  wall: { b: '#e9dfc4', d: '#c9b991', l: '#f8f2e0' } as Tone, roof: { b: '#4b6f9b', d: '#35547c', l: '#7d9dc4' } as Tone,
   plaster: { b: '#f3e7c9', d: '#d6c399', l: '#fdf8e8' } as Tone, skin: { b: '#efc49b', d: '#cf966c', l: '#fbdfc0' } as Tone,
-  cloth: { b: '#3a5fa8', d: '#28447c', l: '#6f93d2' } as Tone,
+  cloth: { b: '#41659f', d: '#2d4a7a', l: '#7798c9' } as Tone,
 };
 export const ELF = {
-  wall: { b: '#dcbf8f', d: '#b39162', l: '#f0dcb2' } as Tone, roof: { b: '#9cbf60', d: '#6f9445', l: '#c8e090' } as Tone,
-  deep: { b: '#5d8f52', d: '#41693d', l: '#8bb873' } as Tone, skin: { b: '#f4d6b0', d: '#d3a87d', l: '#fdebd0' } as Tone,
-  glow: { b: '#ffe58a', d: '#e7b84a', l: '#fff8d0' } as Tone, cloth: { b: '#6aa05a', d: '#47743f', l: '#a2cb85' } as Tone,
+  wall: { b: '#dcbf8f', d: '#b39162', l: '#f0dcb2' } as Tone, roof: { b: '#97b567', d: '#6e8d49', l: '#c0d695' } as Tone,
+  deep: { b: '#587f4c', d: '#3f6039', l: '#85a86e' } as Tone, skin: { b: '#f4d6b0', d: '#d3a87d', l: '#fdebd0' } as Tone,
+  glow: { b: '#ffe58a', d: '#e7b84a', l: '#fff8d0' } as Tone, cloth: { b: '#6a9659', d: '#476d3f', l: '#a0c485' } as Tone,
 };
 export const DWARF = {
-  wall: { b: '#92959a', d: '#6b6f76', l: '#b9bcbe' } as Tone, roof: { b: '#c1753d', d: '#8d4e27', l: '#e6a467' } as Tone,
+  wall: { b: '#92959a', d: '#6b6f76', l: '#b9bcbe' } as Tone, roof: { b: '#b97446', d: '#87502d', l: '#dca273' } as Tone,
   dark: { b: '#5c6168', d: '#41454c', l: '#848a90' } as Tone, skin: { b: '#e5ab82', d: '#bd7b55', l: '#f6cfae' } as Tone,
   glow: { b: '#ffb23e', d: '#e07a22', l: '#ffe79a' } as Tone, cloth: { b: '#b5642f', d: '#83441f', l: '#dc955a' } as Tone,
 };

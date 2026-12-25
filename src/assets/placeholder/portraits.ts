@@ -19,8 +19,7 @@ export function heroPortrait(p: Pen, id: string, race: RaceId): void {
   p.poly([3, 4, 197, 3, 198, 197, 2, 198], PAPER, { shade: 0.4 });
   p.poly([11, 12, 189, 11, 190, 189, 10, 190], b, { drop: 0, ink: 0.7, shade: 0.5 });
   p.inside(polyPts([12, 13, 188, 12, 189, 188, 11, 189]), () => {
-    for (let i = 0; i < 14; i++) p.at(100, 112, 1, i * 0.4488 + 0.1, () => p.s('M-4 -20 L-19 -190 L19 -190 L4 -20 Z', b.l, { ink: 0, shade: 0, drop: 0 }));
-    p.ell(100, 112, 78, 78, b, { drop: 0, ink: 0.6, shade: 0 }); p.s('M-10 172 Q60 150 110 164 Q160 152 214 170 L214 220 L-10 220 Z', b.d, { shade: 0, drop: 0 });
+    p.ell(100, 104, 84, 84, b.l, { ink: 0, shade: 0, drop: 0 }); p.s('M-10 172 Q60 150 110 164 Q160 152 214 170 L214 220 L-10 220 Z', b.d, { shade: 0, drop: 0 });
     p.at(100, 104, k, 0, () => p.at(-fx, -fy, 1, 0, () => unitArt[id]?.(p, false)));
   });
 }

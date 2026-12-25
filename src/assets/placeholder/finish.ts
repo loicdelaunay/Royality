@@ -1,23 +1,12 @@
-/** Finition commune : liseré de papier par dilatation de la silhouette, tranche, grain. */
+/** Finition commune : bord de papier crème par dilatation de la silhouette, tranche, grain très léger. */
+import { context, makeCanvas, type Canvas } from './canvas.ts';
 import { PAPER } from './color.ts';
-import { Rand } from './path.ts';
+import { hashStr, Rand } from './path.ts';
 import type { Ctx } from './pen.ts';
 
-export type Canvas = HTMLCanvasElement | OffscreenCanvas;
-/** Toile de travail, dans un worker comme dans la page. `cpu` évite les allers-retours avec le GPU. */
-export function makeCanvas(w: number, h: number): Canvas {
-  if (typeof document === 'undefined') return new OffscreenCanvas(w, h);
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  return c;
-}
-export function context(c: Canvas, cpu = true): Ctx {
-  const g = (c as HTMLCanvasElement).getContext('2d', { willReadFrequently: cpu });
-  if (!g) throw new Error('canvas 2D indisponible');
-  return g;
-}
-
 const GRAIN = 256;
+/** Force du grain sur les découpes : il se devine de près et ne salit jamais les aplats. */
+const GRAIN_ART = 0.42;
 let grain: Canvas | null = null;
 /** Tuile de grain répétable : fibres et mouchetures claires et sombres, presque transparente. */
 export function grainTile(): Canvas {
@@ -45,13 +34,15 @@ export function grainTile(): Canvas {
   grain = c;
   return c;
 }
-export function applyGrain(g: Ctx, w: number, h: number, strength = 1): void {
+/** Pose le grain sur ce qui est déjà dessiné. `seed` décale la tuile : deux découpes voisines n'ont pas le même. */
+export function applyGrain(g: Ctx, w: number, h: number, strength = 1, seed = ''): void {
   const p = g.createPattern(grainTile() as CanvasImageSource, 'repeat');
   if (!p) return;
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = 'source-atop'; g.globalAlpha = strength; g.fillStyle = p;
-  g.fillRect(0, 0, w, h);
+  const n = seed ? hashStr(seed) : 0, x = n % GRAIN, y = (n >>> 8) % GRAIN;
+  g.translate(-x, -y); g.fillRect(x, y, w, h);
   g.restore();
 }
 
@@ -81,7 +72,7 @@ function wipe(g: Ctx, w: number, h: number): void {
 }
 /**
  * Dessine `paint` dans une découpe de papier de w × h pixels et la pose en (x, y) sur `out`.
- * Liseré : la silhouette est recopiée tout autour d'elle, avec un rayon un peu irrégulier comme des coups de ciseaux.
+ * Bord crème : la silhouette est recopiée tout autour d'elle ; le contour reste net et régulier, comme aux ciseaux.
  */
 export function cutout(out: Ctx, x: number, y: number, w: number, h: number, o: CutoutOpts, paint: (g: Ctx) => void): void {
   const { art, mask, wide } = scratchFor(w, h), a = context(art);
@@ -90,27 +81,27 @@ export function cutout(out: Ctx, x: number, y: number, w: number, h: number, o: 
   paint(a);
   a.restore();
   a.setTransform(1, 0, 0, 1, 0, 0);
-  applyGrain(a, w, h, o.grain ?? 1);
+  applyGrain(a, w, h, o.grain ?? GRAIN_ART, o.seed);
   const b = o.border, put = (g: Ctx, from: Canvas, dx: number, dy: number): void => g.drawImage(from as CanvasImageSource, 0, 0, w, h, dx, dy, w, h);
   if (b > 0) {
     // Dilatation en deux passes de demi-rayon : bien plus ronde autour des pointes qu'une seule couronne de copies.
-    const r = new Rand(`${o.seed}#bord`), d = context(wide), m = context(mask), half = b / 2;
+    const d = context(wide), m = context(mask), half = b / 2;
     const grow = (g: Ctx, from: Canvas, n: number, turn: number): void => {
       wipe(g, w, h);
       for (let i = 0; i < n; i++) {
-        const t = ((i + turn) / n) * 6.2832, k = half * r.range(0.92, 1.1), dx = Math.cos(t) * k, dy = Math.sin(t) * k;
-        // Décalage en pixels entiers dès que possible : la copie sans lissage est plusieurs fois plus rapide.
-        if (!o.fine && half >= 1.9) put(g, from, Math.round(dx), Math.round(dy)); else put(g, from, dx, dy);
+        const t = ((i + turn) / n) * 6.2832;
+        put(g, from, Math.cos(t) * half, Math.sin(t) * half);
       }
     };
-    const n = o.fine ? 14 : 8;
+    // Copies assez serrées pour qu'une pointe fine donne un arrondi lisse, pas un pointillé.
+    const n = o.fine ? Math.min(26, Math.max(14, Math.ceil(half * 4))) : Math.min(16, Math.max(9, Math.ceil(half * 2.6)));
     grow(d, art, n, 0); grow(m, wide, n, 0.5);
     const tinted = (color: string, dx: number, dy: number): void => { m.globalCompositeOperation = 'source-in'; m.fillStyle = color; m.fillRect(0, 0, w, h); put(out, mask, x + dx, y + dy); };
     out.save(); out.beginPath(); out.rect(x, y, w, h); out.clip();
     // Tranche du papier : le même contour, un cheveu plus bas et plus sombre, pour qu'il se lise aussi sur la neige.
-    const e = Math.max(0.8, b * 0.24);
+    const e = Math.max(0.7, b * 0.2);
     if (o.shadow) { out.globalAlpha = o.shadow.a; tinted('#261c14', o.shadow.dx, o.shadow.dy); out.globalAlpha = 1; }
-    tinted('#a8977a', Math.round(e * 0.4), Math.max(1, Math.round(e)));
+    tinted('#b5a689', Math.round(e * 0.4), Math.max(1, Math.round(e)));
     tinted(PAPER, 0, 0);
     out.restore();
   }

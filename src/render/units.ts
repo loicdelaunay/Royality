@@ -3,15 +3,20 @@ import { SPRITES } from '../assets/catalog.ts';
 import type { SpriteRef } from '../assets/library.ts';
 import { UNITS } from '../sim/content/index.ts';
 import { Terrain, type EffectKind, type EntityId, type Slot, type Unit, type UnitDef, type UnitTypeId } from '../sim/types.ts';
-import { RIGHT } from './camera.ts';
+import { AWAY, RIGHT } from './camera.ts';
 import { cardPoint, colorOf, isMine, type Ctx } from './ctx.ts';
 import { FOCUS_MAX } from './cutouts.ts';
 import { BAR } from './fx/bars.ts';
 import { DECAL } from './fx/decals.ts';
 import { clamp01, damp, easeOutBack, easeOutBounce, hash2, lerp, TAU, wobble, type RGB } from './util.ts';
 
+/** Le jeton est un peu vers le fond : les pieds se posent en son milieu. */
+export const FOOT = 0.12;
+
 export interface UnitView {
   id: EntityId; type: UnitTypeId; owner: Slot; def: UnitDef;
+  /** Racine de la clé de traduction. */
+  label: string;
   ref: SpriteRef; atk: SpriteRef; w: number; tall: number;
   /** Hauteur du sommet du dessin au-dessus de l'ancrage, en tuiles. */
   top: number;
@@ -150,14 +155,16 @@ export class Units {
     d.flash = v.hit < 0.15 ? 1 - v.hit / 0.15 : v.cast < 0.3 ? 0.3 * (1 - v.cast / 0.3) : c.selection === v.id || c.hover === v.id ? 0.06 : 0;
     d.opacity = v.vis;
     d.fog = isMine(c, v.owner) ? 2 : 0;
+    // Un géant dépasse toujours de ce qui le cache : inutile de le deviner au travers.
+    d.sway = v.w > 2 ? -1 : 0;
     for (const e of u.effects) if (e.kind === 'cloak') d.opacity = Math.min(d.opacity, 0.5);
   }
 
-  /** Socle de pion, barre de vie, états, sacoche. */
+  /** Jeton de couleur, barre de vie, états, sacoche. */
   private extras(c: Ctx, v: UnitView, u: Unit, w: number, tall: number, mine: boolean): void {
     const col = colorOf(c, v.owner), sel = c.selection === v.id, hov = c.hover === v.id, focus = sel || hov;
-    const r = Math.min(1, 0.1 + w * 0.185) * v.vis;
-    if (v.owner >= 0) c.decals.put(DECAL.pawn, v.x, v.y, r, r, 0, 0, 0, col[0], col[1], col[2], 0.92);
+    const r = Math.min(1.15, 0.12 + w * 0.22) * v.vis;
+    if (v.owner >= 0) c.decals.put(DECAL.pawn, v.x + AWAY.x * FOOT, v.y + AWAY.y * FOOT, r, r, 0, 0, 0, col[0], col[1], col[2], 1);
     if (v.vis < 0.6) return;
     const px = 1 / c.cam.worldPerPxAt(v.x, v.y);
     const topH = v.top * c.unitScale;
@@ -168,7 +175,7 @@ export class Units {
       const bw = Math.max(20, Math.min(74, w * px * 0.52)), bh = Math.max(3.6, Math.min(6.5, bw * 0.13));
       c.bars.put(this.p.x, this.p.y, this.p.h, -5, bw, bh, clamp01(u.hp / u.maxHp), BAR.life, col[0], col[1], col[2], hero && (focus || px > 26) ? hero.level : 0);
     } else if (hero && hero.level > 1 && px > 34) {
-      c.bars.put(this.p.x, this.p.y, this.p.h, -6, 0, 5, 0, BAR.none, col[0], col[1], col[2], hero.level);
+      c.bars.put(this.p.x, this.p.y, this.p.h, -10, 0, 5, 0, BAR.none, col[0], col[1], col[2], hero.level);
     }
     if (v.def.role === 'collector' && u.gold > 0) {
       const s = 0.3 + Math.min(0.2, u.gold / 900);
@@ -249,7 +256,7 @@ export class Units {
   private create(c: Ctx, u: Unit): UnitView {
     const id = `u/${u.type}`, def = UNITS[u.type]!, ref = c.lib.get(id), w = SPRITES[id]?.width ?? 1;
     return {
-      id: u.id, type: u.type, owner: u.owner, def, ref, atk: def.attack ? c.lib.get(`${id}_atk`) : ref, w, tall: w / ref.aspect, top: (w / ref.aspect) * (ref.ay - c.shapes.bounds(ref).top),
+      id: u.id, type: u.type, owner: u.owner, def, label: `unit.${u.type}`, ref, atk: def.attack ? c.lib.get(`${id}_atk`) : ref, w, tall: w / ref.aspect, top: (w / ref.aspect) * (ref.ay - c.shapes.bounds(ref).top),
       hover: FLYING[u.type] ?? 0, weight: def.radius >= 0.6 ? 0.25 : def.radius >= 0.4 ? 0.7 : 1,
       x: u.x, y: u.y, h: 0, phase: hash2(u.id, 1, 4) * TAU, speed: 0, flip: u.face < 0 ? -1 : 1,
       attack: 9, dirX: 0, dirY: 0, ranged: false, cast: 9, hit: 9, born: 0, vis: 0.01, mark: 0, onScreen: false,

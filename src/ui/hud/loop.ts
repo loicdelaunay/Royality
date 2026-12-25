@@ -4,6 +4,7 @@ import type { GameSession, GameView } from '../../game/contracts.ts';
 import { spriteUrl } from '../../assets/url.ts';
 import { BUILD_MENU, HEROES_BY_RACE, RESEARCH, buildingId } from '../../sim/content/index.ts';
 import type { SimEvent } from '../../sim/types.ts';
+import { expose } from '../debug.ts';
 import { settings, type Quality } from '../store.ts';
 import type { NewsDesk } from './Banners.tsx';
 import { teamHex } from './names.ts';
@@ -58,6 +59,7 @@ export class Stage {
     this.undo.push(() => { hud.view.value = null; view.dispose(); });
     view.resize();
     hud.view.value = view;
+    expose({ view });
     this.progress.value = 1;
     this.phase.value = 'ready';
 

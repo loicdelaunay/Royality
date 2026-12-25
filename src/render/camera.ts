@@ -52,6 +52,8 @@ export class CameraRig {
   private shakeAmp = 0;
   private shakeT = 0;
   private readonly m = new Float64Array(16);
+  /** Demi-largeur d'écran couverte par une tuile, avant division par la profondeur. */
+  private sideK = 1;
   private readonly tmp: ScreenPoint = { x: 0, y: 0 };
 
   constructor(mapW: number, mapH: number, x: number, y: number, zoom: number) {
@@ -188,8 +190,7 @@ export class CameraRig {
     const w = m[3]! * x + m[11]! * y + m[15]!;
     if (w <= 0.5) return false;
     const cx = m[0]! * x + m[8]! * y + m[12]!, cy = m[1]! * x + m[9]! * y + m[13]!;
-    const kx = m[0]! !== 0 ? Math.hypot(m[0]!, m[8]!) : 1;
-    if (Math.abs(cx) > w + r * kx) return false;
+    if (Math.abs(cx) > w + r * this.sideK) return false;
     const ky = m[5]!;
     return cy < w + r * ky && cy + (h + r) * ky > -w;
   }
@@ -236,6 +237,7 @@ export class CameraRig {
     const e = cam.matrixWorld.elements;
     this.upX = e[4]!; this.upY = e[5]!; this.upZ = e[6]!;
     this.multiply(cam.projectionMatrix.elements, cam.matrixWorldInverse.elements);
+    this.sideK = Math.hypot(this.m[0]!, this.m[8]!);
     this.worldPerPx = (2 * this.dist * TAN) / this.height;
     this.stretch = 1 / Math.cos(this.pitch - CARD_TILT);
     this.uMin = this.vMin = Infinity; this.uMax = this.vMax = -Infinity;

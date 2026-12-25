@@ -71,7 +71,7 @@
       "what": "images-20261225T122932",
       "units": 236,
       "estimated": 4.99802,
-      "actual": null
+      "actual": 6.05312
     },
     {
       "id": "music-my2yx5z6-rrqp",
@@ -2232,6 +2232,114 @@
       "units": 1,
       "estimated": 0.08,
       "actual": 0.08
+    },
+    {
+      "id": "image-my2zm2yh-i0r8",
+      "at": "2026-12-25T12:49:18.713Z",
+      "kind": "image",
+      "what": "b/human_house_1 (direct)",
+      "units": 1,
+      "estimated": 0.04269,
+      "actual": 0.04795
+    },
+    {
+      "id": "image-my2zmbqp-evd7",
+      "at": "2026-12-25T12:49:30.097Z",
+      "kind": "image",
+      "what": "b/dwarf_sanctum_1 (direct)",
+      "units": 1,
+      "estimated": 0.04274,
+      "actual": 0.05646
+    },
+    {
+      "id": "image-my2zmnk6-xnzr",
+      "at": "2026-12-25T12:49:45.414Z",
+      "kind": "image",
+      "what": "u/mon_bandit (direct)",
+      "units": 1,
+      "estimated": 0.04257,
+      "actual": 0
+    },
+    {
+      "id": "image-my2zmv5g-vjnw",
+      "at": "2026-12-25T12:49:55.252Z",
+      "kind": "image",
+      "what": "u/mon_golem (direct)",
+      "units": 1,
+      "estimated": 0.04258,
+      "actual": 0
+    },
+    {
+      "id": "image-my2zn2pv-gter",
+      "at": "2026-12-25T12:50:05.059Z",
+      "kind": "image",
+      "what": "u/mon_dragon (direct)",
+      "units": 1,
+      "estimated": 0.04265,
+      "actual": 0
+    },
+    {
+      "id": "image-my2zna9n-lbue",
+      "at": "2026-12-25T12:50:14.843Z",
+      "kind": "image",
+      "what": "i/research_armor1 (direct)",
+      "units": 1,
+      "estimated": 0.04251,
+      "actual": 0.06658
+    },
+    {
+      "id": "image-my2zo1ha-0sq6",
+      "at": "2026-12-25T12:50:50.110Z",
+      "kind": "image",
+      "what": "s/title (direct)",
+      "units": 1,
+      "estimated": 0.04097,
+      "actual": 0
+    },
+    {
+      "id": "image-my2zo9is-qhb7",
+      "at": "2026-12-25T12:51:00.532Z",
+      "kind": "image",
+      "what": "images-20261225T125100",
+      "units": 24,
+      "estimated": 0.48775,
+      "actual": 0.51254
+    },
+    {
+      "id": "image-my2zodb5-ig32",
+      "at": "2026-12-25T12:51:05.441Z",
+      "kind": "image",
+      "what": "s/title (direct)",
+      "units": 1,
+      "estimated": 0.04097,
+      "actual": 0
+    },
+    {
+      "id": "image-my2zowdq-vgu9",
+      "at": "2026-12-25T12:51:30.158Z",
+      "kind": "image",
+      "what": "images-20261225T125130",
+      "units": 4,
+      "estimated": 0.08438,
+      "actual": 0.10041
+    },
+    {
+      "id": "image-my2zpf4p-uz3f",
+      "at": "2026-12-25T12:51:54.457Z",
+      "kind": "image",
+      "what": "images-20261225T125154",
+      "units": 93,
+      "estimated": 2.06627,
+      "actual": null
+    },
+    {
+      "id": "image-my309pt1-pi6i",
+      "at": "2026-12-25T13:07:41.413Z",
+      "kind": "image",
+      "what": "images-20261225T130741",
+      "units": 3,
+      "estimated": 0.06657,
+      "actual": null
     }
   ]
 }

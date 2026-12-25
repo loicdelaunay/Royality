@@ -6,12 +6,12 @@
 import type { AtlasFile } from './catalog.ts';
 import { SPRITES } from './catalog.ts';
 import type { LoadOptions, LoadSprites, PageImage, SpriteLibrary, SpriteRef } from './library.ts';
-import type { Canvas } from './placeholder/finish.ts';
+import type { Canvas } from './placeholder/canvas.ts';
 import type { ArtSheet, Job, JobResult } from './placeholder/jobs.ts';
 import { pack } from './placeholder/pack.ts';
-import { ANCHOR_Y, groupsFor, MAX_PAGES, missingGroups, PAGE_MAX, TEXTURE_SIZE, texturesFor } from './placeholder/plan.ts';
+import { ANCHOR_Y, groupsFor, MAX_PAGES, missingGroups, PAGE_MAX, pagesFor, standIn, TEXTURE_SIZE, texturesFor } from './placeholder/plan.ts';
 import { draw } from './placeholder/pool.ts';
-import { fetchAtlas, fileUrl, forgetImage, loadImage } from './placeholder/remote.ts';
+import { fetchAtlas, fetchFinePages, fileUrl, forgetImage, loadImage } from './placeholder/remote.ts';
 
 /** En développement les dessins changent sans cesse : pas de mémoire durable. */
 const CACHE = !import.meta.env.DEV;
@@ -28,20 +28,38 @@ function drawnRef(page: number, s: ArtSheet<unknown>, [x, y, w, h]: readonly [nu
   return { page, u0: x / s.w, v0: y / s.h, u1: (x + w) / s.w, v1: (y + h) / s.h, aspect: w / h, ax: 0.5, ay: ANCHOR_Y };
 }
 
+/** Pages fines (@2x) : au plus l'équivalent de quatre pages de 4096², soit environ 360 Mo de mémoire vidéo. */
+const FINE_SIDE = 4096, FINE_PIXELS = 4 * FINE_SIDE * FINE_SIDE;
+/** Ordinateur capable d'afficher les pages fines : ni téléphone, ni petite mémoire, ni rendu logiciel, et textures assez grandes. */
+function canUseFine(): boolean {
+  if (matchMedia('(pointer: coarse)').matches || ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) < 4) return false;
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) return false;
+  const info = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  const side = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return side >= FINE_SIDE && !/swiftshader|llvmpipe|software|basic render/i.test(name);
+}
+
 interface Remote { pages: PageImage[]; refs: Map<string, SpriteRef>; urls: string[] }
-/** Charge les pages d'atlas utiles ; au-delà de `limit`, recopie les seules images utiles dans moins de pages. */
-async function remotePages(atlas: AtlasFile, ids: readonly string[], limit: (have: ReadonlySet<string>) => number, quality: LoadOptions['quality']): Promise<Remote> {
+/** Charge les pages d'atlas utiles ; au-delà de `max`, recopie les seules images utiles dans moins de pages. */
+async function remotePages(atlas: AtlasFile, ids: readonly string[], max: number, quality: LoadOptions['quality']): Promise<Remote> {
   const maxSide = PAGE_MAX[quality], direct = quality === 'low' ? 2048 : 4096; // côté accepté tel quel
   const wanted = new Map<number, string[]>();
   for (const id of ids) { const s = atlas.sprites[id]; if (s) { const l = wanted.get(s.page); if (l) l.push(id); else wanted.set(s.page, [id]); } }
+  const fine = quality === 'high' && wanted.size <= max && canUseFine() ? await fetchFinePages(atlas) : null;
   const urls: string[] = [];
+  let budget = FINE_PIXELS;
   const loaded = await Promise.all([...wanted].map(async ([n, list]) => {
-    const url = fileUrl(atlas, atlas.pages[n]!.file), im = await loadImage(url);
+    // Les races d'abord (ordre des groupes) ; une page fine illisible ou hors budget laisse la place à la page de base.
+    const hi = fine?.[n], sharp = hi && hi.w * hi.h <= budget ? fileUrl(atlas, hi.file) : null;
+    if (hi && sharp) budget -= hi.w * hi.h;
+    let url = sharp ?? '', im = sharp ? await loadImage(sharp) : null;
+    if (!im) { url = fileUrl(atlas, atlas.pages[n]!.file); im = await loadImage(url); }
     if (im) urls.push(url);
     return im ? { n, list, im } : null;
   }));
-  const ok = loaded.filter((l) => l !== null), refs = new Map<string, SpriteRef>(), have = new Set(ok.flatMap((l) => l.list));
-  const max = Math.max(1, limit(have));
+  const ok = loaded.filter((l) => l !== null), refs = new Map<string, SpriteRef>();
   if (ok.length <= max && ok.every((l) => Math.max(l.im.naturalWidth, l.im.naturalHeight) <= direct)) {
     ok.forEach(({ n, list }, i) => {
       const { w: W, h: H } = atlas.pages[n]!;
@@ -116,13 +134,17 @@ export const loadSprites: LoadSprites = async (opts: LoadOptions): Promise<Sprit
   const atlas = await fetchAtlas();
   advance(2);
 
-  const remote = atlas
-    ? await remotePages(atlas, ids, (have) => MAX_PAGES - missingGroups(groups, have).length, opts.quality)
-    : { pages: [], refs: new Map<string, SpriteRef>(), urls: [] };
-  const have = new Set(remote.refs.keys());
+  // Chaque image vient de l'atlas, directement ou par une proche parente ; le reste sera dessiné.
+  const source = new Map<string, string>(), has = (id: string): boolean => atlas !== null && Object.hasOwn(atlas.sprites, id);
+  for (const id of ids) { const s = standIn(id, has); if (s) source.set(id, s); }
+  const room = Math.max(1, MAX_PAGES - pagesFor(missingGroups(groups, new Set(source.keys())), opts.quality));
+  const remote: Remote = atlas && source.size ? await remotePages(atlas, [...new Set(source.values())], room, opts.quality) : { pages: [], refs: new Map(), urls: [] };
+  const refs = new Map<string, SpriteRef>();
+  for (const [id, s] of source) { const r = remote.refs.get(s); if (r) refs.set(id, r); }
+  const have = new Set(refs.keys());
   advance(have.size);
 
-  const pages: PageImage[] = [...remote.pages], refs = remote.refs, textures = new Map<string, PageImage>(), urls = [...remote.urls];
+  const pages: PageImage[] = [...remote.pages], textures = new Map<string, PageImage>(), urls = [...remote.urls];
   const texLeft: string[] = [];
   await Promise.all(texIds.map(async (id) => {
     const file = atlas?.files[id], url = atlas && file ? fileUrl(atlas, file) : null, im = url ? await loadImage(url) : null;

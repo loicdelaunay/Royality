@@ -26,7 +26,7 @@ export const BUILDING_SUBJECTS: Record<string, Levels> = {
     'a second cart full of gold and a bigger shed'],
   human_unique: ['a caravanserai: one square cream courtyard wall with a big round arch, two pointed cloth tents behind it, one bored camel in front.',
     'one gold dome above the arch and a third tent'],
-  human_house: ['a tiny crooked cottage: one cream cube, one oversized blue roof, one round yellow window, one chimney, one small cloth on a line.'],
+  human_house: ['a tiny crooked cottage: one cream cube, one oversized blue roof, one round yellow window, one chimney, one big cloth awning over the door and one flag on the roof.'],
   human_graveyard: ['a small graveyard: three simple rounded cream tombstones with no inscription, one low wall, one white flower, one ribbon.'],
   // ── Elfes
   elf_palace: ['a tree palace: one huge white birch trunk, one round leafy green crown, one tall arched door between the roots, one spiral stair, two long silk banners.',
@@ -72,7 +72,7 @@ export const BUILDING_SUBJECTS: Record<string, Levels> = {
   dwarf_inn: ['a barrel brewery: one gigantic wooden beer barrel lying on a granite base with a round door in its front, one tap with foam, one cloth.'],
   dwarf_tower: ['a bastion tower: one short thick granite cylinder with two copper bands, one heavy crossbow on top, one short flag.',
     'one copper helmet-shaped roof over the crossbow'],
-  dwarf_sanctum: ['a rune chamber: one circle of five granite standing stones with simple glowing amber marks, one copper bowl of light in the middle, one cloth.',
+  dwarf_sanctum: ['a rune chamber: one circle of five granite standing stones, each with one plain glowing amber geometric shape cut into it (a circle, a triangle, a square, a droplet, a wavy line; absolutely no runes, no letters, no symbols), one copper bowl of light in the middle, one cloth.',
     'one stone ring floating above the circle'],
   dwarf_post: ['a pithead: one stout wooden winding tower with one big copper wheel, one dark shaft, one cart of gold, one flag.',
     'a second bigger wheel and a second cart'],

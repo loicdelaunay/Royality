@@ -150,9 +150,11 @@ function opening(r: Realm, list: Wish[], step: Step): void {
 function expansion(r: Realm, list: Wish[]): void {
   const { prof, plan, w } = r, m = muster(r), min = r.tick / 600, lv = r.palace.level;
   const guilds = guildCount(r);
-  if (guilds < prof.guilds && m.room === 0) {
+  // Trésor plein et peu de places : c'est la caserne qui manque, pas l'or.
+  const rich = r.gold > 900;
+  if (guilds < prof.guilds && (m.room === 0 || (rich && m.room <= 2))) {
     const role = nextGuild(r);
-    if (role) raise(r, list, role, (m.alive + m.queued < quota(r) + 2 ? w.guildNeed : w.guildIdle) * (0.6 + 0.4 * prof.army));
+    if (role) raise(r, list, role, (m.alive + m.queued < quota(r) + 2 || rich ? w.guildNeed : w.guildIdle) * (0.6 + 0.4 * prof.army));
   }
   const posts = r.count('post');
   if (posts < prof.posts && bestVein(r)) raise(r, list, 'post', (w.post - posts * w.postStep) * (0.5 + 0.5 * prof.trade) * (0.7 + 0.3 * plan.posts));
@@ -199,7 +201,7 @@ function upgrades(r: Realm, list: Wish[]): void {
       case 'palace':
         if (b.level >= prof.palace) continue;
         // Le palais ouvre tout le reste : il finit par passer devant, quelle que soit l'armée.
-        s = b.level === 1 ? Math.min(82, w.palace2 + Math.max(0, min - 4) * w.palace2Slope) : Math.min(76, w.palace3 + Math.max(0, min - 11) * w.palace3Slope);
+        s = b.level === 1 ? Math.min(82, w.palace2 + Math.max(0, min - 4) * w.palace2Slope) : Math.min(w.hoard - 1, w.palace3 + Math.max(0, min - 11) * w.palace3Slope);
         if (r.heroes.length < 4 + b.level * 3) s -= w.palaceThin;
         s *= 0.6 + 0.4 * prof.trade;
         break;

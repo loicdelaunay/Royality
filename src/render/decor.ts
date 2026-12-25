@@ -68,7 +68,8 @@ export function placeDecor(map: MapData, m: DecorMasks): DecorItem[] {
     const i = y * w + x, t = T[i];
     if (t === Terrain.Forest) {
       const deep = at(m.forest, x + 0.5, y + 0.5);
-      const n = 1 + (r(x, y, 1) < 0.62 ? 1 : 0);
+      // Lisière garnie ; au cœur, moins d'arbres mais plus grands.
+      const lone = r(x, y, 1), n = deep < 0.9 ? 1 + (lone < 0.16 ? 1 : 0) : lone < 0.72 ? 1 : 0;
       // Les essences poussent par bosquets.
       const grove = valueNoise(x * 0.16, y * 0.16, seed + 7);
       for (let k = 0; k < n; k++) {
@@ -76,10 +77,10 @@ export function placeDecor(map: MapData, m: DecorMasks): DecorItem[] {
         if (at(m.forest, px, py) < 0.3) { px = x + 0.5 + (px - x - 0.5) * 0.35; py = y + 0.5 + (py - y - 0.5) * 0.35; }
         const pickv = grove * 0.75 + r(x, y, 4 + k * 7) * 0.5;
         const kind = pickv < 0.46 ? 1 : pickv < 0.82 ? 2 : 3;
-        const size = 0.74 + r(x, y, 5 + k * 7) * 0.42 + (deep > 1.4 ? 0.14 : 0);
+        const size = 0.82 + r(x, y, 5 + k * 7) * 0.4 + (deep > 1.2 ? 0.3 : 0);
         out.push({ id: `d/${biome}_tree${kind}`, x: px, y: py, scale: size, mirror: r(x, y, 6 + k * 7) < 0.5, sway: 0.045 + r(x, y, 8 + k) * 0.035, rank: k === 0 ? 0 : 0.35 + r(x, y, 9) * 0.65, tile: -1 });
       }
-      if (deep < 0.75 && r(x, y, 11) < 0.42) {
+      if (deep < 0.6 && r(x, y, 11) < 0.16) {
         out.push({ id: `d/${biome}_bush`, x: x + 0.5 + (r(x, y, 12) - 0.5) * 0.9, y: y + 0.5 + (r(x, y, 13) - 0.5) * 0.9, scale: 0.75 + r(x, y, 14) * 0.5, mirror: r(x, y, 15) < 0.5, sway: 0.02, rank: 0.2 + r(x, y, 16) * 0.6, tile: -1 });
       }
       continue;
@@ -89,14 +90,14 @@ export function placeDecor(map: MapData, m: DecorMasks): DecorItem[] {
     const wild = valueNoise(x * 0.21 + 9, y * 0.21 + 4, seed + 19);
     const roll = r(x, y, 30), mirror = r(x, y, 33) < 0.5, size = 0.75 + r(x, y, 34) * 0.45;
     if (t === Terrain.Grass) {
-      if (roll < 0.085 * wild) { out.push({ id: `d/${biome}_bush`, x: px, y: py, scale: size, mirror, sway: 0.02, rank: r(x, y, 35) * 0.8, tile: i }); continue; }
-      if (roll < 0.085 * wild + 0.012) { out.push({ id: `d/${biome}_prop1`, x: px, y: py, scale: size, mirror, sway: 0, rank: r(x, y, 35) * 0.8, tile: i }); continue; }
-      if (roll < 0.085 * wild + 0.021) { out.push({ id: `d/${biome}_prop2`, x: px, y: py, scale: size, mirror, sway: 0, rank: r(x, y, 35) * 0.8, tile: i }); continue; }
+      if (roll < 0.02 * wild) { out.push({ id: `d/${biome}_bush`, x: px, y: py, scale: size, mirror, sway: 0.02, rank: r(x, y, 35) * 0.8, tile: i }); continue; }
+      if (roll < 0.02 * wild + 0.004) { out.push({ id: `d/${biome}_prop1`, x: px, y: py, scale: size, mirror, sway: 0, rank: r(x, y, 35) * 0.8, tile: i }); continue; }
+      if (roll < 0.02 * wild + 0.008) { out.push({ id: `d/${biome}_prop2`, x: px, y: py, scale: size, mirror, sway: 0, rank: r(x, y, 35) * 0.8, tile: i }); continue; }
     }
-    const lots = t === Terrain.Dirt ? 0.12 : 0.16 + 0.5 * wild * wild;
-    for (let k = 0; k < 2; k++) if (r(x, y, 40 + k) < lots) {
-      const q = Math.floor(r(x, y, 42 + k) * DETAIL_COUNT * 0.999);
-      out.push({ id: `#${q}`, x: x + r(x, y, 44 + k), y: y + r(x, y, 46 + k), scale: 0.75 + r(x, y, 48 + k) * 0.5, mirror: r(x, y, 50 + k) < 0.5, sway: 0.008, rank: 0.25 + r(x, y, 52 + k) * 0.75, tile: i });
+    // Le sol reste vide : un détail toutes les trente tuiles environ.
+    if (r(x, y, 40) < (t === Terrain.Dirt ? 0.012 : 0.015 + 0.05 * wild * wild)) {
+      const q = Math.floor(r(x, y, 42) * DETAIL_COUNT * 0.999);
+      out.push({ id: `#${q}`, x: x + r(x, y, 44), y: y + r(x, y, 46), scale: 0.9 + r(x, y, 48) * 0.5, mirror: r(x, y, 50) < 0.5, sway: 0.008, rank: 0.25 + r(x, y, 52) * 0.75, tile: i });
     }
   }
   return out;

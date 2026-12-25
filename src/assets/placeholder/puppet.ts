@@ -79,7 +79,7 @@ export function head(p: Pen, x: number, y: number, o: HeadOpts): void {
   p.at(x, y, o.k ?? 1, 0, () => {
     if (o.ear === 'long') p.s('M-15 -4 Q-34 -12 -50 -22 Q-42 2 -16 10 Z', S, { light: 0.6 });
     p.s(FACE, S, { light: 0.5 });
-    if (!o.ear || o.ear === 'round') { p.ell(-17, 3, 6.4, 8, S, { drop: 0, ink: 0.9 }); p.curve([-19, 0, -15, 3, -18, 6], 0.6, S.d); }
+    if (!o.ear || o.ear === 'round') { p.ell(-17, 3, 6.4, 8, S, { drop: 0, ink: 0.9 }); }
     if (o.ear === 'long') p.curve([-17, 2, -28, -7, -39, -14], 0.8, S.d);
     if (o.blush !== false) p.ell(1, 10, 5, 3.4, mix(S.b, '#d8653a', 0.32), FLAT);
     face(p, mood, o.eye ?? INK, S);

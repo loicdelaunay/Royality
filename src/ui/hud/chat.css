@@ -1,0 +1,48 @@
+/* Discussion en partie. Une couche au-dessus du HUD et du bilan final, qui laisse passer les doigts ailleurs que sur ses feuilles. */
+.h-chatlayer { position: absolute; inset: 0; pointer-events: none; z-index: 11; }
+.h-chatlayer > * { pointer-events: auto; }
+
+.h-chattag { position: relative; }
+.h-chattag__n {
+  position: absolute; top: -0.45rem; right: -0.45rem; min-width: 1.4rem; padding: 0 0.3rem; font: 800 var(--fs-xs)/1.4rem var(--font-text); text-align: center;
+  color: var(--paper-hi); background: var(--seal); border-radius: 0.7rem; box-shadow: 1px 2px 0 rgb(18 13 8 / 0.3); animation: h-stamp 0.22s var(--ease-set);
+}
+
+.h-chat {
+  position: absolute; top: calc(var(--gt) + 4.6rem); right: var(--gr); width: 22rem; max-width: calc(100vw - 2 * var(--edge)); max-height: min(19rem, 46dvh);
+  display: flex; flex-direction: column; animation: h-drop var(--t-med) var(--ease-out);
+}
+.h-chat__head { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.4rem 0 1.1rem; }
+.h-chat__head h2 { flex: 1; font-size: var(--fs-xl); }
+.h-chat__log { flex: 1 1 5rem; min-height: 2.6rem; padding: 0 1.1rem 0.4rem; line-height: 1.3; user-select: text; -webkit-user-select: text; }
+.h-chat__log li { padding: 0.12rem 0; overflow-wrap: anywhere; }
+.h-chat__log b, .h-peek b { margin-inline-end: 0.3rem; }
+.h-chat__team { padding: 0 0.35rem; font-weight: 700; color: var(--moss-text); background: var(--kraft); border-radius: 3px; }
+.h-chat__bar { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.8rem 0.8rem; }
+/* 16 px au moins : en dessous, Safari zoome la page quand on touche le champ. */
+.h-chat__bar .k-input { flex: 1; min-width: 0; font-size: max(16px, var(--fs-m)); user-select: text; -webkit-user-select: text; }
+.h-chat__bar > button { flex: none; }
+.h-chat__scope { flex: none; min-width: 4.4rem; }
+.h-chat__phrases { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 0.35rem; min-height: 3.4rem; padding: 0.3rem 1rem 0.8rem; }
+.h-chat__phrase { min-height: var(--tap); padding: 0.2rem 0.75rem; font-weight: 600; line-height: 1.1; background: var(--kraft); border-radius: 4px; }
+.h-chat__phrase:hover { background: var(--kraft-2); }
+
+.h-peeks { position: absolute; top: calc(var(--gt) + 4.6rem); right: var(--gr); display: grid; justify-items: end; gap: 0.35rem; max-width: min(22rem, 45vw); pointer-events: none; }
+.h-peek { max-width: 100%; min-height: var(--tap); padding: 0.4rem 0.9rem; text-align: start; line-height: 1.2; pointer-events: auto; animation: h-drop var(--t-med) var(--ease-out); }
+.h-peek > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+
+/* ───────── Téléphone ───────── */
+.h-root--compact .h-chat { top: calc(var(--gt) + 3.7rem); right: calc(var(--gr) + var(--col) + 0.7rem); bottom: var(--gb); width: 21rem; max-width: 62vw; max-height: none; animation-name: h-side; }
+.h-root--compact .h-chat__head { padding: 0 0.2rem 0 0.8rem; }
+.h-root--compact .h-chat__head h2 { font-size: var(--fs-l); }
+.h-root--compact .h-chat__log { padding-inline: 0.8rem; min-height: 4.4rem; }
+.h-chat--typing .h-chat__log { min-height: 1.6rem; }
+.h-root--compact .h-chat__bar { padding: 0.2rem 0.5rem 0.5rem; }
+.h-root--compact .h-chat__phrases { padding: 0.2rem 0.7rem 0.6rem; max-height: 56%; }
+.h-root--compact .h-peeks { top: calc(var(--gt) + 3.7rem); right: calc(var(--gr) + var(--col) + 0.7rem); }
+.h-root--compact .h-peek { font-size: var(--fs-s); padding: 0.25rem 0.7rem; }
+/* On écrit : la feuille occupe ce que le clavier laisse, le reste de l'interface s'efface. */
+.h-root--compact .h-chat--typing { position: fixed; left: 0; right: 0; bottom: auto; width: auto; max-width: none; padding-inline: var(--safe-l) var(--safe-r); animation: none; }
+.h-chat--typing .h-chat__head { display: none; }
+.h-chat--typing .h-chat__log { padding-top: 0.5rem; }
+.h-root--compact[data-typing] .h-hud { visibility: hidden; }

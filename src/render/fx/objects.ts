@@ -17,7 +17,7 @@ const SHOT: Record<ProjectileKind, { art: FxName; size: number; arc: number; spi
   magic: { art: 'magic', size: 0.44, arc: 0.06, spin: 8 }, leaf: { art: 'leafDart', size: 0.46, arc: 0.1, spin: 0 },
   bone: { art: 'bone', size: 0.42, arc: 0.12, spin: 14 }, rune: { art: 'runeShot', size: 0.46, arc: 0.1, spin: 3 },
 };
-interface Shot { kind: ProjectileKind; x: number; y: number; splash: number; mark: number; trail: number }
+interface Shot { id: EntityId; kind: ProjectileKind; x: number; y: number; splash: number; mark: number; trail: number }
 export interface FlagView { id: EntityId; x: number; y: number; w: number; tall: number; ref: SpriteRef; t: number; gold: number; bump: number; mark: number; onScreen: boolean }
 
 export class Objects {
@@ -52,8 +52,8 @@ export class Objects {
       if (!c.cam.sees(x, y, w, w) || !c.fog.anyExplored(q.x, q.y, 2) || c.decor.blocked[q.y * c.map.w + q.x]) continue;
       if (this.showDeposits) {
         const k = 0.5 + 0.5 * Math.sin(c.time * 4 + i);
-        c.decals.put(DECAL.halftone, x, y, 1.9, 1.9, 0, 0.3, 0, 0.98, 0.78, 0.2, 0.75);
-        c.decals.put(DECAL.ring, x, y, 1.45 + k * 0.12, 1.45, 0, 0.06, 1, 0.75, 0.5, 0.08, 1);
+        c.decals.put(DECAL.area, x, y, 1.9, 1.9, 0, 0.3, 0, 0.98, 0.78, 0.2, 0.75);
+        c.decals.put(DECAL.ring, x, y, 1.5 + k * 0.12, 1.5 + k * 0.12, 0, 0.08, 1, 0.88, 0.65, 0.15, 1);
       }
       const d = L.d.reset();
       d.x = x + 0.3; d.y = y + 0.3; d.w = w; d.tall = w / this.deposit.aspect; d.fog = 1; d.bias = -0.3;
@@ -65,9 +65,9 @@ export class Objects {
   }
 
   private drawFlag(c: Ctx, f: Flag): void {
-    const ref = this.flagRef[f.kind], spec = SPRITES[`d/flag_${f.kind}`]!;
+    const ref = this.flagRef[f.kind];
     let v = this.flags.get(f.id);
-    if (!v) { v = { id: f.id, x: f.x, y: f.y, w: spec.width * 1.25, tall: 0, ref, t: this.started ? 0 : 9, gold: f.gold, bump: 9, mark: 0, onScreen: false }; v.tall = v.w / ref.aspect; this.flags.set(f.id, v); }
+    if (!v) { const spec = SPRITES[`d/flag_${f.kind}`]!; v = { id: f.id, x: f.x, y: f.y, w: spec.width * 1.25, tall: 0, ref, t: this.started ? 0 : 9, gold: f.gold, bump: 9, mark: 0, onScreen: false }; v.tall = v.w / ref.aspect; this.flags.set(f.id, v); }
     v.mark = this.stamp;
     v.t += c.dt; v.bump += c.dt;
     if (f.gold > v.gold) v.bump = 0;
@@ -98,7 +98,7 @@ export class Objects {
     for (const p of s.projectiles) {
       const def = SHOT[p.kind];
       let v = this.shots.get(p.id);
-      if (!v) { v = { kind: p.kind, x: p.tx, y: p.ty, splash: p.splash, mark: 0, trail: 0 }; this.shots.set(p.id, v); }
+      if (!v) { v = { id: p.id, kind: p.kind, x: p.tx, y: p.ty, splash: p.splash, mark: 0, trail: 0 }; this.shots.set(p.id, v); }
       v.mark = this.stamp; v.x = p.tx; v.y = p.ty;
       const t = clamp01((c.now - p.firedAt) / Math.max(1, p.hitsAt - p.firedAt));
       const x = p.x + (p.tx - p.x) * t, y = p.y + (p.ty - p.y) * t;
@@ -118,9 +118,9 @@ export class Objects {
         c.parts.emit(p.kind === 'fireball' ? 'flame' : p.kind === 'cannonball' ? 'puff' : 'sparkle', 1);
       }
     }
-    for (const [id, v] of this.shots) {
+    for (const v of this.shots.values()) {
       if (v.mark === this.stamp) continue;
-      this.shots.delete(id);
+      this.shots.delete(v.id);
       if (!(c.reveal || c.fog.visible(v.x, v.y)) || !c.cam.sees(v.x, v.y, 1, 1)) continue;
       if (v.kind === 'cannonball' || v.kind === 'fireball') { fx.boom(c, v.x, v.y, Math.max(0.7, v.splash), v.kind === 'fireball'); if (v.splash > 1.2) fx.word(c, 'boom', v.x + AWAY.x * 0.5, v.y + AWAY.y * 0.5, 1.1, 0.8); }
     }

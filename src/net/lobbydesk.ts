@@ -138,13 +138,13 @@ export class LobbyDesk {
 export class ChatDesk {
   private readonly budget = new Map<PeerId, { n: number; at: number }>();
   /** Rend le message signé par l'hôte, ou null s'il est refusé. */
-  sign(from: PeerId, msg: ChatMsg, who: { name: string; slot: number }, visibility: RoomVisibility, now = Date.now()): ChatMsg | null {
+  sign(from: PeerId, msg: ChatMsg, who: { name: string; slot: number; color: number }, visibility: RoomVisibility, now = Date.now()): ChatMsg | null {
     const b = this.budget.get(from) ?? { n: 6, at: now };
     b.n = Math.min(6, b.n + (now - b.at) / 1500); b.at = now;
     this.budget.set(from, b);
     if (b.n < 1) return null;
     b.n--;
-    const base = { from: who.name, slot: who.slot, team: msg.team };
+    const base = { from: who.name, slot: who.slot, team: msg.team, color: who.color };
     if (msg.phrase !== undefined) return { ...base, phrase: msg.phrase };
     return visibility === 'private' && msg.text ? { ...base, text: msg.text } : null;
   }

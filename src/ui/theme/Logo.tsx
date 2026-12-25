@@ -1,28 +1,23 @@
-/** Logo en lettres découpées : ombre nette, bord blanc, trait d'encre, aplat. Le point du i est une couronne. */
+/** Logo en lettres découpées, trois papiers et aucun trait : ombre sur la scène, feuille crème, lettre posée dessus. Le point du i est une couronne. */
 import type { JSX } from 'preact';
 import { LOGO, LOGO_WIDTH } from './logo-paths.ts';
 
-const FILLS = ['#b3372b', '#e0a526', '#6f8f4e', '#3a6ea5', '#e0a526', '#b3372b', '#6f8f4e', '#e0a526'];
-const CROWN = 'M-10 0L-12.5-13.5L-5.5-8L0-17L5.5-8L12.5-13.5L10 0Z';
+const LETTER = '#2d4057', CROWN_FILL = '#e4ab30', BASE = '#fbf5e8', SHADE = '#23170a';
+const CROWN = 'M-10.5 1L-13-14L-5.5-7.5L0-18.5L5.5-7.5L13-14L10.5 1Z';
 
 export function Logo({ class: cls }: { class?: string }): JSX.Element {
   const i = LOGO[5]!;
-  const cx = i.x + i.w / 2;
-  const at = (l: (typeof LOGO)[number]): string => `translate(${l.x} ${l.dy}) rotate(${l.tilt} ${l.w / 2} -24)`;
   const shapes = [
-    ...LOGO.map((l, k) => ({ key: `${k}`, d: l.d, tr: at(l), fill: FILLS[k]!, pop: k })),
-    { key: 'c', d: CROWN, tr: `translate(${cx + 1} -54) rotate(9)`, fill: '#e0a526', pop: 5 },
+    ...LOGO.map((l, k) => ({ key: String(k), d: l.d, tr: `translate(${l.x} ${l.dy}) rotate(${l.tilt * 0.6} ${l.w / 2} -24)`, fill: LETTER })),
+    { key: 'c', d: CROWN, tr: `translate(${i.x + i.w / 2 + 1} -55) rotate(7)`, fill: CROWN_FILL },
   ];
+  const layer = (over: JSX.IntrinsicElements['g']): JSX.Element => <g {...over}>{shapes.map((s) => <path key={s.key} d={s.d} transform={s.tr} />)}</g>;
   return (
-    <svg class={`logo${cls ? ` ${cls}` : ''}`} viewBox={`-12 -86 ${LOGO_WIDTH + 18} 120`} role="img" aria-label="Royality" stroke-linejoin="round">
-      <g fill="#120d08" stroke="#120d08" stroke-width="13" opacity="0.38" transform="translate(4 6)">{shapes.map((s) => <path key={s.key} d={s.d} transform={s.tr} />)}</g>
-      <g fill="#fffaf0" stroke="#fffaf0" stroke-width="13">{shapes.map((s) => <path key={s.key} d={s.d} transform={s.tr} />)}</g>
-      {shapes.map((s) => (
-        <g key={s.key} transform={s.tr}>
-          <path d={s.d} fill="#2b2118" stroke="#2b2118" stroke-width="4.4" />
-          <path d={s.d} fill={s.fill} />
-        </g>
-      ))}
+    <svg class={`logo${cls ? ` ${cls}` : ''}`} viewBox={`-10 -84 ${LOGO_WIDTH + 18} 118`} role="img" aria-label="Royality" stroke-linejoin="round">
+      {layer({ fill: SHADE, stroke: SHADE, 'stroke-width': 11, opacity: 0.32, transform: 'translate(3 6)' })}
+      {layer({ fill: BASE, stroke: BASE, 'stroke-width': 11 })}
+      {layer({ fill: SHADE, opacity: 0.26, transform: 'translate(1.4 2.6)' })}
+      {shapes.map((s) => <path key={s.key} d={s.d} transform={s.tr} fill={s.fill} />)}
     </svg>
   );
 }

@@ -78,8 +78,8 @@ export interface LobbyState {
 }
 export type LobbyPatch = Partial<Pick<LobbySlot, 'race' | 'color' | 'team' | 'start' | 'ready' | 'name'>>;
 
-/** Phrases prédéfinies (parties publiques) ; en privé le texte libre est aussi permis. */
-export type ChatMsg = { from: string; slot: Slot; text?: string; phrase?: number; team: boolean };
+/** Phrases prédéfinies (parties publiques) ; en privé le texte libre est aussi permis. `color` = royaume de l'auteur, posé par l'hôte. */
+export type ChatMsg = { from: string; slot: Slot; text?: string; phrase?: number; team: boolean; color?: number };
 
 export type PeerMsg =
   // Salon

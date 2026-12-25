@@ -32,6 +32,11 @@ export interface GameSession {
   /** Incrémenté ~5 fois par seconde : l'UI s'y abonne pour relire `sim` sans tout redessiner à 60 i/s. */
   readonly uiTick: ReadonlySignal<number>;
   readonly result: ReadonlySignal<null | { winner: number; won: boolean }>;
+  /** Réseau seulement. Pseudos que la partie attend, et auteur de la pause en cours ('' si elle est automatique). */
+  readonly waitingFor?: ReadonlySignal<readonly string[]>;
+  readonly pausedBy?: ReadonlySignal<string>;
+  /** Réseau seulement. Secondes de retard à rattraper (retour d'onglet, téléphone en veille) ; 0 = au présent. */
+  readonly behind?: ReadonlySignal<number>;
   send(cmd: Command): void;
   /** Reçoit tous les événements de la sim dans l'ordre. Rend la fonction de désabonnement. */
   onEvents(cb: (events: readonly SimEvent[]) => void): () => void;

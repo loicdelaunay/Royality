@@ -1,8 +1,11 @@
-/** Travaux de dessin, exécutés dans un worker quand c'est possible, sinon dans la page par petites tranches. */
+/**
+ * Travaux de dessin, exécutés dans un worker quand c'est possible, sinon dans la page par petites tranches.
+ * Ce module entraîne tous les dessins : ne l'importer que depuis le worker, ou à la demande.
+ */
 import { SPRITES } from '../catalog.ts';
-import { rgb } from './color.ts';
+import { context, makeCanvas, tintCanvas, toBlob, type Canvas } from './canvas.ts';
 import { drawSprite } from './draw.ts';
-import { context, freeScratch, makeCanvas, type Canvas } from './finish.ts';
+import { freeScratch } from './finish.ts';
 import { loadLogoFont } from './logo.ts';
 import { pack, type Rect } from './pack.ts';
 import { PAGE_MAX, sizeOf, urlSize, type Quality } from './plan.ts';
@@ -16,26 +19,6 @@ export interface ArtSheet<I> { image: I; w: number; h: number; rects: Record<str
 export type JobResult<I> = { k: 'sheets'; sheets: ArtSheet<I>[] } | { k: 'blob'; blob: Blob };
 /** `later` : rangement dans le cache, à lancer une fois le résultat livré (l'encodage est lent). */
 export interface JobRun { result: JobResult<Canvas | ImageBitmap>; later: (() => Promise<void>) | null }
-
-export async function toBlob(c: Canvas, type = 'image/webp', quality = 0.94): Promise<Blob> {
-  if ('convertToBlob' in c) return c.convertToBlob({ type, quality });
-  return new Promise((ok, ko) => { c.toBlob((b) => { if (b) ok(b); else ko(new Error('encodage impossible')); }, type, quality); });
-}
-/** Remplace la clé magenta par la couleur du joueur : même formule que le shader. */
-export function tintPixels(d: Uint8ClampedArray, hex: string): void {
-  const [R, G, B] = rgb(hex);
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i]!, g = d[i + 1]!, b = d[i + 2]!, k = Math.min(r, b) - g;
-    if (k <= 0 || d[i + 3] === 0) continue;
-    const m = k / 255;
-    d[i] = r - k + m * R; d[i + 1] = g + m * G; d[i + 2] = b - k + m * B;
-  }
-}
-export function tintCanvas(c: Canvas, hex: string): void {
-  const g = context(c), img = g.getImageData(0, 0, c.width, c.height);
-  tintPixels(img.data, hex);
-  g.putImageData(img, 0, 0);
-}
 
 async function drawPages(ids: readonly string[], quality: Quality, breathe: () => Promise<void>, step: (n: number) => void): Promise<ArtSheet<Canvas>[]> {
   const max = PAGE_MAX[quality], out: ArtSheet<Canvas>[] = [];

@@ -123,7 +123,9 @@ describe('salon', () => {
     await until('même équipe', () => a.net.lobby.peek()!.slots[1]!.team === 0);
     b.net.say('  Bonjour\u202e\n à tous ', false);
     await until('reçu', () => [a, b, c].every((p) => p.net.chat.peek().length === 1));
-    expect(c.net.chat.peek()[0]).toEqual({ from: 'Joueur1', slot: 1, team: false, text: 'Bonjour à tous' });
+    const said = b.net.lobby.peek()!.slots[1]!;
+    expect(c.net.chat.peek()[0]).toEqual({ from: 'Joueur1', slot: 1, team: false, text: 'Bonjour à tous', color: said.color, id: 1, mine: false });
+    expect(b.net.chat.peek()[0]).toMatchObject({ id: 1, mine: true });
     b.net.say('secret', true);
     await until('équipe', () => a.net.chat.peek().length === 2 && b.net.chat.peek().length === 2);
     await sleep(100);
@@ -157,7 +159,7 @@ describe('tricheurs', () => {
     // Le lien reste utilisable : un message illisible ne bloque pas les suivants.
     b.net.phrase(4, false);
     await until('phrase', () => c.net.chat.peek().length === 1);
-    expect(c.net.chat.peek()[0]).toEqual({ from: 'Joueur1', slot: 1, team: false, phrase: 4 });
+    expect(c.net.chat.peek()[0]).toMatchObject({ from: 'Joueur1', slot: 1, team: false, phrase: 4, mine: false });
   });
 
   it('en partie : impossible de jouer pour un autre, d’ordonner setBot ou de prendre la main', async () => {

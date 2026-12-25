@@ -1,26 +1,30 @@
-/** Plume : formes en papier découpé (aplat, ombre franche, trait d'encre à main levée). */
+/**
+ * Ciseaux : pièces de papier uni posées les unes sur les autres, sans contour. Chaque pièce projette une petite ombre
+ * nette, d'un seul ton, sur celles du dessous ; l'encre est réservée aux yeux et à quelques traits clés.
+ */
 import { INK, TEAM, alpha, toneOf, type Tone } from './color.ts';
 import { Rand, ellipsePts, parsePath, polyPts, smooth, tubePts, type Pts } from './path.ts';
 
 export type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export type Fill = string | Tone;
 export interface ShapeOpts {
-  /** Épaisseur du trait, en multiple de la normale (0 = sans trait). */
+  /** 0 = aplat collé sans relief (œil, reflet) ; toute autre valeur = pièce de papier, qui porte une ombre. */
   ink?: number;
-  /** Largeur de l'ombre franche, en multiple de la normale (0 = aplat). */
+  /** Tranche sombre en bas à droite, en multiple de la normale (0 = aucune). */
   shade?: number;
-  /** Largeur du liseré de lumière en haut à gauche. */
+  /** Tranche claire en haut à gauche ; absente par défaut. */
   light?: number;
-  /** Ombre portée sur ce qui est déjà dessiné (papiers superposés). */
+  /** Ombre portée sur ce qui est déjà dessiné, en multiple de la normale. */
   drop?: number;
-  /** Couleur du trait. */
-  line?: string;
 }
 
+/** Ombre d'une couche sur la suivante, et pli dans une même pièce : un ton plus sombre, sans flou. */
+const SHADOW = 'rgba(38,28,20,0.27)', FOLD = 'rgba(38,28,20,0.3)';
+
 export interface PenOpts {
-  /** Épaisseur du trait en unités de dessin. */
+  /** Épaisseur normale des coups de plume, en unités de dessin. */
   ink?: number;
-  /** Amplitude du tremblé en unités de dessin. */
+  /** Amplitude du tremblé en unités de dessin : à peine sensible, comme une coupe aux ciseaux. */
   wobble?: number;
   /** Tissu du royaume (magenta) ou couleurs de race pour les images non teintées. */
   cloth?: Tone;
@@ -42,7 +46,7 @@ export class Pen {
     this.ctx = ctx;
     this.r = new Rand(seed);
     this.inkW = o.ink ?? 2.5;
-    this.wob = o.wobble ?? 1;
+    this.wob = o.wobble ?? 0.35;
     this.cloth = o.cloth ?? TEAM;
     this.ph = Array.from({ length: 8 }, () => this.r.next() * 6.283);
   }
@@ -89,57 +93,37 @@ export class Pen {
       const x = p[i]!, y = p[i + 1]!;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
-    const small = Math.min(x1 - x0, y1 - y0);
-    const drop = o.drop ?? (small > 13 ? 1 : 0);
+    // Épaisseur du papier : l'ombre grandit avec la pièce, sans jamais noyer les petites.
+    const flat = o.ink === 0, small = Math.min(x1 - x0, y1 - y0), lift = Math.min(1, Math.max(0.3, small / 34));
+    const drop = flat ? o.drop ?? 0 : Math.max(0.7, o.drop ?? 1);
     if (drop > 0) {
       c.globalCompositeOperation = 'source-atop';
-      c.fillStyle = 'rgba(38,28,20,0.24)';
-      c.beginPath(); this.trace(p, 1.7 * drop, 3 * drop); c.fill();
+      c.fillStyle = SHADOW;
+      c.beginPath(); this.trace(p, 1.9 * drop * lift, 3 * drop * lift); c.fill();
       c.globalCompositeOperation = 'source-over';
     }
     c.fillStyle = t.b;
     c.beginPath(); this.trace(p); c.fill();
-    const sh = (o.shade ?? 1) * Math.min(8, Math.max(1, small * 0.15)), li = (o.light ?? 0) * Math.min(5, Math.max(0.9, small * 0.09));
-    if (sh > 0.05 || li > 0) {
+    const sh = flat ? 0 : (o.shade ?? 1) * Math.min(1.3, small * 0.05), li = flat ? 0 : Math.min(1, o.light ?? 0) * Math.min(1.1, small * 0.045);
+    if (sh > 0.3 || li > 0.3) {
       c.save(); c.clip();
       const bx = x0 - 20, by = y0 - 20, bw = x1 - x0 + 40, bh = y1 - y0 + 40;
-      if (li > 0) { c.fillStyle = t.l; c.beginPath(); c.rect(bx, by, bw, bh); this.trace(p, li, li * 0.9); c.fill('evenodd'); }
-      if (sh > 0.05) { c.fillStyle = t.d; c.beginPath(); c.rect(bx, by, bw, bh); this.trace(p, -sh, -sh * 0.75); c.fill('evenodd'); }
+      if (li > 0.3) { c.fillStyle = t.l; c.beginPath(); c.rect(bx, by, bw, bh); this.trace(p, li * 0.8, li); c.fill('evenodd'); }
+      if (sh > 0.3) { c.fillStyle = t.d; c.beginPath(); c.rect(bx, by, bw, bh); this.trace(p, -sh * 0.7, -sh); c.fill('evenodd'); }
       c.restore();
     }
-    const ink = o.ink ?? 1;
-    if (ink > 0) this.ring(p, this.inkW * this.inkMul * ink, o.line ?? INK);
   }
-  /** Contour d'encre d'une forme fermée, plus gras du côté de l'ombre. */
-  private ring(p: Pts, w: number, color: string): void {
-    const n = p.length / 2, c = this.ctx, h = this.ph;
-    if (n < 3) return;
-    let area = 0;
-    for (let i = 0; i < n; i++) { const j = ((i + 1) % n) * 2; area += p[i * 2]! * p[j + 1]! - p[j]! * p[i * 2 + 1]!; }
-    const o = area > 0 ? 1 : -1;
-    const inner: Pts = new Array<number>(p.length);
-    c.fillStyle = color;
-    c.beginPath();
-    for (let i = 0; i < n; i++) {
-      const a = ((i + n - 1) % n) * 2, b = ((i + 1) % n) * 2, x = p[i * 2]!, y = p[i * 2 + 1]!;
-      let nx = (p[b + 1]! - p[a + 1]!) * o, ny = (p[a]! - p[b]!) * o;
-      const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-      const e = w * (0.5 + 0.17 * (nx * 0.6 + ny * 0.8) + 0.13 * Math.sin(x * 0.16 + y * 0.13 + h[6]!) + 0.07 * Math.sin(x * 0.43 - y * 0.37 + h[7]!));
-      const X = x + nx * e, Y = y + ny * e;
-      if (i === 0) c.moveTo(X, Y); else c.lineTo(X, Y);
-      inner[i * 2] = x - nx * e; inner[i * 2 + 1] = y - ny * e;
-    }
-    c.closePath();
-    c.moveTo(inner[p.length - 2]!, inner[p.length - 1]!);
-    for (let i = n - 2; i >= 0; i--) c.lineTo(inner[i * 2]!, inner[i * 2 + 1]!);
-    c.closePath();
-    c.fill();
-  }
-  /** Coup de plume ouvert, effilé aux deux bouts. */
+  /**
+   * Coup de plume ouvert, effilé aux deux bouts. À l'encre, seuls les traits appuyés restent noirs (sourcil, bouche) ;
+   * les traits fins deviennent de simples plis du papier et les plus fins disparaissent.
+   */
   strokePts(local: Pts, w: number, color: string, taper = 1): void {
+    const fold = w < 1;
+    if (w < 0.66) return;
     const p = this.world(local), n = p.length / 2, c = this.ctx, h = this.ph;
     if (n < 2) return;
     const W = w * this.inkW * this.inkMul * 0.5, back: Pts = [];
+    if (fold && color === INK) { color = FOLD; c.globalCompositeOperation = 'source-atop'; }
     c.fillStyle = color;
     c.beginPath();
     for (let i = 0; i < n; i++) {
@@ -153,6 +137,7 @@ export class Pen {
     }
     for (let i = back.length - 2; i >= 0; i -= 2) c.lineTo(back[i]!, back[i + 1]!);
     c.closePath(); c.fill();
+    c.globalCompositeOperation = 'source-over';
   }
 
   // ── Raccourcis ──
@@ -174,14 +159,13 @@ export class Pen {
     fn();
     c.restore();
   }
-  /** Halo doux de lumière (fenêtres, orbes) : dégradé posé sur l'existant. */
+  /** Halo de lumière (fenêtres, orbes) : deux disques de papier calque posés sur l'existant. */
   glow(x: number, y: number, r: number, color: string, a = 0.5, over = false): void {
     const [ma, mb, mc, md, me, mf] = this.m, X = ma * x + mc * y + me, Y = mb * x + md * y + mf, R = r * this.k, c = this.ctx;
-    const g = c.createRadialGradient(X, Y, 0, X, Y, R);
-    g.addColorStop(0, alpha(color, a)); g.addColorStop(0.5, alpha(color, a * 0.4)); g.addColorStop(1, alpha(color, 0));
     c.save();
     if (!over) c.globalCompositeOperation = 'source-atop';
-    c.fillStyle = g; c.beginPath(); c.arc(X, Y, R, 0, 6.2832); c.fill();
+    c.fillStyle = alpha(color, a * 0.42);
+    for (const k of [0.86, 0.5]) { c.beginPath(); c.arc(X, Y, R * k, 0, 6.2832); c.fill(); }
     c.restore();
   }
 }

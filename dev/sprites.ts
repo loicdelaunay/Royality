@@ -9,7 +9,7 @@
 import { CATALOG } from '../src/assets/catalog.ts';
 import { loadSprites } from '../src/assets/load.ts';
 import { drawSprite } from '../src/assets/placeholder/draw.ts';
-import { tintCanvas } from '../src/assets/placeholder/jobs.ts';
+import { tintCanvas } from '../src/assets/placeholder/canvas.ts';
 import { loadLogoFont } from '../src/assets/placeholder/logo.ts';
 import { disableWorkers } from '../src/assets/placeholder/pool.ts';
 import { spriteUrl } from '../src/assets/url.ts';

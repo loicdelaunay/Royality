@@ -109,7 +109,7 @@ function meadowPatches(map: MapData, water: Float32Array): Float32Array {
       if (u * (1 - fy) + v * fy > 0.56) inside[i] = 1;
     }
   }
-  return finish(inside, w, h, 0, 3);
+  return finish(inside, w, h, 0, 5);
 }
 
 export const encode = (d: number): number => Math.round(Math.min(1, Math.max(0, d / (2 * RANGE) + 0.5)) * 255);
@@ -119,9 +119,9 @@ export function buildMasks(map: MapData): GroundMasks {
   const T = Terrain;
   const water = sheet(map, (c) => c === T.Water || c === T.Ford, 0);
   // Les chemins continuent sous les gués, et la terre déborde un peu sous les chemins.
-  const dirt = sheet(map, (c) => c === T.Dirt || c === T.Road, 0.22);
+  const dirt = sheet(map, (c) => c === T.Dirt || c === T.Road, 0.32, 3);
   const road = sheet(map, (c) => c === T.Road, 0.2);
-  const forest = sheet(map, (c) => c === T.Forest, 0.18);
+  const forest = sheet(map, (c) => c === T.Forest, 0.2, 3);
   const rock = sheet(map, (c) => c === T.Rock, 0.1);
   const ford = sheet(map, (c) => c === T.Ford, 0.22, 1);
   const axes = fordAxes(map), patch = meadowPatches(map, water);

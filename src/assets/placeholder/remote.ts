@@ -24,20 +24,37 @@ export function cleanAtlas(raw: unknown): AtlasFile | null {
   return { version: num(raw.version) ? raw.version : 0, pages, sprites, files };
 }
 
+/** Lit un fichier d'atlas. Lève une erreur si le réseau est coupé, rend null si le fichier n'existe pas ou ne vaut rien. */
+async function readAtlas(name: string): Promise<AtlasFile | null> {
+  const r = await fetch(`${ROOT}${name}`, { cache: 'no-cache' });
+  // Certains serveurs répondent la page d'accueil à toute adresse inconnue.
+  if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return null;
+  return cleanAtlas(await r.json());
+}
 let atlas: Promise<AtlasFile | null> | null = null;
 export function fetchAtlas(): Promise<AtlasFile | null> {
-  atlas ??= (async () => {
-    try {
-      const r = await fetch(`${ROOT}atlas.json`, { cache: 'no-cache' });
-      // Certains serveurs répondent la page d'accueil à toute adresse inconnue.
-      if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return null;
-      return cleanAtlas(await r.json());
-    } catch {
-      atlas = null; // coupure réseau : on retentera à la prochaine demande
-      return null;
-    }
-  })();
+  atlas ??= readAtlas('atlas.json').catch(() => { atlas = null; return null; }); // coupure réseau : on retentera à la prochaine demande
   return atlas;
+}
+
+type Pages = AtlasFile['pages'];
+/**
+ * Pages fines (@2x) : mêmes images aux mêmes places, deux fois plus grandes, donc mêmes repères en fractions de page.
+ * Rend null si elles viennent d'une autre génération que l'atlas de base.
+ */
+export function finePages(base: AtlasFile, fine: AtlasFile | null): Pages | null {
+  if (!fine || fine.version !== base.version || fine.pages.length !== base.pages.length) return null;
+  return fine.pages.every((p, i) => p.file !== '' && p.w === base.pages[i]!.w * 2 && p.h === base.pages[i]!.h * 2) ? fine.pages : null;
+}
+let fine: Promise<Pages | null> | null = null;
+export function fetchFinePages(base: AtlasFile): Promise<Pages | null> {
+  fine ??= readAtlas('atlas-4096.json').then((f) => finePages(base, f)).catch(() => { fine = null; return null; });
+  return fine;
+}
+/** Adresse d'une page pour l'interface : la page fine si la partie l'a déjà chargée, sinon la page de base. */
+export async function pageUrl(a: AtlasFile, n: number): Promise<string> {
+  const hi = (await fine)?.[n], url = hi ? fileUrl(a, hi.file) : '';
+  return url && images.has(url) ? url : fileUrl(a, a.pages[n]!.file);
 }
 export const fileUrl = (a: AtlasFile, file: string): string => `${ROOT}${file}${file.includes('?') ? '&' : '?'}v=${a.version}`;
 

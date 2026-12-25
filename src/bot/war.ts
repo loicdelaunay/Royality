@@ -5,6 +5,7 @@
 import { BUILDINGS } from '../sim/content/index.ts';
 import type { BuildingRole, Flag, Slot, Unit } from '../sim/types.ts';
 import type { Sighting, War } from './memory.ts';
+import { callToArms, mustered, strikeCamp } from './rally.ts';
 import { warChest } from './steward.ts';
 import { bCx, bCy, dist, midX, midY, roleOf, strength, type Realm } from './realm.ts';
 
@@ -67,8 +68,9 @@ function declare(r: Realm): void {
   const chest = rout ? 200 : warChest(r);
   if (r.gold < chest) { if (mem.armingUntil < tick - 1200) mem.armingUntil = tick + 900; if (tick < mem.armingUntil || r.gold < 150) return; }
   mem.armingUntil = 0;
-  mem.war = { foe, since: tick, target: 0, force: r.army(), spent: 0, gainAt: tick };
-  press(r, mem.war);
+  mem.war = { foe, since: tick, target: 0, force: r.army(), spent: 0, rally: null, gainAt: tick };
+  const first = prof.rally && !rout ? pickTarget(r, mem.war) : null;
+  if (first) callToArms(r, mem.war, first); else press(r, mem.war);
   // Un allié humain ne lit pas dans nos pensées : on lui montre où l'on frappe.
   const goal = mem.war && mem.known.find((k) => k.id === mem.war!.target);
   if (goal && r.state.players.some((p) => p.alive && !p.bot && p.slot !== r.slot && r.sim.isAlly(p.slot, r.slot))) r.order({ t: 'ping', x: midX(goal), y: midY(goal) });
@@ -77,9 +79,15 @@ function declare(r: Realm): void {
 function press(r: Realm, w: War): void {
   const { mem, prof, tick } = r, army = r.army();
   if (!r.state.players[w.foe]!.alive) { peace(r, 200); return; }
+  if (w.rally) {
+    const m = mustered(r, w);
+    if (m === 'wait') return;
+    strikeCamp(r, w);
+    if (m === 'no') { peace(r, 500); return; }
+    w.since = tick; w.force = army;
+  }
   const flag = r.flags.find((f) => f.kind === 'attack' && f.target === w.target);
   const target = mem.known.find((k) => k.id === w.target);
-  const ratio = odds(r, w.foe);
   // Déroute : on rappelle tout le monde et on se refait. Mais tant qu'une bande tient le mur, on ne lâche rien.
   if (tick - w.since > 200 && army < w.force * 0.42 && (!target || besiegers(r, target) < (prof.tactics ? 2 : 3))) { peace(r, REST); return; }
   if (w.target !== 0 && !target) { w.target = 0; w.gainAt = tick; w.force = Math.max(army, w.force * 0.8); }
@@ -91,7 +99,7 @@ function press(r: Realm, w: War): void {
   }
   // Drapeau refusé ou retiré : la cible n'existe plus, ce qu'on croyait savoir était périmé.
   if (target && !flag && w.gainAt < tick) mem.known = mem.known.filter((k) => k !== target);
-  const next = pickTarget(r, w, ratio);
+  const next = pickTarget(r, w);
   if (!next) { peace(r, 500); return; }
   const purse = Math.floor((r.gold * Math.min(0.9, prof.bounty + 0.25)) / 50) * 50;
   const gold = Math.max(100, Math.min(roleOf(next.type) === 'palace' ? 1000 : 450, purse));
@@ -106,19 +114,28 @@ function besiegers(r: Realm, k: Sighting): number {
   for (const u of r.heroes) if (u.inside === 0 && u.hp > u.maxHp * 0.3 && dist(u.x, u.y, midX(k), midY(k)) < 13) n++;
   return n;
 }
-function pickTarget(r: Realm, w: War, ratio: number): Sighting | null {
+/** Nombre de bâtiments connus que cette tour protège. */
+function covers(r: Realm, t: Sighting): number {
+  let n = 0;
+  for (const k of r.knownOf(t.owner)) if (k.id !== t.id && roleOf(k.type) !== 'house' && dist(midX(k), midY(k), midX(t), midY(t)) < 9) n++;
+  return Math.min(4, n);
+}
+function pickTarget(r: Realm, w: War): Sighting | null {
   const px = bCx(r.palace), py = bCy(r.palace), late = r.tick / 600;
   // Pendant une campagne, on repart de là où se trouve la troupe.
   let ax = px, ay = py, n = 0;
   for (const u of r.heroes) if (u.activity === 'flagAttack' || u.activity === 'raid') { if (n === 0) { ax = 0; ay = 0; } ax += u.x; ay += u.y; n++; }
   if (n > 0) { ax /= n; ay /= n; }
+  const force = r.army() + allies(r, w.foe);
   let best: Sighting | null = null, score = -Infinity;
   for (const k of r.knownOf(w.foe)) {
     const role = roleOf(k.type), x = midX(k), y = midY(k), d = dist(x, y, ax, ay);
     if (!r.prof.tactics) { const s = -d + (role === 'palace' ? late - 12 : 0); if (s > score) { score = s; best = k; } continue; }
-    const danger = r.batteries(x, y, 8, k.id) + (BUILDINGS[k.type]!.attack ? 70 : 0);
-    let s = (PRIZE[role] ?? 10) - d * 0.3 - (danger * 0.13) / Math.max(0.6, ratio);
-    if (role === 'palace') s += Math.min(40, Math.max(0, ratio - 1.25) * 45) + Math.max(0, late - 16) * 1.6;
+    // Ce qu'il faudra affronter sur place : ses murs armés, sa garde, et la moitié de sa troupe, le reste étant ailleurs.
+    const local = r.batteries(x, y, 8.5) + r.might(w.foe) * 0.5 + (role === 'palace' ? 60 + k.level * 30 : 0), edge = force / Math.max(40, local);
+    let s = (PRIZE[role] ?? 10) - d * 0.3 - Math.max(0, 1.7 - edge) * 30;
+    if (role === 'palace') s += Math.min(40, Math.max(0, edge - 1.7) * 30) + Math.max(0, late - 18) * 1.2;
+    else if (role === 'tower') s += covers(r, k) * 5;
     const seen = r.sim.building(k.id);
     if (seen && r.sight(x, y) === 2) s += (1 - seen.hp / BUILDINGS[k.type]!.hp[k.level - 1]!) * 18;
     if (s > score) { score = s; best = k; }
@@ -164,6 +181,7 @@ export function peace(r: Realm, rest: number): void {
     const b = r.sim.building(f.target);
     if (b && b.owner >= 0 && !r.out.some((c) => c.t === 'flagRemove' && c.id === f.id)) r.order({ t: 'flagRemove', id: f.id }, -f.gold);
   }
+  if (r.mem.war?.rally) strikeCamp(r, r.mem.war);
   r.mem.war = null;
   r.mem.peaceUntil = r.tick + rest;
 }

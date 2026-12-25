@@ -147,7 +147,7 @@ export class Effects {
   rays(x: number, y: number, r: number, n: number, life: number, col: RGB): void {
     this.play(life, (k, t) => {
       const p = clamp01(t / (life * 0.35)), a = clamp01((life - t) / (life * 0.5));
-      k.decals.put(DECAL.halftone, x, y, r * easeOutBack(p, 1), r, 0, 0.34, 0, col[0], col[1], col[2], a * 0.9);
+      k.decals.put(DECAL.area, x, y, r * easeOutBack(p, 1), r, 0, 0.34, 0, col[0], col[1], col[2], a * 0.9);
       for (let i = 0; i < n; i++) {
         const b = (i / n) * TAU + t * 0.4;
         k.world.put(k.atlas.get('sparkle'), x + Math.cos(b) * r * p, y + Math.sin(b) * r * p, 0.25, 0.34 * a, 0.34 * a, b, 0.1, col[0], col[1], col[2], 1);

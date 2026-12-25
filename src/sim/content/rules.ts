@@ -24,7 +24,7 @@ export const RULES = {
   houses: [3, 6, 9], houseEveryTicks: 45 * S,
   caravanEveryTicks: 30 * S, caravanGoldPerTile: 1.8, caravanMinGold: 25,
   /** Résurrection : coût et durée. */
-  resurrectCost: 0.5, resurrectPerLevel: 25, resurrectTicks: 25 * S,
+  resurrectCost: 0.6, resurrectPerLevel: 40, resurrectTicks: 35 * S,
   demolishRefund: 0.25,
   repairPerTick: 1.6, buildersMaxPerSite: 3, extraBuilderBonus: 0.5,
   flagMin: 50, flagStep: 50, flagMax: 5000, flagsPerPlayer: 12,

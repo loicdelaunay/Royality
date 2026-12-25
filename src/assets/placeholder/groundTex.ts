@@ -1,5 +1,6 @@
 /**
- * Textures de sol répétables. Elles couvrent tout l'écran : contraste faible, motifs petits et espacés.
+ * Textures de sol répétables : feuilles de papier presque unies. Elles couvrent tout l'écran, donc contraste très faible
+ * et quelques petits motifs bien espacés.
  * Raccord parfait : bruit périodique, et chaque motif qui touche un bord est redessiné de l'autre côté.
  */
 import { INK, alpha, mix, rgb } from './color.ts';
@@ -25,13 +26,13 @@ function noise(seed: string, cells: number): (u: number, v: number) => number {
   };
   return (u, v) => at(a, cells, u, v) * 0.68 + at(b, m, u, v) * 0.32;
 }
-/** Fond : aplat à deux tons très proches, bords nets comme deux feuilles superposées. */
+/** Fond : aplat à peine nuancé, comme une grande feuille teintée dans la masse. */
 function base(g: Ctx, S: number, seed: string, color: string, amp: number, cells: number): void {
   const n = noise(seed, cells), wx = noise(`${seed}x`, 3), wy = noise(`${seed}y`, 3), img = g.createImageData(S, S), d = img.data, c = rgb(color), l = rgb(mix(color, '#fff7e0', amp)), k = rgb(mix(color, '#3a3424', amp * 0.72));
   const edge = 90 / S; // largeur de transition : environ un pixel et demi
   for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i += 4) {
     // Coordonnées tordues : les taches perdent l'alignement en damier du bruit.
-    const u0 = x / S, v0 = y / S, v = n(u0 + wx(u0, v0) * 0.09, v0 + wy(u0, v0) * 0.09), a = Math.max(0, Math.min(1, (v - 0.2) / (edge * 0.12) + 0.5)), b = Math.max(0, Math.min(1, (-0.26 - v) / (edge * 0.12) + 0.5)), s = v * 3;
+    const u0 = x / S, v0 = y / S, v = n(u0 + wx(u0, v0) * 0.09, v0 + wy(u0, v0) * 0.09), a = Math.max(0, Math.min(1, (v - 0.2) / (edge * 0.12) + 0.5)), b = Math.max(0, Math.min(1, (-0.26 - v) / (edge * 0.12) + 0.5)), s = v * 2;
     d[i] = c[0] + (l[0] - c[0]) * a + (k[0] - c[0]) * b + s; d[i + 1] = c[1] + (l[1] - c[1]) * a + (k[1] - c[1]) * b + s; d[i + 2] = c[2] + (l[2] - c[2]) * a + (k[2] - c[2]) * b + s; d[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
@@ -68,53 +69,51 @@ function strokeLine(g: Ctx, color: string, w: number, pts: readonly number[]): v
 const MOTIF: Record<Layer, (g: Ctx, k: number, r: Rand, c: string, biome: string) => void> = {
   grass(g, k, r, c, biome) {
     const dark = mix(c, '#3c4a24', biome === 'snow' ? 0.12 : 0.2), light = mix(c, '#fffbe6', 0.3);
-    if (biome === 'desert') { for (const [x, y] of scatter(r, 26, 13)) { const w = r.range(5, 10), h = r.range(0.8, 1.7), col = r.next() < 0.6 ? dark : light; stamp(g, k, x, y, 14, () => { strokeLine(g, alpha(col, 0.5), 0.34, [-w, 0, 0, -h * 2, w, 0]); strokeLine(g, alpha(col, 0.35), 0.26, [-w * 0.6, 1.8, 0, 1.8 - h * 1.6, w * 0.7, 1.9]); }); } return; }
-    if (biome === 'snow') { for (const [x, y] of scatter(r, 22, 13)) { const w = r.range(4, 8), s = r.next(); stamp(g, k, x, y, 12, () => { strokeLine(g, alpha('#9db4c0', 0.42), 0.32, [-w, 0, 0, -2.4, w, 0.3]); if (s < 0.4) { g.fillStyle = alpha('#ffffff', 0.8); for (const d of [-1.6, 0.4, 2.4]) { g.beginPath(); g.arc(d, 2.4 + d * 0.3, 0.32, 0, 6.3); g.fill(); } } }); } return; }
-    for (const [x, y] of scatter(r, 54, 8.5)) {
+    if (biome === 'desert') { for (const [x, y] of scatter(r, 9, 24)) { const w = r.range(5, 10), h = r.range(0.8, 1.7), col = r.next() < 0.6 ? dark : light; stamp(g, k, x, y, 14, () => { strokeLine(g, alpha(col, 0.5), 0.34, [-w, 0, 0, -h * 2, w, 0]); strokeLine(g, alpha(col, 0.35), 0.26, [-w * 0.6, 1.8, 0, 1.8 - h * 1.6, w * 0.7, 1.9]); }); } return; }
+    if (biome === 'snow') { for (const [x, y] of scatter(r, 8, 25)) { const w = r.range(4, 8), s = r.next(); stamp(g, k, x, y, 12, () => { strokeLine(g, alpha('#9db4c0', 0.42), 0.32, [-w, 0, 0, -2.4, w, 0.3]); if (s < 0.4) { g.fillStyle = alpha('#ffffff', 0.8); for (const d of [-1.6, 0.4, 2.4]) { g.beginPath(); g.arc(d, 2.4 + d * 0.3, 0.32, 0, 6.3); g.fill(); } } }); } return; }
+    for (const [x, y] of scatter(r, 20, 17)) {
       const s = r.range(1.3, 2.4), col = r.next() < 0.62 ? dark : light, lean = r.range(-0.5, 0.5);
       stamp(g, k, x, y, 5, () => { for (const [a, h] of [[-0.55, 0.75], [0, 1.1], [0.55, 0.8]] as const) strokeLine(g, alpha(col, 0.62), 0.34, [a * s * 0.4, 0, a * s * 0.5 + lean * 0.3, -h * s * 0.5, a * s + lean, -h * s]); });
     }
-    if (biome === 'meadow') for (const [x, y] of scatter(r, 9, 22)) { const col = r.pick(['#f7efcf', '#eccb62', '#e9dfc0']); stamp(g, k, x, y, 3, () => { g.fillStyle = alpha(col, 0.85); for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(Math.cos(i * 1.257) * 0.62, Math.sin(i * 1.257) * 0.62, 0.42, 0, 6.3); g.fill(); } g.fillStyle = alpha('#b9852a', 0.8); g.beginPath(); g.arc(0, 0, 0.34, 0, 6.3); g.fill(); }); }
-    if (biome === 'swamp') for (const [x, y] of scatter(r, 10, 20)) { const w = r.range(2.4, 4.6); stamp(g, k, x, y, 7, () => { g.fillStyle = alpha('#6f7a58', 0.5); g.beginPath(); g.ellipse(0, 0, w, w * 0.42, 0, 0, 6.3); g.fill(); strokeLine(g, alpha('#c5cba0', 0.45), 0.26, [-w * 0.6, -0.1, 0, -w * 0.3, w * 0.5, -0.2]); }); }
+    if (biome === 'meadow') for (const [x, y] of scatter(r, 3, 36)) { const col = r.pick(['#f7efcf', '#eccb62', '#e9dfc0']); stamp(g, k, x, y, 3, () => { g.fillStyle = alpha(col, 0.85); for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(Math.cos(i * 1.257) * 0.62, Math.sin(i * 1.257) * 0.62, 0.42, 0, 6.3); g.fill(); } g.fillStyle = alpha('#b9852a', 0.8); g.beginPath(); g.arc(0, 0, 0.34, 0, 6.3); g.fill(); }); }
+    if (biome === 'swamp') for (const [x, y] of scatter(r, 4, 34)) { const w = r.range(2.4, 4.6); stamp(g, k, x, y, 7, () => { g.fillStyle = alpha('#6f7a58', 0.5); g.beginPath(); g.ellipse(0, 0, w, w * 0.42, 0, 0, 6.3); g.fill(); strokeLine(g, alpha('#c5cba0', 0.45), 0.26, [-w * 0.6, -0.1, 0, -w * 0.3, w * 0.5, -0.2]); }); }
   },
   dirt(g, k, r, c) {
     const d = mix(c, '#4a3420', 0.22), l = mix(c, '#fff3d6', 0.32);
-    for (const [x, y] of scatter(r, 30, 11)) { const s = r.range(0.6, 1.5); stamp(g, k, x, y, 4, () => pebble(g, new Rand(s * 1e6), s, alpha(l, 0.7), alpha(d, 0.6))); }
-    for (const [x, y] of scatter(r, 26, 12)) { const w = r.range(1.6, 4), h = r.range(-0.7, 0.7); stamp(g, k, x, y, 7, () => strokeLine(g, alpha(d, 0.42), 0.3, [-w, 0, 0, h, w, h * 0.4])); }
+    for (const [x, y] of scatter(r, 10, 24)) { const s = r.range(0.8, 1.6); stamp(g, k, x, y, 4, () => pebble(g, new Rand(s * 1e6), s, alpha(l, 0.7), alpha(d, 0.6))); }
   },
   road(g, k, r, c) {
     const d = mix(c, '#5a4326', 0.26), l = mix(c, '#fffaf0', 0.42), m = mix(c, '#8a6f48', 0.12);
-    for (const [x, y] of scatter(r, 92, 6.6)) { const s = r.range(1.7, 2.9), col = r.next() < 0.5 ? l : m, sd = Math.floor(r.next() * 1e9); stamp(g, k, x, y, 5, () => pebble(g, new Rand(sd), s, alpha(col, 0.62), alpha(d, 0.42))); }
+    for (const [x, y] of scatter(r, 22, 16)) { const s = r.range(1.7, 2.9), col = r.next() < 0.5 ? l : m, sd = Math.floor(r.next() * 1e9); stamp(g, k, x, y, 5, () => pebble(g, new Rand(sd), s, alpha(col, 0.62), alpha(d, 0.42))); }
   },
   water(g, k, r, c, biome) {
     const d = mix(c, '#1f4356', 0.2), l = mix(c, '#ffffff', 0.42);
-    if (biome === 'snow') { for (const [x, y] of scatter(r, 12, 20)) { const a = r.range(0, 6.28), n = r.range(6, 11), b = r.range(-0.6, 0.6); stamp(g, k, x, y, 16, () => { const X = Math.cos(a) * n, Y = Math.sin(a) * n; strokeLine(g, alpha(l, 0.75), 0.34, [-X, -Y, -X * 0.2 + b, -Y * 0.3 + b * 2, X * 0.4 - b, Y * 0.3, X, Y]); strokeLine(g, alpha(l, 0.6), 0.26, [X * 0.4 - b, Y * 0.3, X * 0.4 - Y * 0.4, Y * 0.3 + X * 0.35]); }); } return; }
-    for (const [x, y] of scatter(r, 34, 11)) {
+    if (biome === 'snow') { for (const [x, y] of scatter(r, 6, 32)) { const a = r.range(0, 6.28), n = r.range(6, 11), b = r.range(-0.6, 0.6); stamp(g, k, x, y, 16, () => { const X = Math.cos(a) * n, Y = Math.sin(a) * n; strokeLine(g, alpha(l, 0.75), 0.34, [-X, -Y, -X * 0.2 + b, -Y * 0.3 + b * 2, X * 0.4 - b, Y * 0.3, X, Y]); strokeLine(g, alpha(l, 0.6), 0.26, [X * 0.4 - b, Y * 0.3, X * 0.4 - Y * 0.4, Y * 0.3 + X * 0.35]); }); } return; }
+    for (const [x, y] of scatter(r, 14, 20)) {
       const w = r.range(2.6, 5), col = r.next() < 0.6 ? l : d;
       stamp(g, k, x, y, 12, () => { g.strokeStyle = alpha(col, 0.55); g.lineWidth = 0.42; g.lineCap = 'round'; g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(-w * 0.5, -w * 0.42, 0, 0); g.quadraticCurveTo(w * 0.5, w * 0.36, w, -0.1); g.stroke(); });
     }
-    if (biome === 'swamp') for (const [x, y] of scatter(r, 7, 26)) { const s = r.range(1.8, 3); stamp(g, k, x, y, 5, () => { g.fillStyle = alpha('#90a563', 0.85); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, s, 0.5, 5.9); g.closePath(); g.save(); g.scale(1, 0.62); g.fill(); g.strokeStyle = alpha(INK, 0.28); g.lineWidth = 0.28; g.stroke(); g.restore(); }); }
+    if (biome === 'swamp') for (const [x, y] of scatter(r, 3, 40)) { const s = r.range(1.8, 3); stamp(g, k, x, y, 5, () => { g.fillStyle = alpha('#90a563', 0.85); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, s, 0.5, 5.9); g.closePath(); g.save(); g.scale(1, 0.62); g.fill(); g.strokeStyle = alpha(INK, 0.28); g.lineWidth = 0.28; g.stroke(); g.restore(); }); }
   },
   rock(g, k, r, c) {
     const d = mix(c, '#2e2a26', 0.24), l = mix(c, '#fffaf0', 0.24);
-    for (const [x, y] of scatter(r, 20, 17)) {
+    for (const [x, y] of scatter(r, 9, 27)) {
       const a = r.range(0, 6.28), s = r.range(4, 8), t = r.next() < 0.5, q = Array.from({ length: 5 }, (_, i) => { const b = a + i * 1.257, m = s * r.range(0.6, 1.1); return [Math.cos(b) * m, Math.sin(b) * m] as const; });
       stamp(g, k, x, y, 10, () => { g.fillStyle = alpha(t ? l : d, 0.2); g.beginPath(); q.forEach(([X, Y], i) => { if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.closePath(); g.fill(); strokeLine(g, alpha(d, 0.42), 0.32, [q[0]![0], q[0]![1], q[1]![0], q[1]![1], q[2]![0], q[2]![1], q[2]![0] * 0.5, q[2]![1] * 0.5]); });
     }
   },
   forest(g, k, r, c, biome) {
     const d = mix(c, '#2c3a1c', 0.24), l = mix(c, '#fbf6d0', 0.26);
-    for (const [x, y] of scatter(r, 62, 8)) {
+    for (const [x, y] of scatter(r, 22, 16)) {
       const a = r.range(0, 6.28), s = r.range(1.3, 2.3), col = r.next() < 0.55 ? d : l, needle = biome === 'snow' || biome === 'desert';
       stamp(g, k, x, y, 5, () => { g.rotate(a); if (needle) { strokeLine(g, alpha(col, 0.45), 0.3, [-s, 0, s, 0]); strokeLine(g, alpha(col, 0.35), 0.24, [0, 0, s * 0.7, s * 0.5]); return; } g.fillStyle = alpha(col, 0.42); g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(0, -s * 0.75, s, 0); g.quadraticCurveTo(0, s * 0.75, -s, 0); g.fill(); strokeLine(g, alpha(d, 0.3), 0.22, [-s * 0.8, 0, s * 0.8, 0]); });
     }
   },
   paper(g, k, r) {
-    for (const [x, y] of scatter(r, 46, 9)) { const a = r.range(0, 6.28), s = r.range(1.4, 3.4), b = r.range(-1, 1), col = r.next() < 0.5 ? '#c9b994' : '#ffffff'; stamp(g, k, x, y, 6, () => { g.rotate(a); strokeLine(g, alpha(col, 0.4), 0.22, [-s, 0, 0, b, s, 0]); }); }
+    for (const [x, y] of scatter(r, 14, 20)) { const a = r.range(0, 6.28), s = r.range(1.4, 3.4), b = r.range(-1, 1), col = r.next() < 0.5 ? '#c9b994' : '#ffffff'; stamp(g, k, x, y, 6, () => { g.rotate(a); strokeLine(g, alpha(col, 0.4), 0.22, [-s, 0, 0, b, s, 0]); }); }
   },
   parchment(g, k, r) {
-    for (const [x, y] of scatter(r, 6, 30)) { const s = r.range(5, 10); stamp(g, k, x, y, 14, () => { const gr = g.createRadialGradient(0, 0, s * 0.55, 0, 0, s); gr.addColorStop(0, alpha('#b98f4e', 0.05)); gr.addColorStop(0.86, alpha('#a87f42', 0.13)); gr.addColorStop(1, alpha('#a87f42', 0)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, s, 0, 6.3); g.fill(); }); }
-    for (const [x, y] of scatter(r, 34, 11)) { const a = r.range(0, 6.28), s = r.range(1, 3); stamp(g, k, x, y, 5, () => { g.rotate(a); strokeLine(g, alpha('#8d6b3a', 0.2), 0.22, [-s, 0, 0, s * 0.2, s, 0]); }); }
+    for (const [x, y] of scatter(r, 14, 20)) { const a = r.range(0, 6.28), s = r.range(1, 3); stamp(g, k, x, y, 5, () => { g.rotate(a); strokeLine(g, alpha('#8d6b3a', 0.2), 0.22, [-s, 0, 0, s * 0.2, s, 0]); }); }
   },
 };
 
@@ -122,9 +121,9 @@ const MOTIF: Record<Layer, (g: Ctx, k: number, r: Rand, c: string, biome: string
 export function drawTexture(g: Ctx, id: string, S: number): void {
   const name = id.slice(2), [biome = '', lay] = name.includes('_') ? name.split('_') : ['', name], layer = lay as Layer;
   const color = COLORS[biome]?.[layer] ?? (layer === 'parchment' ? '#e8d6ae' : '#f3ead6'), r = new Rand(id);
-  const amp = layer === 'paper' ? 0.035 : layer === 'parchment' ? 0.06 : layer === 'water' ? 0.07 : 0.05;
+  const amp = layer === 'paper' ? 0.01 : layer === 'water' ? 0.03 : 0.018;
   base(g, S, id, color, amp, layer === 'water' ? 5 : 4);
   MOTIF[layer](g, S / 100, r, color, biome);
   g.setTransform(1, 0, 0, 1, 0, 0);
-  applyGrain(g, S, S, 0.7);
+  applyGrain(g, S, S, 0.45);
 }

@@ -1,6 +1,7 @@
 /** Choix de la carte : les cartes dessinées en vignettes, ou une carte tirée au sort que l'on règle. */
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
+import { fitMap, SMALL_MAX } from '../../../game/lobby.ts';
 import { FIXED_MAPS } from '../../../sim/map/index.ts';
 import { BIOMES, type BiomeId, type MapSize, type MapSpec } from '../../../sim/types.ts';
 import { has, t } from '../../../i18n/index.ts';
@@ -28,9 +29,9 @@ export function RandomFields({ map, onChange, disabled }: { map: RandomSpec; onC
       <div class="rnd__cell"><span class="rnd__label">{t('lobby.biome')}</span>
         <Select<BiomeId> label={t('lobby.biome')} value={map.biome} disabled={disabled} options={BIOMES.map((b) => ({ value: b, label: t(`biome.${b}.name`) }))} onChange={(biome) => onChange({ ...map, biome })} /></div>
       <div class="rnd__cell"><span class="rnd__label">{t('lobby.size')}</span>
-        <Select<MapSize> label={t('lobby.size')} value={map.size} disabled={disabled} options={SIZES.map((s) => ({ value: s, label: t(`lobby.size.${s}`) }))} onChange={(size) => onChange({ ...map, size })} /></div>
+        <Select<MapSize> label={t('lobby.size')} value={map.size} disabled={disabled} options={SIZES.map((s) => { const tight = s === 'small' && map.players > SMALL_MAX; return { value: s, label: t(`lobby.size.${s}`), disabled: tight, ...(tight ? { hint: t('lobby.sizeTight', { n: SMALL_MAX }) } : {}) }; })} onChange={(size) => onChange({ ...map, size })} /></div>
       <div class="rnd__cell"><span class="rnd__label">{t('lobby.players')}</span>
-        <Select<number> label={t('lobby.players')} value={map.players} disabled={disabled} options={[2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }))} onChange={(players) => onChange({ ...map, players })} /></div>
+        <Select<number> label={t('lobby.players')} value={map.players} disabled={disabled} options={[2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }))} onChange={(players) => onChange(fitMap({ ...map, players }))} /></div>
       <div class="rnd__cell rnd__seed">
         <TextField label={t('lobby.seed')} value={draft ?? String(map.seed)} onInput={setSeed} maxLength={9} enterKeyHint="done" />
         <Button icon="copy" iconOnly label={t('lobby.seedCopy')} onClick={() => void copy()} />

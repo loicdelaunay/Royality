@@ -162,7 +162,9 @@ describe('fichiers statiques', () => {
   it('politique de sécurité', async () => {
     const h = (await get('/', { host: 'jeu.example' })).headers;
     const csp = String(h['content-security-policy']);
-    expect(csp).toContain(`script-src 'self' ${inlineHashes('<script>boot()</script>')[0]}`);
+    expect(csp).toContain(`script-src 'self' ${inlineHashes('<script>boot()</script>').scripts[0]}`);
+    expect(csp).toContain(`style-src 'self' ${inlineHashes('<style>b{}</style>').styles[0]};`);
+    expect(csp).not.toContain('unsafe');
     expect(csp).toContain('wss://jeu.example');
     expect(csp).not.toMatch(/script-src[^;]*unsafe/);
     expect(h['x-content-type-options']).toBe('nosniff');

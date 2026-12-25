@@ -8,6 +8,10 @@ import type { LobbyPatch, LobbySlot, LobbyState, PeerId } from '../net/protocol.
 export const DEFAULT_OPTIONS: MatchOptions = { startGold: 1500, monsters: 'normal', fog: true };
 export const DEFAULT_BOT: BotConfig = { level: 2, temperament: 'balanced' };
 
+/** Sur une petite carte au hasard, au-delà de quatre royaumes les palais se touchent : elle passe en taille moyenne. */
+export const SMALL_MAX = 4;
+export const fitMap = (m: MapSpec): MapSpec => (m.kind === 'random' && m.size === 'small' && m.players > SMALL_MAX ? { ...m, size: 'medium' } : m);
+
 const startsCache = new Map<string, number>();
 export function mapCapacity(map: MapSpec): number {
   const key = JSON.stringify(map);
@@ -24,7 +28,8 @@ const emptySlot = (i: number): LobbySlot => ({
   kind: 'open', peer: null, name: '', race: 'random', color: i % PLAYER_COLORS.length, team: i, start: -1, ready: false, bot: null, ping: 0,
 });
 
-export function createLobby(hostName: string, hostPeer: PeerId, map: MapSpec, solo: boolean): LobbyState {
+export function createLobby(hostName: string, hostPeer: PeerId, spec: MapSpec, solo: boolean): LobbyState {
+  const map = fitMap(spec);
   const cap = mapCapacity(map);
   const slots = Array.from({ length: MAX_PLAYERS }, (_, i): LobbySlot => {
     const s = emptySlot(i);
@@ -37,7 +42,8 @@ export function createLobby(hostName: string, hostPeer: PeerId, map: MapSpec, so
 
 const withSlot = (l: LobbyState, i: number, s: LobbySlot): LobbyState => ({ ...l, slots: l.slots.map((o, k) => (k === i ? s : o)) });
 
-export function setMap(l: LobbyState, map: MapSpec): LobbyState {
+export function setMap(l: LobbyState, spec: MapSpec): LobbyState {
+  const map = fitMap(spec);
   const cap = mapCapacity(map);
   let slots = l.slots.map((s) => (s.start >= cap ? { ...s, start: -1 } : s));
   // Les humains au-delà de la capacité remontent dans une place libre ; le reste se ferme.

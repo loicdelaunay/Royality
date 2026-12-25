@@ -5,6 +5,7 @@ import { t, tn } from '../../i18n/index.ts';
 import type { PlayerStats } from '../../sim/types.ts';
 import { Button, Icon, SpriteImg, Tabs, TabPanel } from '../kit/index.ts';
 import { Chart, type Series } from './Chart.tsx';
+import { ChatTag } from './Chat.tsx';
 import { clock, num } from './format.ts';
 import { teamHex } from './names.ts';
 import { useHud } from './state.ts';
@@ -19,6 +20,7 @@ export function EndScreen({ onWatch, onExit, onRestart }: { onWatch: () => void;
   const res = hud.session.result.value;
   const [metric, setMetric] = useState<'gold' | 'power'>('gold');
   const { sim } = hud;
+  const solo = hud.session.net.value === 'solo';
   const st = sim.state;
   const me = sim.player(hud.slot);
   const mood = res?.won ? 'victory' : 'defeat';
@@ -59,7 +61,8 @@ export function EndScreen({ onWatch, onExit, onRestart }: { onWatch: () => void;
         </div>
         <footer class="h-end__foot">
           <Button onClick={onWatch} icon="map">{t('hud.end.watch')}</Button>
-          <Button onClick={onExit} icon="door">{t('hud.end.quit')}</Button>
+          {hud.chat && <ChatTag box={hud.chat} label />}
+          <Button onClick={onExit} icon="door" {...(solo ? {} : { tone: 'gold', size: 'l', autoFocus: true })}>{t(solo ? 'hud.end.quit' : 'hud.end.lobby')}</Button>
           {onRestart && <Button tone="gold" size="l" onClick={onRestart} icon="refresh" autoFocus>{t('hud.end.rematch')}</Button>}
         </footer>
       </div>

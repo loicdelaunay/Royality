@@ -17,7 +17,7 @@ export function rat(p: Pen, atk: boolean): void {
   p.at(148, atk ? 116 : 134, 1, atk ? -0.15 : 0.06, () => {
     p.ell(-22, -26, 15, 17, F, { light: 0.8 }); p.ell(-21, -24, 9, 11, S, { drop: 0, ink: 0.6 });
     p.s('M-34 0 Q-32 -28 -4 -26 Q22 -22 44 2 Q46 9 38 12 L6 22 Q-28 24 -34 0 Z', F, { light: 1 }); if (atk) { p.s('M6 12 L38 10 L24 28 Q10 30 6 12 Z', '#5a1f1a', { ink: 0.8, shade: 0, drop: 0 }); teeth(p, 24, 10, 2, 6, 9); } else { p.curve([12, 14, 24, 14, 36, 9], 1); p.rect(28, 11, 7, 8, BONE, { drop: 0, ink: 0.6 }); }
-    p.ell(43, 2, 5, 4.5, S, { drop: 0 }); eye(p, 8, -8, 6, '#ffd23e'); p.line('M-2 -18 L16 -13', 1.6); for (const y of [2, 7]) p.line(`M30 ${y} L54 ${y + (y - 5) * 2.4}`, 0.5, INK, 0.9); p.ell(-6, -25, 12, 14, F, { light: 0.8 }); p.ell(-5, -23, 7, 9, S, { drop: 0, ink: 0.6 });
+    p.ell(43, 2, 5, 4.5, S, { drop: 0 }); eye(p, 8, -8, 6, '#ffd23e'); p.line('M-2 -18 L16 -13', 1.6); p.ell(-6, -25, 12, 14, F, { light: 0.8 }); p.ell(-5, -23, 7, 9, S, { drop: 0, ink: 0.6 });
   });
 }
 export function wolf(p: Pen, atk: boolean): void {

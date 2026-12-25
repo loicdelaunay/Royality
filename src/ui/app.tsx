@@ -6,10 +6,10 @@ import { t } from '../i18n/index.ts';
 import { RACES } from '../sim/types.ts';
 import { Button, Glyph, Modal, toast, ToastHost } from './kit/index.ts';
 import { settings, soloSave } from './store.ts';
-import { curtain, dropMatch, exitMatch, launchSolo, netClient, playing, restart, resumeNet } from './menus/flow.ts';
+import { acceptResume, curtain, declineResume, dropMatch, exitMatch, launchSolo, netClient, playing, restart, resumable, resumeNet, resumeState } from './menus/flow.ts';
 import { Help } from './menus/Help.tsx';
 import { Legal } from './menus/Legal.tsx';
-import { netControl, soloControl } from './menus/lobby/controller.ts';
+import { netControl, REFUSAL, soloControl } from './menus/lobby/controller.ts';
 import { Lobby } from './menus/lobby/Lobby.tsx';
 import { slotLabel } from './menus/lobby/StartMarkers.tsx';
 import { Join, Multi } from './menus/Multi.tsx';
@@ -66,7 +66,7 @@ function SoloLobby({ race }: { race: string }): JSX.Element {
 function NetLobby(): JSX.Element | null {
   const net = netClient.value;
   const [asking, setAsking] = useState(false);
-  const ctl = useMemo(() => (net ? netControl(net, (why) => toast(t(why === 'notReady' ? 'lobby.linking' : 'lobby.startFailed'), { tone: 'seal', key: 'problem' })) : null), [net]);
+  const ctl = useMemo(() => (net ? netControl(net, (why) => toast(t(REFUSAL[why]), { tone: 'seal', key: 'problem' })) : null), [net]);
   const leave = (): void => { net?.leave(); go('multi', '', { replace: true, force: true }); };
   const others = net?.lobby.value?.slots.filter((s) => s.kind === 'human' && s.peer !== net.room.value?.me) ?? [];
   const crowded = others.length > 0;
@@ -120,6 +120,24 @@ function NetErrors(): null {
   }, [net, error]);
   return null;
 }
+/** Page rechargée en pleine partie réseau : proposer d'y revenir, puis montrer qu'on y travaille. */
+function ResumeGate(): JSX.Element | null {
+  const ticket = resumable.value, state = resumeState.value, net = netClient.value;
+  if (net?.rejoining.value || (ticket && state === 'busy')) {
+    return (
+      <Modal size="s" title={t('resume.busy')} key="busy" actions={net?.rejoining.value ? <Button onClick={() => { net.leave(); go('title', '', { replace: true, force: true }); }}>{t('resume.no')}</Button> : undefined}>
+        <p role="status">{t('resume.busyText')}</p>
+      </Modal>
+    );
+  }
+  if (!ticket) return null;
+  return (
+    <Modal size="s" title={t('resume.title')} key="ask"
+      actions={<><Button onClick={declineResume}>{t('resume.no')}</Button><Button tone="gold" icon="play" autoFocus onClick={() => void acceptResume()}>{t(state === 'failed' ? 'menu.retry' : 'resume.go')}</Button></>}>
+      <p>{state === 'failed' ? t('resume.failed') : t('resume.text', { code: ticket.code })}</p>
+    </Modal>
+  );
+}
 function UpdateNotice(): null {
   const ready = updateReady.value && !playing.value && route.value.page !== 'room';
   useEffect(() => { if (ready) toast(t('menu.updateReady'), { key: 'update', ms: Infinity, action: { label: t('menu.reload'), run: () => location.reload() } }); }, [ready]);
@@ -160,14 +178,13 @@ export function App(): JSX.Element {
   const game = playing.value;
   const page = route.value.page;
   useEffect(() => {
-    // Coupure pendant une partie : au rechargement, le client sait retrouver sa place.
     void resumeNet();
   }, []);
   return (
     <Safety onReset={() => { dropMatch(); go('title', '', { replace: true, force: true }); }}>
       {game ? (
         <Suspense fallback={<div class="loading"><p role="status">{t('menu.loading')}</p></div>}>
-          <GameScreen key={game.key} session={game.session} onExit={() => void exitMatch()} {...(game.isHost ? { isHost: game.isHost } : { onRestart: restart })} />
+          <GameScreen key={game.key} session={game.session} onExit={() => void exitMatch()} chat={game.chat} {...(game.isHost ? { isHost: game.isHost } : { onRestart: restart })} />
         </Suspense>
       ) : (
         <>
@@ -175,6 +192,7 @@ export function App(): JSX.Element {
           <div class="page" key={page}><Page /></div>
         </>
       )}
+      {!game && <ResumeGate />}
       <NetErrors />
       <UpdateNotice />
       <RotateHint game={game !== null} key={game ? 'g' : 'm'} />

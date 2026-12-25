@@ -66,7 +66,7 @@ Les tanières produisent jusqu'à `max` monstres (× option) qui rôdent autour 
 Tanière détruite : or (`reward`) partagé entre ses attaquants, plus d'apparitions. La force croît doucement avec le temps (+4 % PV/dégâts par minute après 5 min, plafonné à +100 %).
 
 ### Fin
-Palais détruit → le royaume est éliminé : ses bâtiments s'écroulent, ses unités disparaissent, ses primes sont rendues au néant. Abandon = même effet. Mort subite selon `RULES`.
+Palais détruit → le royaume est éliminé : ses bâtiments s'écroulent, ses unités disparaissent, ses primes sont rendues au néant. Abandon = même effet. Ferveur de siège : après 12 min, les bâtiments des royaumes subissent des dégâts croissants des autres royaumes et se réparent de moins en moins vite, pour que toute partie se décide. Mort subite selon `RULES` en dernier recours.
 
 ## 4. Direction artistique (validée par le propriétaire le 25/12/2026 : « papier découpé et minimaliste, sans contour »)
 Références validées : `docs/style/ref_*.webp`. **À regarder avant de dessiner quoi que ce soit.**

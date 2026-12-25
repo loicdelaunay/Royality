@@ -1,5 +1,5 @@
 /** Vie des bâtiments : chantiers, files, revenus, tours, maisons, particularités de race. */
-import { BUILDINGS, LAIRS, RULES, UNITS } from '../content/index.ts';
+import { BUILDINGS, LAIRS, RULES, siegeFervor, UNITS } from '../content/index.ts';
 import { HERO_NAMES } from '../content/names.ts';
 import { Terrain, type Building, type EntityId, type HeroData, type QueueItem, type Slot, type Unit } from '../types.ts';
 import { canPlaceAuto } from './placement.ts';
@@ -74,7 +74,7 @@ export function workOn(w: World, b: Building): void {
   const k = n === 0 ? 1 : RULES.extraBuilderBonus;
   if (b.progress < 1) advanceSite(w, b, k);
   // Sous le feu, on répare tête baissée et bien moins vite : sinon deux bâtisseurs annulent un siège.
-  else b.hp = Math.min(bMaxHp(b), b.hp + RULES.repairPerTick * k * (w.tick - b.hurtAt < 80 ? 0.4 : 1));
+  else b.hp = Math.min(bMaxHp(b), b.hp + RULES.repairPerTick * k * (w.tick - b.hurtAt < 80 ? 0.4 : 1) / siegeFervor(w.tick));
 }
 /** En mort subite, les palais ne se réparent plus : la partie doit finir. */
 export const repairable = (w: World, b: Building): boolean =>

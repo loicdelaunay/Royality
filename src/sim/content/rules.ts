@@ -35,9 +35,15 @@ export const RULES = {
   /** Raids de monstres vers le royaume le plus proche. */
   raidFirstTick: 270 * S, raidEveryTicks: 180 * S,
   monsterMul: { low: 0.6, normal: 1, high: 1.6 },
+  /** Ferveur de siège : passé ce délai, les bâtiments des royaumes subissent +siegePerMinute par minute (plafonné) et se réparent d'autant moins. */
+  siegeFrom: 12 * 60 * S, siegePerMinute: 0.08, siegeMax: 3,
   /** Mort subite : au-delà, tous les palais perdent des PV pour garantir une fin. */
   suddenDeathTick: 45 * 60 * S, suddenDeathDps: 4,
   innHealMul: 2, guildHealPerSecond: 0.05,
   corpseTicks: 30 * S,
   tyrantGoldPerMinute: 150,
 } as const;
+
+/** Multiplicateur de la ferveur de siège à un tick donné : 1 au début, puis croissant jusqu'à siegeMax. */
+export const siegeFervor = (tick: number): number =>
+  Math.min(RULES.siegeMax, 1 + Math.max(0, tick - RULES.siegeFrom) / (60 * S) * RULES.siegePerMinute);

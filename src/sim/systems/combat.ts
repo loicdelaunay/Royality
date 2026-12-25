@@ -1,5 +1,5 @@
 /** Combat : attaques, projectiles, dégâts. */
-import { RULES, SHOP, UNITS } from '../content/index.ts';
+import { RULES, SHOP, siegeFervor, UNITS } from '../content/index.ts';
 import type { AttackDef, Building, DamageType, EntityId, Projectile, ProjectileKind, Slot, Unit } from '../types.ts';
 import { destroyBuilding, killUnit } from './death.ts';
 import { creditFlags } from './flags.ts';
@@ -46,7 +46,8 @@ export function damageBuilding(w: World, b: Building, raw: number, type: DamageT
   if (b.hp <= 0) return 0;
   const t = w.tick, d = bDef(b);
   // Un chantier est fragile, un bâtiment fini a son armure.
-  const dmg = Math.max(1, Math.round(reduce(raw, type === 'magic' ? 0 : d.armor)));
+  const fervor = b.owner >= 0 && slot >= 0 ? siegeFervor(t) : 1;
+  const dmg = Math.max(1, Math.round(reduce(raw * fervor, type === 'magic' ? 0 : d.armor)));
   const real = Math.min(dmg, b.hp);
   const calm = t - b.hurtAt > 150;
   b.hp -= dmg; b.hurtAt = t;

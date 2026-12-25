@@ -6,8 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 out=$(realpath -m "${1:?fichier de sortie}")
 sdk=${ANDROID_HOME:?ANDROID_HOME n’est pas réglé}
-tools=$(ls -d "$sdk"/build-tools/[0-9]* | grep -vE 'rc|-' | sort -V | tail -1)
-platform=$(ls -d "$sdk"/platforms/android-3[5-9]* | grep -E 'android-[0-9]+$' | sort -V | head -1)
+tools=$sdk/build-tools/$(ls "$sdk/build-tools" | grep -E '^[0-9.]+$' | sort -V | tail -1)
+platform=$sdk/platforms/$(ls "$sdk/platforms" | grep -E '^android-(3[5-9]|[4-9][0-9])$' | sort -V | head -1)
+echo "Outils : $tools ; plateforme : $platform"
 v=$(node -p "require('../package.json').version"); IFS=. read -r a b c <<< "$v"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 cp -r res "$tmp/res"; cp ../public/icons/icon-maskable-512.png "$tmp/res/drawable/icon_front.png"

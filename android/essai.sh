@@ -51,5 +51,6 @@ sleep 45; shot 3-partie
 "$adb" shell am start -W -n $app/.MainActivity; sleep 8; shot 4-retour
 "$adb" logcat -d > "$out/journal.txt"
 grep -E 'chromium|AndroidRuntime|Royality' "$out/journal.txt" | grep -v StrictMode | tail -12 || true
-if grep -q "FATAL EXCEPTION" "$out/journal.txt"; then echo 'L’application s’est arrêtée.' >&2; exit 1; fi
+grep -A2 'FATAL EXCEPTION' "$out/journal.txt" || true   # tout programme du téléphone, pour information
+if grep -A2 'FATAL EXCEPTION' "$out/journal.txt" | grep -q "Process: $app"; then echo 'L’application s’est arrêtée.' >&2; exit 1; fi
 "$adb" shell pidof $app

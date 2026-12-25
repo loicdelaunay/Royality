@@ -68,14 +68,20 @@ Tanière détruite : or (`reward`) partagé entre ses attaquants, plus d'apparit
 ### Fin
 Palais détruit → le royaume est éliminé : ses bâtiments s'écroulent, ses unités disparaissent, ses primes sont rendues au néant. Abandon = même effet. Mort subite selon `RULES`.
 
-## 4. Direction artistique
-« Théâtre de papier » : chaque chose est une découpe de papier posée debout sur une table-carte. Trait d'encre brun-noir (#2b2118) irrégulier, aplats en 2-3 tons (cel shading), bord de papier blanc cassé (#f6efdf) d'environ 4 % de la taille,
-ombre portée nette et décalée qui a la forme de la découpe. Le sol est un empilement de feuilles : bords d'herbe / terre / eau déchirés avec liseré blanc et ombre, grain de papier visible.
-Zone inexplorée : parchemin vierge avec croquis à l'encre ; explorée mais non visible : papier délavé.
+## 4. Direction artistique (validée par le propriétaire le 25/12/2026 : « papier découpé et minimaliste, sans contour »)
+Références validées : `docs/style/ref_*.webp`. **À regarder avant de dessiner quoi que ce soit.**
+« Théâtre de papier » : chaque chose est un collage de vrais morceaux de papier de couleur, posé debout sur une table-carte.
+- **Minimaliste** : le moins de formes possible, grandes pièces géométriques simples, grands aplats vides. Ni briques, ni rivets, ni textures détaillées, ni dégradés.
+- **Pas de contour dessiné.** Les pièces se lisent par leur couleur et par une petite ombre nette (un seul ton plus sombre) que chaque couche projette sur celle du dessous : 3-4 couches visibles. Quelques traits d'encre (#2b2118) seulement pour les yeux et un détail clé.
+- Bords coupés aux ciseaux, grain de papier très discret, bord de papier blanc cassé (#f6efdf) d'environ 4 % autour de la silhouette.
+- Bon contraste de valeur entre pièces voisines et avec le sol, pour rester lisible à 80 px.
+- Personnages trapus (3 têtes de haut), yeux en points, mains simplifiées.
+Ombre portée au sol nette et décalée, qui a la forme de la découpe. Le sol est un empilement de feuilles unies : bords d'herbe / terre / eau découpés avec liseré clair et ombre, grain léger.
+Zone inexplorée : feuille de papier crème vierge, bord découpé ; explorée mais non visible : papier délavé.
 Animations de marionnette : les unités sautillent et basculent en marchant, se penchent pour frapper, tombent à plat en mourant ; les bâtiments se déplient comme un livre pop-up et s'écroulent en se couchant.
 Effets : étoiles et onomatopées de BD, confettis, pièces découpées, fumée en volutes de papier.
-Palette générale chaude ; encre #2b2118, papier #f6efdf, or #e0a526, rouge sceau #b3372b, vert mousse #6f8f4e, bleu nuit #2d4057. Races : humains bleu roi/or/pierre claire, elfes vert tendre/bois clair, nains granit/cuivre, morts-vivants vert spectral/os/gris-bleu (PAS de violet : réservé à la clé magenta).
-UI : même matière (papiers déchirés, étiquettes, cachets de cire, ruban), très lisible, cibles tactiles ≥ 44 px, police titres « Grenze Gotisch », texte « Alegreya Sans », bulles « Caveat Brush ».
+Palette générale chaude et un peu éteinte ; encre #2b2118, papier #f6efdf, or #e0a526, rouge sceau #b3372b, vert mousse #6f8f4e, bleu nuit #2d4057. Races : humains bleu roi/or/pierre claire, elfes vert tendre/bois clair, nains granit/cuivre, morts-vivants vert spectral/os/gris-bleu (PAS de violet : réservé à la clé magenta).
+UI : même matière et même sobriété (feuilles de papier uni superposées, ombres nettes, pas de contours noirs épais, peu d'ornements), très lisible, cibles tactiles ≥ 44 px, police titres « Grenze Gotisch », texte « Alegreya Sans », bulles « Caveat Brush ».
 
 ## 5. Cibles techniques
 - Tick de sim : < 3 ms en moyenne sur PC à 6 royaumes et ~200 unités ; pics < 12 ms. 60 i/s sur PC, ≥ 30 i/s sur téléphone milieu de gamme.

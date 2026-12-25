@@ -3,8 +3,8 @@
 #   bash android/build.sh SORTIE.apk      (ANDROID_HOME requis ; Java 17 ou plus récent)
 # Signature : ANDROID_KEYSTORE_B64 et ANDROID_KEYSTORE_PASSWORD (voir android/README.md), sinon une clé jetable.
 set -euo pipefail
+out=$(realpath -m "${1:?fichier de sortie}")   # avant de changer de dossier
 cd "$(dirname "$0")"
-out=$(realpath -m "${1:?fichier de sortie}")
 sdk=${ANDROID_HOME:?ANDROID_HOME n’est pas réglé}
 tools=$sdk/build-tools/$(ls "$sdk/build-tools" | grep -E '^[0-9.]+$' | sort -V | tail -1)
 platform=$sdk/platforms/$(ls "$sdk/platforms" | grep -E '^android-(3[5-9]|[4-9][0-9])$' | sort -V | head -1)

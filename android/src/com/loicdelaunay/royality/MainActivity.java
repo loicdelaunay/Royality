@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Base64;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -96,7 +97,11 @@ public final class MainActivity extends Activity {
         public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) { failed = false; }
         @Override
         public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-            if (r.isForMainFrame()) { failed = true; offline.setVisibility(View.VISIBLE); }
+            if (!r.isForMainFrame()) return;
+            Log.w("Royality", "page inaccessible : " + e.getErrorCode() + " " + e.getDescription());
+            failed = true;
+            offline.setVisibility(View.VISIBLE);
+            again();
         }
         @Override
         public void onPageFinished(WebView v, String url) { if (!failed) offline.setVisibility(View.GONE); }
@@ -110,6 +115,12 @@ public final class MainActivity extends Activity {
             return true;
         }
     }
+
+    /** Hors ligne : on retente toutes les quatre secondes, tant que l'application est à l'écran. */
+    private final Runnable retry = () -> { if (failed && awake) load(); };
+    private boolean awake;
+    private void again() { root.removeCallbacks(retry); root.postDelayed(retry, 4000); }
+    private void load() { if (web.getUrl() == null || ours(Uri.parse(web.getUrl())) == null) web.loadUrl(HOME); else web.reload(); }
 
     /** Appelé par la page : une WebView ne sait pas enregistrer d'elle-même un fichier créé par le jeu. */
     private final class Bridge {
@@ -158,7 +169,7 @@ public final class MainActivity extends Activity {
         for (TextView t : new TextView[] { title, text }) t.setTextColor(0xFFF6EEDC);
         Button again = new Button(this);
         again.setText(R.string.retry);
-        again.setOnClickListener((v) -> { if (web.getUrl() == null) web.loadUrl(HOME); else web.reload(); });
+        again.setOnClickListener((v) -> load());
         LinearLayout.LayoutParams wrap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         box.addView(title, wrap); box.addView(text, wrap); box.addView(again, wrap);
         box.setVisibility(View.GONE);
@@ -190,9 +201,9 @@ public final class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
     /** Le jeu se met en pause et sauvegarde quand la page devient cachée. */
     @Override
-    protected void onPause() { web.onPause(); CookieManager.getInstance().flush(); super.onPause(); }
+    protected void onPause() { awake = false; web.onPause(); CookieManager.getInstance().flush(); super.onPause(); }
     @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
+    protected void onResume() { super.onResume(); awake = true; web.onResume(); if (failed) again(); }
     @Override
-    protected void onDestroy() { root.removeView(web); web.destroy(); super.onDestroy(); }
+    protected void onDestroy() { root.removeCallbacks(retry); root.removeView(web); web.destroy(); super.onDestroy(); }
 }

@@ -39,7 +39,8 @@ for e in root.iter("node"):
   echo "Introuvable : « $1 »" >&2; return 1
 }
 "$adb" shell am start -W -n $app/.MainActivity
-sleep 25; shot 1-accueil
+sleep 5; press 'Got it' || true   # message d'Android au premier plein écran
+sleep 15; shot 1-accueil
 "$adb" shell dumpsys package com.google.android.webview | grep -m1 versionName || true
 press 'Continue on this device' || press 'Continuer sur cet appareil'
 sleep 3; press 'Skirmish'; sleep 5; shot 2-salon
@@ -49,6 +50,6 @@ sleep 45; shot 3-partie
 "$adb" shell input keyevent HOME; sleep 3
 "$adb" shell am start -W -n $app/.MainActivity; sleep 8; shot 4-retour
 "$adb" logcat -d > "$out/journal.txt"
-grep -E 'chromium|AndroidRuntime' "$out/journal.txt" | grep -v StrictMode | tail -12 || true
+grep -E 'chromium|AndroidRuntime|Royality' "$out/journal.txt" | grep -v StrictMode | tail -12 || true
 if grep -q "FATAL EXCEPTION" "$out/journal.txt"; then echo 'L’application s’est arrêtée.' >&2; exit 1; fi
 "$adb" shell pidof $app

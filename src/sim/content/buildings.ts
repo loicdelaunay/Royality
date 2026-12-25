@@ -5,7 +5,7 @@ const S = 10;
 type Shape = Omit<BuildingDef, 'id' | 'race' | 'role'>;
 
 /** Ossature commune. Chaque race la modifie ci-dessous (coûts, solidité, revenus). */
-const BASE: Record<Exclude<BuildingRole, 'lair' | 'unique'>, Shape> = {
+const BASE: Record<Exclude<BuildingRole, 'lair' | 'quest' | 'unique'>, Shape> = {
   palace: { size: 4, cost: 0, buildTicks: 0, hp: [2400, 3300, 4400], armor: 6, sight: 10, palace: 0, limit: 1, playerBuilt: false,
     upgrades: [{ cost: 900, ticks: 50 * S, palace: 1 }, { cost: 2200, ticks: 80 * S, palace: 2 }],
     income: [140, 220, 310],
@@ -70,7 +70,7 @@ const UNIQUE: Record<RaceId, Shape> = {
     upgrades: [{ cost: 600, ticks: 34 * S, palace: 3 }] },
 };
 
-function build(race: RaceId, role: Exclude<BuildingRole, 'lair'>): BuildingDef {
+function build(race: RaceId, role: Exclude<BuildingRole, 'lair' | 'quest'>): BuildingDef {
   const s: Shape = role === 'unique' ? UNIQUE[race] : BASE[role];
   const m = MOD[race];
   const guild = role.startsWith('guild') ? Number(role.slice(5)) - 1 : -1;
@@ -90,7 +90,7 @@ function build(race: RaceId, role: Exclude<BuildingRole, 'lair'>): BuildingDef {
   return def;
 }
 
-const ROLES: Exclude<BuildingRole, 'lair'>[] = ['palace', 'guild1', 'guild2', 'guild3', 'guild4', 'market', 'forge', 'inn', 'tower', 'sanctum', 'post', 'unique', 'house', 'graveyard'];
+const ROLES: Exclude<BuildingRole, 'lair' | 'quest'>[] = ['palace', 'guild1', 'guild2', 'guild3', 'guild4', 'market', 'forge', 'inn', 'tower', 'sanctum', 'post', 'unique', 'house', 'graveyard'];
 const RACE_LIST: RaceId[] = ['human', 'elf', 'dwarf', 'undead'];
 
 const lair = (id: string, size: number, hp: number): BuildingDef => ({
@@ -106,15 +106,19 @@ export const LAIRS: Record<BuildingTypeId, LairInfo> = {
   lair_camp: { tier: 2, spawns: ['mon_bandit', 'mon_orc'], max: 5, everyTicks: 34 * S, reward: 380 },
   lair_crypt: { tier: 2, spawns: ['mon_mummy', 'mon_rat'], max: 4, everyTicks: 32 * S, reward: 350 },
   lair_cave: { tier: 3, spawns: ['mon_troll', 'mon_golem'], max: 2, everyTicks: 70 * S, reward: 650 },
+  /** Encrier : campagne seulement. */
+  lair_inkwell: { tier: 3, spawns: ['ink_blot', 'ink_blot', 'ink_quill'], max: 5, everyTicks: 24 * S, reward: 500 },
   lair_dragon: { tier: 3, spawns: ['mon_dragon'], max: 1, everyTicks: 180 * S, reward: 1200 },
 };
 
 export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = Object.fromEntries([
   ...RACE_LIST.flatMap((r) => ROLES.map((role) => build(r, role))),
   lair('lair_burrow', 2, 420), lair('lair_goblin', 2, 520), lair('lair_nest', 2, 800), lair('lair_camp', 3, 900),
-  lair('lair_crypt', 3, 950), lair('lair_cave', 3, 1500), lair('lair_dragon', 3, 2200),
+  lair('lair_crypt', 3, 950), lair('lair_cave', 3, 1500), lair('lair_dragon', 3, 2200), lair('lair_inkwell', 3, 1600),
+  // Lieux d'objectif, neutres : l'autel ne se casse pas, le coffre se force.
+  { ...lair('quest_altar', 2, 9999), role: 'quest' as const, armor: 99 }, { ...lair('quest_chest', 2, 1400), role: 'quest' as const, armor: 4 },
 ].map((b) => [b.id, b]));
 
 /** Ordre du menu de construction. */
-export const BUILD_MENU: Exclude<BuildingRole, 'lair'>[] = ['guild1', 'guild2', 'guild3', 'guild4', 'market', 'forge', 'inn', 'post', 'tower', 'sanctum', 'unique'];
+export const BUILD_MENU: Exclude<BuildingRole, 'lair' | 'quest'>[] = ['guild1', 'guild2', 'guild3', 'guild4', 'market', 'forge', 'inn', 'post', 'tower', 'sanctum', 'unique'];
 export const buildingId = (race: RaceId, role: BuildingRole): BuildingTypeId => `${race}_${role}`;

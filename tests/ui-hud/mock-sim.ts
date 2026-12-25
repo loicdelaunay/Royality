@@ -76,7 +76,7 @@ export class MockSim implements ISim {
     const def = UNITS[type]!;
     const id = this.state.nextId++;
     const hero: HeroData | null = def.role === 'hero'
-      ? { name: `Gontran l’Hésitant ${id}`, level: 1 + (id % 4), xp: 30, weapon: id % 3, armor: 1, potions: id % 3, trinket: id % 2, kills: id % 7, greed: 35, courage: 85, curiosity: 25, loyalty: 80, abilityCd: [0, 0], untaxed: 0 }
+      ? { name: `Gontran l’Hésitant ${id}`, level: 1 + (id % 4), xp: 30, weapon: id % 3, armor: 1, potions: id % 3, trinket: id % 2, kills: id % 7, greed: 35, courage: 85, curiosity: 25, loyalty: 80, abilityCd: [0, 0], untaxed: 0, item: null, extraCd: [] }
       : null;
     const u: Unit = { id, type, owner, x, y, px: x, py: y, face: 1, hp: def.hp * 0.8, maxHp: def.hp, activity, target: 0, dx: -1, dy: -1, path: [], cooldown: 0, thinkAt: 0, effects: [], home: 0, inside: 0, gold: hero ? 64 : 0, expireAt: 0, hurtAt: -9999, hero };
     this.state.units.push(u);

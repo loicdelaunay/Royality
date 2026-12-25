@@ -49,7 +49,7 @@ export function putHero(s: ISim, slot: number, index: number, x: number, y: numb
   return putHeroType(s, slot, type, x, y, over);
 }
 export function putHeroType(s: ISim, slot: number, type: string, x: number, y: number, over: Partial<HeroData> = {}): Unit {
-  const hero: HeroData = { name: 'Testard', level: 1, xp: 0, weapon: 0, armor: 0, potions: 0, trinket: 0, kills: 0, greed: 50, courage: 70, curiosity: 30, loyalty: 60, abilityCd: [0, 0], untaxed: 0, ...over };
+  const hero: HeroData = { name: 'Testard', level: 1, xp: 0, weapon: 0, armor: 0, potions: 0, trinket: 0, kills: 0, greed: 50, courage: 70, curiosity: 30, loyalty: 60, abilityCd: [0, 0], untaxed: 0, item: null, extraCd: [], ...over };
   return world(s).addUnit(type, slot, x, y, 0, hero);
 }
 export const putUnit = (s: ISim, slot: number, type: string, x: number, y: number, home = 0): Unit => world(s).addUnit(type, slot, x, y, home);

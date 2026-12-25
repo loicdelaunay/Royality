@@ -4,7 +4,7 @@
  */
 import type {
   Building, BuildingDef, BuildingTypeId, Command, EntityId, Flag, MapData, MatchConfig, PlayerCommand, PlayerState, RejectReason,
-  ResearchId, SimEvent, SimState, Slot, SpellId, Unit, UnitDef,
+  AbilityId, DoctrineId, ItemId, ModKey, ResearchId, SimEvent, SimState, Slot, SpellId, Unit, UnitDef,
 } from './types.ts';
 
 export type Verdict = { ok: true } | { ok: false; reason: RejectReason; detail?: string };
@@ -57,6 +57,20 @@ export interface ISim {
   canFlag(slot: Slot, order: Extract<Command, { t: 'flag' }>): Verdict;
   canResurrect(slot: Slot, hero: EntityId): Verdict;
   resurrectCost(slot: Slot, hero: EntityId): number;
+  /** Édit : rang, exclusions, niveau de palais, or, un seul à la fois. */
+  canEdict(slot: Slot, id: DoctrineId): Verdict;
+  /** Confier un objet du trésor à un héros vivant du royaume. */
+  canGive(slot: Slot, item: ItemId, hero: EntityId): Verdict;
+  /** Prix réel, édits compris. `id` = type de bâtiment, classe de héros ou sort. */
+  priceOf(slot: Slot, what: 'build' | 'upgrade' | 'recruit' | 'spell', id: string, level?: number): number;
+  /** Modificateur total d'un royaume (facteur ou somme, voir content/mods.ts). */
+  realmMod(slot: Slot, k: ModKey, who?: string): number;
+  /** Idem pour un héros, objet compris. */
+  heroMod(id: EntityId, k: ModKey): number;
+  /** Capacités d'un héros : celles de sa classe, puis des édits et de l'objet. */
+  heroAbilities(id: EntityId): readonly AbilityId[];
+  /** Avancement de la quête personnelle. */
+  royalProgress(slot: Slot): { have: number; need: number } | null;
   sanctumLevel(slot: Slot): number;
   palaceLevel(slot: Slot): number;
   /** Héros vivants + en recrutement attachés à cette guilde, et sa capacité. */

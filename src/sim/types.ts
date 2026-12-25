@@ -26,7 +26,9 @@ export type EntityId = number;
 export type BuildingRole =
   | 'palace' | 'guild1' | 'guild2' | 'guild3' | 'guild4'
   | 'market' | 'forge' | 'inn' | 'tower' | 'sanctum'
-  | 'post' | 'unique' | 'house' | 'graveyard' | 'lair';
+  | 'post' | 'unique' | 'house' | 'graveyard' | 'lair'
+  /** Lieu neutre d'un objectif légendaire ou de campagne (autel, coffre) : ni production, ni raid. */
+  | 'quest';
 /** `${race}_${role}` pour les royaumes (ex. 'human_palace'), `lair_xxx` pour les tanières neutres. */
 export type BuildingTypeId = string;
 /** ex. 'human_knight', 'dwarf_collector', 'mon_wolf', 'sum_skeleton'. */
@@ -34,6 +36,12 @@ export type UnitTypeId = string;
 export type SpellId = string;
 export type ResearchId = string;
 export type AbilityId = string;
+/** Édit de l'arbre de recherche d'une race, ex. 'human_war2a' (content/doctrines.ts). */
+export type DoctrineId = string;
+/** Objet légendaire, ex. 'crown_storm' (content/items.ts). */
+export type ItemId = string;
+/** Mission de campagne, ex. 'm01' (src/sim/scenario). */
+export type ScenarioId = string;
 
 // ───────────────────────────── Configuration ─────────────────────────────
 export type BotLevel = 0 | 1 | 2 | 3 | 4; // Paisible, Facile, Normal, Difficile, Tyran
@@ -56,18 +64,31 @@ export interface PlayerConfig {
 export type MapSize = 'small' | 'medium' | 'large'; // 64 / 96 / 128
 export type MapSpec =
   | { kind: 'fixed'; id: string }
-  | { kind: 'random'; seed: number; biome: BiomeId; size: MapSize; players: number };
+  | { kind: 'random'; seed: number; biome: BiomeId; size: MapSize; players: number }
+  | { kind: 'scenario'; id: ScenarioId };
 
 export interface MatchOptions {
   startGold: number;             // 1000 / 1500 / 3000
   monsters: 'low' | 'normal' | 'high';
   fog: boolean;                  // false = carte révélée
+  /** Objectifs et objets légendaires. Absent = oui. */
+  legends?: boolean;
+}
+/** Réglage de campagne, choisi avant la mission. */
+export type CampaignDifficulty = 'story' | 'normal' | 'heroic';
+export interface ScenarioConfig {
+  id: ScenarioId;
+  difficulty: CampaignDifficulty;
+  /** Objet du reliquaire emporté dans la mission, ou null. */
+  relic: ItemId | null;
 }
 export interface MatchConfig {
   seed: number;
   map: MapSpec;
   players: PlayerConfig[];       // 2..6, `slot` = index dans ce tableau
   options: MatchOptions;
+  /** Mission de campagne (solo) : objectifs, déclencheurs et victoire propres. */
+  scenario?: ScenarioConfig;
 }
 
 // ───────────────────────────── Carte ─────────────────────────────
@@ -193,10 +214,63 @@ export interface HeroData {
   abilityCd: number[];
   /** Or gagné depuis le dernier passage à la guilde (sert à l'impôt de guilde). */
   untaxed: number;
+  /** Objet légendaire porté, ou null. Un seul par héros. */
+  item: ItemId | null;
+  /** Recharges des capacités venues d'un objet ou d'un édit : [capacité, ticks restants]. */
+  extraCd: [AbilityId, number][];
 }
 
 export interface DeadHero {
   id: EntityId; type: UnitTypeId; hero: HeroData; gold: number; diedAt: number;
+}
+
+// ───────────────────────────── Légendes : objets, objectifs disputés, quêtes ─────────────────────────────
+/** Objet à terre : le premier héros qui passe dessus le ramasse, ami ou ennemi. Sans preneur, il retourne à `last`. */
+export interface Drop {
+  id: EntityId; item: ItemId; x: number; y: number; at: number;
+  /** Dernier royaume propriétaire, -1 si aucun. */
+  last: Slot;
+}
+/** `altar` : occuper l'autel ; `beast` : abattre un monstre légendaire ; `chest` : forcer un coffre maudit qui se défend. */
+export type QuestKind = 'altar' | 'beast' | 'chest';
+/** Objectif disputé, visible de tous sur la carte. Le royaume qui le réussit gagne `item`. */
+export interface Quest {
+  id: EntityId; kind: QuestKind; item: ItemId;
+  x: number; y: number;
+  /** Bâtiment (autel, coffre) ou unité (bête) à viser. */
+  target: EntityId;
+  bornAt: number; until: number;
+  /** Par joueur : ticks d'occupation (altar) ou dégâts infligés (beast, chest). */
+  score: number[];
+}
+export type RoyalQuestKind = 'slay' | 'raze' | 'mentor' | 'wealth' | 'posts' | 'bounties';
+/** Quête personnelle d'un royaume. `base` = valeur du compteur à la remise de la quête. */
+export interface RoyalQuest { kind: RoyalQuestKind; need: number; base: number; bornAt: number; item: ItemId }
+
+// ───────────────────────────── Campagne ─────────────────────────────
+export type ObjectiveStatus = 'hidden' | 'active' | 'done' | 'failed';
+export interface ObjectiveState {
+  id: string;
+  /** Principal : la mission échoue s'il échoue. Secondaire : une étoile. */
+  main: boolean;
+  status: ObjectiveStatus;
+  have: number; need: number;
+  /** Tick limite, 0 = aucun. */
+  until: number;
+  /** Repère sur la carte (-1 = aucun) ; suit `target` si non nul. */
+  x: number; y: number; target: EntityId;
+}
+export interface ScenarioState {
+  id: ScenarioId;
+  objectives: ObjectiveState[];
+  /** Déclencheurs déjà tirés (index dans la définition de la mission). */
+  fired: number[];
+  /** Compteurs libres de la mission. */
+  vars: Record<string, number>;
+  /** Entités nommées par la mission : 'notary', 'boss'... */
+  actors: Record<string, EntityId>;
+  /** Ce que la mission interdit de construire ou de recruter. */
+  banned: string[];
 }
 
 // ───────────────────────────── Primes (drapeaux) ─────────────────────────────
@@ -249,6 +323,13 @@ export interface PlayerState {
   palace: EntityId;
   /** Recherches terminées. */
   research: ResearchId[];
+  /** Édits proclamés, dans l'ordre. */
+  doctrines: DoctrineId[];
+  /** Édit en préparation (un seul à la fois). */
+  edict: { id: DoctrineId; ticksLeft: number; ticksTotal: number; paid: number } | null;
+  /** Objets légendaires au trésor, pas encore confiés à un héros. */
+  relics: ItemId[];
+  royalQuest: RoyalQuest | null;
   /** Tick à partir duquel chaque sort est de nouveau disponible. */
   spellReady: Record<SpellId, number>;
   dead: DeadHero[];
@@ -268,6 +349,14 @@ export interface SimState {
   flags: Flag[];
   projectiles: Projectile[];
   zones: Zone[];
+  drops: Drop[];
+  quests: Quest[];
+  /** Tick du prochain objectif disputé, 0 = jamais. */
+  nextQuestAt: number;
+  /** Objets déjà apparus dans la partie : jamais deux fois le même. */
+  itemsSeen: ItemId[];
+  /** Présent en campagne seulement. */
+  scenario: ScenarioState | null;
   /** Cadavres récents (relevés par les morts-vivants), purgés après 30 s. */
   corpses: { x: number; y: number; at: number; type: UnitTypeId }[];
   /** 0 = inexploré, 1 = exploré ; un tableau RLE par équipe : [valeur, longueur, ...]. */
@@ -290,6 +379,9 @@ export type Command =
   | { t: 'flagAdd'; id: EntityId; gold: number }
   | { t: 'flagRemove'; id: EntityId }                  // rembourse le reste, moins la part déjà gagnée par les attaquants
   | { t: 'gift'; to: Slot; gold: number }              // allié uniquement
+  | { t: 'edict'; id: DoctrineId }                     // lance la préparation d'un édit
+  | { t: 'edictCancel' }                               // rembourse
+  | { t: 'giveItem'; item: ItemId; hero: EntityId }    // du trésor vers un héros ; son objet précédent revient au trésor
   | { t: 'ping'; x: number; y: number }
   | { t: 'surrender' }
   /** Ordres système, émis par l'hôte : confie un royaume à l'IA ou le rend à son joueur. */
@@ -302,10 +394,11 @@ export interface Turn { n: number; cmds: PlayerCommand[] }
 export type AlertKind =
   | 'palaceAttacked' | 'buildingAttacked' | 'heroDied' | 'collectorKilled' | 'flagDone'
   | 'buildDone' | 'upgradeDone' | 'recruitDone' | 'researchDone' | 'resurrectDone'
-  | 'monsterRaid' | 'enemySighted' | 'allyAttacked' | 'gift' | 'notEnoughGold';
+  | 'monsterRaid' | 'enemySighted' | 'allyAttacked' | 'gift' | 'notEnoughGold'
+  | 'edictDone' | 'itemGained' | 'itemDropped' | 'questStarted' | 'questLost';
 export type SpeechKind =
   | 'recruited' | 'flagAccept' | 'flagRefuse' | 'flee' | 'kill' | 'levelUp' | 'shop' | 'rest'
-  | 'idle' | 'raid' | 'explore' | 'resurrected' | 'defend';
+  | 'idle' | 'raid' | 'explore' | 'resurrected' | 'defend' | 'item';
 
 export type SimEvent =
   | { t: 'attack'; src: EntityId; dst: EntityId; ranged: boolean }
@@ -329,6 +422,16 @@ export type SimEvent =
   | { t: 'ping'; slot: Slot; x: number; y: number }
   | { t: 'gift'; from: Slot; to: Slot; gold: number }
   | { t: 'rejected'; slot: Slot; reason: RejectReason }
+  | { t: 'edictDone'; slot: Slot; id: DoctrineId }
+  | { t: 'itemGained'; slot: Slot; item: ItemId; x: number; y: number }      // arrive au trésor
+  | { t: 'itemGiven'; slot: Slot; item: ItemId; hero: EntityId }             // confié ou ramassé
+  | { t: 'itemDropped'; id: EntityId; item: ItemId; x: number; y: number }
+  | { t: 'itemReturned'; slot: Slot; item: ItemId; x: number; y: number }    // personne ne l'a ramassé
+  | { t: 'rebirth'; id: EntityId; x: number; y: number }                      // plume du phénix
+  | { t: 'questStarted'; id: EntityId; kind: QuestKind; x: number; y: number }
+  | { t: 'questEnded'; id: EntityId; slot: Slot; item: ItemId; x: number; y: number } // slot -1 = expiré
+  | { t: 'dialog'; key: string }                                              // campagne : 'm01.intro' (content/campaign)
+  | { t: 'objective'; id: string; status: ObjectiveStatus }
   | { t: 'eliminated'; slot: Slot; by: Slot }
   | { t: 'victory'; team: number };
 
@@ -375,6 +478,44 @@ export interface BuildingDef {
   research?: ResearchId[];
 }
 
+/** Ce qu'un édit ou un objet modifie. Clés et sens : content/mods.ts. */
+export interface Mod {
+  k: ModKey;
+  /** Fraction (+0.2 = +20 %) ou valeur ajoutée, selon la clé (ADDITIVE_MODS). */
+  v: number;
+  /** Classes d'unités ou rôles de bâtiments concernés ; absent = tous. */
+  who?: readonly string[];
+  /** Pour k = 'ability' : capacité apprise. */
+  ability?: AbilityId;
+}
+export type ModKey =
+  // Économie
+  | 'tax' | 'income' | 'caravan' | 'forest' | 'soul' | 'shopPrice' | 'heroGold' | 'goldPerMinute'
+  | 'buildCost' | 'buildTime' | 'recruitCost' | 'recruitTime' | 'houses' | 'collectors' | 'grow'
+  // Héros
+  | 'hp' | 'dmg' | 'armor' | 'resist' | 'speed' | 'haste' | 'range' | 'vsBuilding' | 'lifesteal' | 'regen' | 'xp' | 'startLevel' | 'capacity' | 'flagPull' | 'ability'
+  // Bâtiments et gardes
+  | 'guards' | 'towerDmg' | 'towerRange' | 'buildingHp' | 'repair'
+  // Sorts et outre-tombe
+  | 'spellCost' | 'spellCooldown' | 'spellPower' | 'spellRadius' | 'summonTime' | 'resCost' | 'resTime' | 'raise';
+
+export type DoctrineBranch = 'wealth' | 'war' | 'lore';
+export interface DoctrineDef {
+  id: DoctrineId; race: RaceId; branch: DoctrineBranch;
+  row: 1 | 2 | 3;
+  /** Rang 2 : 'a' OU 'b', jamais les deux. Rang 3 : un seul des trois sommets de l'arbre. */
+  alt: 'a' | 'b' | null;
+  cost: number; ticks: number; palace: number;
+  mods: readonly Mod[];
+}
+export interface ItemDef {
+  id: ItemId;
+  /** Capacité spéciale donnée au porteur ; null si elle est passive. */
+  ability: AbilityId | null;
+  passive: 'rebirth' | null;
+  mods: readonly Mod[];
+}
+
 export interface AbilityDef {
   id: AbilityId;
   minLevel: number;
@@ -394,7 +535,7 @@ export interface AbilityDef {
 export interface UnitDef {
   id: UnitTypeId;
   race: RaceId | null;
-  role: 'hero' | 'collector' | 'builder' | 'caravan' | 'guard' | 'monster' | 'summon';
+  role: 'hero' | 'collector' | 'builder' | 'caravan' | 'guard' | 'monster' | 'summon' | 'npc';
   hp: number;
   attack: AttackDef | null;
   speed: number;                 // tuiles par seconde

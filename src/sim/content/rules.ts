@@ -41,6 +41,13 @@ export const RULES = {
   suddenDeathTick: 45 * 60 * S, suddenDeathDps: 4,
   innHealMul: 2, guildHealPerSecond: 0.05,
   corpseTicks: 30 * S,
+  /** Objectifs disputés : premier vers 5 min 30, puis environ toutes les 6 min, un seul à la fois, 4 min pour le réussir. */
+  questFirstTick: 330 * S, questEveryTicks: 360 * S, questJitterTicks: 60 * S, questLifeTicks: 240 * S,
+  altarRadius: 2.8, altarTicks: 25 * S,
+  /** Quête personnelle : remise à 4 min, la suivante 8 min après une réussite ; deux au plus par partie. */
+  royalFirstTick: 240 * S, royalEveryTicks: 480 * S, royalMax: 2,
+  dropRadius: 1.1, dropReturnTicks: 90 * S,
+  rebirthTicks: 240 * S, rebirthHp: 0.6,
   tyrantGoldPerMinute: 150,
 } as const;
 

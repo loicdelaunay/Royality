@@ -41,7 +41,7 @@ export function spawnHero(w: World, guild: Building): Unit {
   const hero: HeroData = {
     name: heroName(w, guild.owner, type), level: 1, xp: 0, weapon: 0, armor: 0, potions: 0, trinket: 0, kills: 0,
     greed: vary(tr.greed), courage: vary(tr.courage), curiosity: vary(tr.curiosity), loyalty: vary(tr.loyalty),
-    abilityCd: d.abilities.map(() => 0), untaxed: 0,
+    abilityCd: d.abilities.map(() => 0), untaxed: 0, item: null, extraCd: [],
   };
   const at = w.door(guild, w.s.nextId);
   const u = w.addUnit(type, guild.owner, at.x, at.y, guild.id, hero);

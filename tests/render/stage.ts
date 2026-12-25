@@ -34,7 +34,7 @@ export function stage(snapshot: string, map: MapData, scene: SceneName): string 
   };
   const unit = (slot: Slot, type: UnitTypeId, x: number, y: number, over: Partial<Unit> = {}): Unit => {
     const def = UNITS[type]!;
-    const hero: HeroData | null = def.role === 'hero' ? { name: 'Tancrède le Tardif', level: 1 + (s.nextId % 7), xp: 0, weapon: 1, armor: 1, potions: 1, trinket: 0, kills: 0, greed: 50, courage: 95, curiosity: 40, loyalty: 60, abilityCd: def.abilities.map(() => 0), untaxed: 0 } : null;
+    const hero: HeroData | null = def.role === 'hero' ? { name: 'Tancrède le Tardif', level: 1 + (s.nextId % 7), xp: 0, weapon: 1, armor: 1, potions: 1, trinket: 0, kills: 0, greed: 50, courage: 95, curiosity: 40, loyalty: 60, abilityCd: def.abilities.map(() => 0), untaxed: 0, item: null, extraCd: [] } : null;
     const u: Unit = { id: s.nextId++, type, owner: slot, x, y, px: x, py: y, face: 1, hp: def.hp, maxHp: def.hp, activity: 'idle', target: 0, dx: -1, dy: -1, path: [], cooldown: 0, thinkAt: s.tick + 9999, effects: [], home: 0, inside: 0, gold: 0, expireAt: 0, hurtAt: -9999, hero, ...over };
     s.units.push(u);
     return u;

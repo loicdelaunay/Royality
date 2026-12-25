@@ -1,4 +1,5 @@
 /** Point d'entrée des cartes. */
+import { scenarioMap } from '../scenario/index.ts';
 import { BIOMES, type BiomeId, type MapData, type MapSpec } from '../types.ts';
 import { compose, type Plan } from './compose.ts';
 import { threePasses, twoFords } from './fixed/duel.ts';
@@ -22,6 +23,7 @@ const cache = new Map<string, MapData>();
 
 /** Pure et déterministe : même MapSpec → même MapData. Appelée par la sim et par l'aperçu du salon (< 60 ms). */
 export function buildMap(spec: MapSpec): MapData {
+  if (spec.kind === 'scenario') return copyOf(scenarioMap(spec.id));
   const players = spec.kind === 'random' ? Math.max(2, Math.min(6, Math.trunc(spec.players) || 2)) : 0;
   const key = spec.kind === 'fixed' ? `f:${spec.id}` : `r:${spec.seed >>> 0}:${spec.biome}:${spec.size}:${players}`;
   let map = cache.get(key);

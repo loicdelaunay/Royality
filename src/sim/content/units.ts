@@ -36,6 +36,26 @@ const abilityList: AbilityDef[] = [
   { id: 'bone_spear', minLevel: 3, cooldown: 9 * S, range: 6, trigger: 'enemyInRange', effect: { k: 'damage', amount: 28, radius: 0, type: 'magic' } },
   { id: 'wail', minLevel: 1, cooldown: 11 * S, range: 4, trigger: 'enemyCluster', effect: { k: 'damage', amount: 23, radius: 2.8, type: 'magic' } },
   { id: 'hex', minLevel: 3, cooldown: 14 * S, range: 5.5, trigger: 'enemyInRange', effect: { k: 'status', status: 'curse', mag: 0.3, ticks: 7 * S, radius: 1.5, on: 'enemy' } },
+  // Apprises par un édit
+  { id: 'miracle', minLevel: 1, cooldown: 26 * S, range: 5, trigger: 'allyHurt', effect: { k: 'heal', amount: 60, radius: 4 } },
+  { id: 'leaf_storm', minLevel: 1, cooldown: 16 * S, range: 2, trigger: 'enemyCluster', effect: { k: 'damage', amount: 34, radius: 2.6, type: 'blade' } },
+  { id: 'stone_heart', minLevel: 1, cooldown: 24 * S, range: 5, trigger: 'allyHurt', effect: { k: 'status', status: 'shield', mag: 0.45, ticks: 7 * S, radius: 4, on: 'ally' } },
+  { id: 'raise_many', minLevel: 1, cooldown: 26 * S, range: 7, trigger: 'corpseNear', effect: { k: 'summon', unit: 'sum_skeleton', count: 3, ticks: 40 * S } },
+  // Données par un objet légendaire
+  { id: 'storm_call', minLevel: 1, cooldown: 13 * S, range: 6, trigger: 'enemyCluster', effect: { k: 'damage', amount: 60, radius: 2.6, type: 'magic' } },
+  { id: 'titan_blow', minLevel: 1, cooldown: 11 * S, range: 1.8, trigger: 'enemyBuilding', effect: { k: 'damage', amount: 170, radius: 1.5, type: 'siege' } },
+  { id: 'league_leap', minLevel: 1, cooldown: 9 * S, range: 9, trigger: 'engage', effect: { k: 'charge', amount: 45, stun: 15 } },
+  { id: 'mirror_wall', minLevel: 1, cooldown: 20 * S, range: 5, trigger: 'allyHurt', effect: { k: 'status', status: 'shield', mag: 0.5, ticks: 7 * S, radius: 4.5, on: 'ally' } },
+  { id: 'spiral_call', minLevel: 1, cooldown: 32 * S, range: 6, trigger: 'enemyInRange', effect: { k: 'summon', unit: 'sum_skeleton', count: 3, ticks: 40 * S } },
+  { id: 'time_stop', minLevel: 1, cooldown: 26 * S, range: 4, trigger: 'enemyCluster', effect: { k: 'status', status: 'stun', mag: 1, ticks: 25, radius: 4, on: 'enemy' } },
+  { id: 'hatch', minLevel: 1, cooldown: 60 * S, range: 6, trigger: 'enemyInRange', effect: { k: 'summon', unit: 'sum_whelp', count: 1, ticks: 45 * S } },
+  { id: 'kings_call', minLevel: 1, cooldown: 15 * S, range: 6, trigger: 'enemyInRange', effect: { k: 'status', status: 'bless', mag: 0.35, ticks: 9 * S, radius: 6, on: 'ally' } },
+  { id: 'fang_drain', minLevel: 1, cooldown: 10 * S, range: 1.8, trigger: 'enemyInRange', effect: { k: 'drain', amount: 70 } },
+  { id: 'avalanche', minLevel: 1, cooldown: 24 * S, range: 5, trigger: 'enemyCluster', effect: { k: 'status', status: 'fear', mag: 1, ticks: 35, radius: 5, on: 'enemy' } },
+  // Monstres d'encre et bêtes légendaires
+  { id: 'ink_spit', minLevel: 1, cooldown: 11 * S, range: 5, trigger: 'enemyInRange', effect: { k: 'status', status: 'curse', mag: 0.25, ticks: 6 * S, radius: 1.5, on: 'enemy' } },
+  { id: 'ink_wave', minLevel: 1, cooldown: 14 * S, range: 3, trigger: 'enemyCluster', effect: { k: 'damage', amount: 46, radius: 3.4, type: 'magic' } },
+  { id: 'beast_roar', minLevel: 1, cooldown: 18 * S, range: 4, trigger: 'enemyCluster', effect: { k: 'status', status: 'fear', mag: 1, ticks: 20, radius: 3.5, on: 'enemy' } },
   // Monstres
   { id: 'web', minLevel: 1, cooldown: 15 * S, range: 4.5, trigger: 'enemyInRange', effect: { k: 'status', status: 'root', mag: 1, ticks: 2 * S, radius: 0, on: 'enemy' } },
   { id: 'ground_slam', minLevel: 1, cooldown: 12 * S, range: 2, trigger: 'enemyCluster', effect: { k: 'damage', amount: 28, radius: 2.2, type: 'blunt' } },
@@ -133,7 +153,19 @@ const others: UnitDef[] = [
   monster({ id: 'mon_troll', hp: 340, attack: { min: 20, max: 32, type: 'blunt', range: 1.6, cooldown: 18, vsBuilding: 1 }, speed: 1.5, xp: 95, bounty: 120, armor: 4, radius: 0.6, abilities: ['ground_slam'] }),
   monster({ id: 'mon_golem', hp: 420, attack: { min: 18, max: 28, type: 'blunt', range: 1.6, cooldown: 20, vsBuilding: 1.2 }, speed: 1.2, xp: 105, bounty: 130, armor: 10, resist: 0, radius: 0.65, abilities: ['ground_slam'] }),
   monster({ id: 'mon_dragon', hp: 620, attack: { min: 26, max: 40, type: 'magic', range: 4, cooldown: 18, projectile: 'fireball', splash: 1, vsBuilding: 0.9 }, speed: 2.0, xp: 240, bounty: 320, armor: 6, resist: 8, radius: 0.9, sight: 9, abilities: ['fire_breath'] }),
+  // Encre : les ennemis de la campagne
+  monster({ id: 'ink_blot', hp: 62, attack: { min: 6, max: 10, type: 'blunt', range: 1.1, cooldown: 11 }, speed: 1.9, xp: 18, bounty: 14, armor: 0, resist: 3 }),
+  monster({ id: 'ink_quill', hp: 78, attack: { min: 9, max: 14, type: 'pierce', range: 5.5, cooldown: 14, projectile: 'bolt' }, speed: 2.1, xp: 32, bounty: 26, resist: 3 }),
+  monster({ id: 'ink_scribe', hp: 190, attack: { min: 14, max: 22, type: 'magic', range: 5, cooldown: 16, projectile: 'magic' }, speed: 1.7, xp: 70, bounty: 60, armor: 2, resist: 6, radius: 0.4, sight: 8, abilities: ['ink_spit'] }),
+  monster({ id: 'ink_boss', hp: 6500, attack: { min: 40, max: 62, type: 'blunt', range: 2.4, cooldown: 20, splash: 1.8, vsBuilding: 1.2 }, speed: 0.9, xp: 900, bounty: 800, armor: 6, resist: 8, radius: 1.2, sight: 10, abilities: ['ink_wave', 'ink_spit'] }),
+  // Bêtes légendaires : objectifs disputés et missions
+  monster({ id: 'leg_boar', hp: 1500, attack: { min: 24, max: 36, type: 'blunt', range: 1.7, cooldown: 15, vsBuilding: 1 }, speed: 2.2, xp: 220, bounty: 180, armor: 7, radius: 0.8, sight: 8, abilities: ['ground_slam'] }),
+  monster({ id: 'leg_owl', hp: 1200, attack: { min: 20, max: 32, type: 'magic', range: 5.5, cooldown: 14, projectile: 'magic', splash: 0.8 }, speed: 2.4, xp: 220, bounty: 180, armor: 3, resist: 10, radius: 0.7, sight: 10, abilities: ['beast_roar'] }),
+  monster({ id: 'leg_knight', hp: 1700, attack: { min: 26, max: 40, type: 'blade', range: 1.6, cooldown: 16, vsBuilding: 0.9 }, speed: 1.6, xp: 240, bounty: 200, armor: 10, resist: 4, radius: 0.6, sight: 8, abilities: ['beast_roar', 'ground_slam'] }),
+  // Personnage à escorter
+  { id: 'npc_notary', race: null, role: 'npc', hp: 260, attack: null, speed: 1.35, armor: 2, resist: 2, sight: 5, radius: 0.3, abilities: [], xp: 0, bounty: 0 },
   // Invocations
+  { id: 'sum_whelp', race: null, role: 'summon', hp: 260, attack: { min: 14, max: 22, type: 'magic', range: 3.5, cooldown: 14, projectile: 'fireball', splash: 0.7, vsBuilding: 0.7 }, speed: 2.3, armor: 3, resist: 6, sight: 7, radius: 0.5, abilities: [], xp: 30, bounty: 10 },
   { id: 'sum_skeleton', race: 'undead', role: 'summon', hp: 48, attack: { min: 5, max: 9, type: 'blade', range: 1.2, cooldown: 11 }, speed: 1.9, armor: 1, resist: 1, sight: 6, radius: 0.28, abilities: [], xp: 8, bounty: 3 },
   { id: 'sum_treant', race: 'elf', role: 'summon', hp: 300, attack: { min: 16, max: 24, type: 'blunt', range: 1.5, cooldown: 16, vsBuilding: 1.1 }, speed: 1.4, armor: 5, resist: 1, sight: 6, radius: 0.6, abilities: ['ground_slam'], xp: 40, bounty: 10 },
   { id: 'sum_golem', race: 'dwarf', role: 'summon', hp: 380, attack: { min: 18, max: 26, type: 'siege', range: 1.5, cooldown: 18, vsBuilding: 1.4 }, speed: 1.2, armor: 9, resist: 2, sight: 6, radius: 0.6, abilities: ['ground_slam'], xp: 45, bounty: 10 },

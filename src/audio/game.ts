@@ -16,6 +16,8 @@ const ALERT: Record<AlertKind, { sfx: SfxName; every: number }> = {
   palaceAttacked: { sfx: 'alert.danger', every: 12000 }, monsterRaid: { sfx: 'alert.danger', every: 12000 },
   buildingAttacked: { sfx: 'alert.bad', every: 12000 }, allyAttacked: { sfx: 'alert.bad', every: 15000 },
   heroDied: { sfx: 'alert.bad', every: 4000 }, collectorKilled: { sfx: 'alert.bad', every: 4000 },
+  edictDone: { sfx: 'research', every: 0 }, itemGained: { sfx: 'levelup', every: 0 }, itemDropped: { sfx: 'alert.info', every: 2000 },
+  questStarted: { sfx: 'alert.info', every: 0 }, questLost: { sfx: 'alert.bad', every: 0 },
   notEnoughGold: { sfx: 'ui.error', every: 800 }, enemySighted: { sfx: 'alert.info', every: 20000 },
   recruitDone: { sfx: 'alert.info', every: 2500 }, buildDone: { sfx: 'alert.good', every: 2500 }, upgradeDone: { sfx: 'alert.good', every: 2500 },
   flagDone: { sfx: 'alert.good', every: 2500 }, resurrectDone: { sfx: 'alert.good', every: 2500 }, researchDone: { sfx: 'research', every: 1500 },

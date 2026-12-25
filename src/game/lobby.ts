@@ -5,7 +5,7 @@ import { seedRng, pick, nextU32 } from '../sim/rng.ts';
 import { MAX_PLAYERS, RACES, type BotConfig, type MapSpec, type MatchConfig, type MatchOptions, type PlayerConfig } from '../sim/types.ts';
 import type { LobbyPatch, LobbySlot, LobbyState, PeerId } from '../net/protocol.ts';
 
-export const DEFAULT_OPTIONS: MatchOptions = { startGold: 1500, monsters: 'normal', fog: true };
+export const DEFAULT_OPTIONS: MatchOptions = { startGold: 1500, monsters: 'normal', fog: true, legends: true };
 export const DEFAULT_BOT: BotConfig = { level: 2, temperament: 'balanced' };
 
 /** Sur une petite carte au hasard, au-delà de quatre royaumes les palais se touchent : elle passe en taille moyenne. */

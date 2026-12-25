@@ -23,7 +23,7 @@ const alive = (b: Bubble): boolean => b.life - b.t > FOLD;
 const fold = (b: Bubble): void => { b.t = Math.max(b.t, b.life - FOLD); };
 /** Les répliques qui comptent passent devant les banalités. */
 const WEIGHT: Record<SpeechKind, number> = {
-  recruited: 3, flagAccept: 3, flagRefuse: 4, resurrected: 4, levelUp: 3, flee: 2, raid: 2, defend: 2, kill: 1, shop: 1, rest: 1, explore: 1, idle: 0,
+  recruited: 3, flagAccept: 3, flagRefuse: 4, resurrected: 4, levelUp: 3, item: 4, flee: 2, raid: 2, defend: 2, kill: 1, shop: 1, rest: 1, explore: 1, idle: 0,
 };
 
 export class Speech {

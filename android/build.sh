@@ -11,7 +11,7 @@ platform=$sdk/platforms/$(ls "$sdk/platforms" | grep -E '^android-(3[5-9]|[4-9][
 echo "Outils : $tools ; plateforme : $platform"
 v=$(node -p "require('../package.json').version"); IFS=. read -r a b c <<< "$v"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-cp -r res "$tmp/res"; cp ../public/icons/icon-maskable-512.png "$tmp/res/drawable/icon_front.png"
+cp -r res "$tmp/res"; mkdir -p "$tmp/res/drawable"; cp ../public/icons/icon-maskable-512.png "$tmp/res/drawable/icon_front.png"
 mkdir -p "$tmp/gen" "$tmp/classes" "$tmp/dex" "$(dirname "$out")"
 "$tools/aapt2" compile --dir "$tmp/res" -o "$tmp/res.zip"
 "$tools/aapt2" link -o "$tmp/base.apk" -I "$platform/android.jar" --manifest AndroidManifest.xml --java "$tmp/gen" \

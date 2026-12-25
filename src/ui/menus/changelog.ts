@@ -6,6 +6,9 @@ import type { Pair } from '../../i18n/content/kit.ts';
 
 export interface Release { version: string; /** AAAA-MM-JJ */ date: string; notes: readonly Pair[] }
 export const CHANGELOG: readonly Release[] = [
+  { version: '0.3.2', date: '2026-12-25', notes: [
+    ['Un bâtiment en cours d\'amélioration se couvre d\'un échafaudage et de marteaux au travail, avec sa barre d\'avancement.', 'A building being upgraded now gets scaffolding and busy hammers, with a progress bar.'],
+  ] },
   { version: '0.3.1', date: '2026-12-25', notes: [
     ['Le numéro de version et ce journal s\'affichent sur l\'écran d\'accueil.', 'The version number and this journal now appear on the title screen.'],
   ] },

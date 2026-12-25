@@ -170,10 +170,14 @@ export function createGameAudio(session: GameSession, view: GameView): { dispose
     if (b) at(name, b.x + s, b.y + s);
   };
 
-  /** Coups de marteau : un chantier visible qui avance s'entend. */
+  /** Coups de marteau : un chantier visible qui avance s'entend, une amélioration aussi, plus doucement. */
   const hammer = (): void => {
     for (const b of session.sim.state.buildings) {
-      if (b.progress >= 1) { sites.delete(b.id); continue; }
+      if (b.progress >= 1) {
+        sites.delete(b.id);
+        if (b.queue[0]?.kind === 'upgrade' && Math.random() < 0.35) { const s = (BUILDINGS[b.type]?.size ?? 2) / 2; at('build.hammer', b.x + s, b.y + s, 0.55, 0.15); }
+        continue;
+      }
       const before = sites.get(b.id) ?? b.progress;
       sites.set(b.id, b.progress);
       if (b.progress > before && Math.random() < 0.55) { const s = (BUILDINGS[b.type]?.size ?? 2) / 2; at('build.hammer', b.x + s, b.y + s, 0.9, 0.15); }

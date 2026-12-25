@@ -18,6 +18,8 @@ export const FRONT = 0.34;
 /** Terre battue sous les bâtiments : plus foncée que le sol, le bord crème des façades s'y lit bien. */
 const EARTH: Record<BiomeId, RGB> = { meadow: hexRgb('#a5815a'), snow: hexRgb('#8b8580'), desert: hexRgb('#a3714a'), swamp: hexRgb('#6c5a46') };
 
+/** Secondes entre deux coups de marteau pendant une amélioration. */
+const KNOCK = 0.55;
 /** Feuille glissée sous le socle d'un bâtiment choisi ou survolé. */
 export const PICKED: RGB = [0.90, 0.67, 0.19], POINTED: RGB = [0.95, 0.90, 0.78];
 
@@ -41,6 +43,10 @@ export interface BuildingView {
   shown: number;                  // avancée affichée du chantier, lissée
   open: number;                   // s depuis l'apparition
   bounce: number; hit: number; done: number;
+  /** Amélioration en cours : avancée 0..1, ou -1 ; s depuis son début, puis depuis sa fin. */
+  works: number; worksIn: number; worksOut: number;
+  /** Dernier coup de marteau entendu : chacun fait voler ses éclats une seule fois. */
+  knock: number;
   hurtAt: number;
   smoke: number;
   onScreen: boolean;
@@ -98,6 +104,9 @@ export class Buildings {
       if (!seen) continue;
       if (b.level !== v.level || b.owner !== v.owner) { v.level = b.level; v.owner = b.owner; this.dress(c, v); }
       v.gold = b.gold; v.hp = b.hp; v.maxHp = def.hp[b.level - 1] ?? def.hp[0]!; v.progress = b.progress;
+      const top = b.queue[0], works = b.progress >= 1 && top?.kind === 'upgrade' ? 1 - top.ticksLeft / Math.max(1, top.ticksTotal) : -1;
+      if (works >= 0 && v.works < 0) v.worksIn = 0; else if (works < 0 && v.works >= 0) v.worksOut = 0;
+      v.works = works;
       if (b.hurtAt > v.hurtAt) { if (b.hurtAt >= s.tick - 2) v.hit = 0; v.hurtAt = b.hurtAt; }
     }
     for (const v of this.views.values()) {
@@ -134,7 +143,7 @@ export class Buildings {
   draw(c: Ctx): void {
     const { stand: L, dt } = c, d = L.d;
     for (const v of this.views.values()) {
-      v.open += dt; v.bounce += dt; v.hit += dt; v.done += dt;
+      v.open += dt; v.bounce += dt; v.hit += dt; v.done += dt; v.worksIn += dt; v.worksOut += dt;
       v.shown = v.progress >= 1 ? 1 : lerp(v.shown, v.progress, damp(3, dt));
       v.onScreen = c.cam.sees(v.ax, v.ay, v.w * 0.8, v.tall * 1.1);
       if (!v.onScreen) continue;
@@ -147,19 +156,22 @@ export class Buildings {
       // Chantier : la carte se relève à mesure que les bâtisseurs travaillent.
       const up = building ? clamp01(0.12 + v.shown * 0.9) : 1;
       const spring = v.bounce < 1.2 ? wobble(v.bounce, 17, 4.6) * 0.2 : 0;
+      // Chaque coup de marteau tasse un peu la façade.
+      const tap = v.works >= 0 && !c.cam.steady ? Math.max(0, 1 - ((v.worksIn / KNOCK) % 1) * 5) * 0.022 : 0;
       const shake = v.hit < 0.4 ? wobble(v.hit, 58, 9) : 0;
       d.reset();
       d.x = v.ax + RIGHT.x * shake * 0.07; d.y = v.ay + RIGHT.y * shake * 0.07;
       d.bias = -v.size * FRONT * Math.SQRT2 + (v.id % 11) * 0.002;
       d.w = v.w; d.tall = v.tall;
       d.lean = (1 - pop) * 1.1 + (1 - up) * 0.62;
-      d.sy = (1 + spring) * (0.86 + 0.14 * up) * (0.12 + 0.88 * pop); d.sx = 1 - spring * 0.45;
+      d.sy = (1 + spring - tap) * (0.86 + 0.14 * up) * (0.12 + 0.88 * pop); d.sx = 1 - spring * 0.45;
       if (building) d.dissolve = -Math.max(0.03, v.shown * v.ref.ay);
       d.roll = shake * 0.02;
       d.r = col[0]; d.g = col[1]; d.b = col[2];
       d.flash = v.hit < 0.12 ? (1 - v.hit / 0.12) * 0.45 : sel || hov ? 0.05 : 0;
       if (v.type === 'quest_chest') this.chest.draw(c, v, d); else L.put(v.ref);
-      if (building || v.done < 0.5) this.scaffolding(c, v, building);
+      if (building || v.done < 0.5) this.scaffolding(c, v, v.open, building ? 0 : v.done);
+      else if (v.works >= 0 || v.worksOut < 0.5) { this.scaffolding(c, v, v.worksIn, v.works >= 0 ? 0 : v.worksOut); if (v.works >= 0) this.builders(c, v); }
       if (v.seen) this.damage(c, v);
       if (v.gold >= 40 && isMine(c, v.owner) && !building) this.taxes(c, v);
       this.bar(c, v, sel || hov, col);
@@ -210,8 +222,9 @@ export class Buildings {
     c.decals.pad(v.x + v.size / 2, v.y + v.size / 2, r, EARTH[c.map.biome], v.owner >= 0 ? colorOf(c, v.owner) : null);
   }
 
-  private scaffolding(c: Ctx, v: BuildingView, building: boolean): void {
-    const d = c.stand.d, k = clamp01(v.open / 0.35), out = building ? 0 : clamp01(v.done / 0.45);
+  /** `age` : s depuis qu'il est dressé ; `over` : s depuis la fin des travaux, 0 tant qu'ils durent. */
+  private scaffolding(c: Ctx, v: BuildingView, age: number, over: number): void {
+    const d = c.stand.d, k = clamp01(age / 0.35), out = clamp01(over / 0.45);
     if (out >= 1) return;
     // Appuyé sur un côté : on voit le bâtiment monter à côté.
     const w = v.size * 0.72;
@@ -223,9 +236,34 @@ export class Buildings {
     c.stand.put(this.scaffold);
   }
 
+  /** Amélioration : deux marteaux de papier tapent à tour de rôle sur la façade, et des copeaux s'envolent. */
+  private builders(c: Ctx, v: BuildingView): void {
+    const calm = c.cam.steady, beat = v.worksIn / KNOCK, size = (0.42 + v.size * 0.09) * easeOutBack(clamp01(v.worksIn / 0.4));
+    // Endroit du k-ième coup du marteau i : à gauche ou à droite, jamais deux fois le même.
+    const lx = (i: number, k: number): number => v.mid + (i ? 1 : -1) * v.w * (0.1 + 0.17 * hash2(v.id, k, 20 + i)), ly = (i: number, k: number): number => v.top * (0.2 + 0.42 * hash2(v.id, k, 40 + i));
+    for (let i = 0; i < 2; i++) {
+      // Il rebondit, se déplace en l'air, puis s'abat d'un coup ; les deux alternent.
+      const k = Math.floor((beat + i) / 2), t = calm ? 0.6 : (beat + i) / 2 - k, go = clamp01((t - 0.15) / 0.45), e = go * go * (3 - 2 * go), side = i ? 1 : -1;
+      const lift = t < 0.18 ? Math.sin((t / 0.18) * Math.PI * 0.5) : t < 0.84 ? 1 : 1 - ((t - 0.84) / 0.16) ** 2;
+      cardPoint(c, v.ax, v.ay, lerp(lx(i, k - 1), lx(i, k), e), lerp(ly(i, k - 1), ly(i, k), e), this.p);
+      c.world.put(c.atlas.get('hammer'), this.p.x + RIGHT.x * side * lift * 0.28, this.p.y + RIGHT.y * side * lift * 0.28, this.p.h + 0.12 + lift * 0.34, size, size, side * (0.35 - 1.15 * lift), 0.3, 1, 1, 1, 1);
+    }
+    const n = Math.floor(beat), i = n % 2;
+    if (calm || n === v.knock) return;
+    v.knock = n;
+    if (n < 2) return;
+    cardPoint(c, v.ax, v.ay, lx(i, (n + i) / 2 - 1), ly(i, (n + i) / 2 - 1), this.p);
+    const e = c.parts.e.reset();
+    e.x = this.p.x; e.y = this.p.y; e.h = this.p.h; e.bias = 0.25; e.speed = 1.1; e.up = 1.7; e.upVar = 0.9; e.gravity = 7; e.size = 0.15; e.grow = 0.9; e.life = 0.8; e.spin = 9;
+    c.parts.emit('splinter', 3);
+    e.speed = 0.35; e.up = 0.4; e.gravity = 0; e.drag = 1.5; e.size = 0.2; e.grow = 1.8; e.life = 0.6; e.spin = 1;
+    c.parts.emit('puffWhite', 1);
+  }
+
   private bar(c: Ctx, v: BuildingView, focus: boolean, col: RGB): void {
     const hurt = v.hp < v.maxHp * v.progress - 1;
-    if (v.progress >= 1 && !hurt && !focus) return;
+    const works = v.works >= 0;
+    if (v.progress >= 1 && !hurt && !focus && !works) return;
     if (v.def.role === 'lair' && !focus && !hurt) return;
     if (v.type === 'quest_altar') return;
     cardPoint(c, v.ax, v.ay, v.mid, v.top * (v.progress < 1 ? 0.8 : 1), this.p);
@@ -233,7 +271,9 @@ export class Buildings {
     if (v.progress < 1) {
       c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, v.shown, BAR.build, col[0], col[1], col[2], 0);
       if (hurt) c.bars.put(this.p.x, this.p.y, this.p.h, -8 - h - 5, w, h, v.hp / v.maxHp / Math.max(0.02, v.progress), BAR.life, col[0], col[1], col[2], 0);
-    } else c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, clamp01(v.hp / v.maxHp), v.def.role === 'quest' ? BAR.boss : BAR.life, col[0], col[1], col[2], focus && v.def.hp.length > 1 ? v.level : 0);
+    } else if (works && !hurt && !focus) c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, v.works, BAR.build, col[0], col[1], col[2], 0);
+    else c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, clamp01(v.hp / v.maxHp), v.def.role === 'quest' ? BAR.boss : BAR.life, col[0], col[1], col[2], focus && v.def.hp.length > 1 ? v.level : 0);
+    if (works && (hurt || focus)) c.bars.put(this.p.x, this.p.y, this.p.h, -8 - h - 5, w, h, v.works, BAR.build, col[0], col[1], col[2], 0);
     if (v.def.role === 'quest') shares(c, v.id, this.p.x, this.p.y, this.p.h, 3, w * 0.9);
   }
 
@@ -276,7 +316,7 @@ export class Buildings {
     const v: BuildingView = {
       id: b.id, type: b.type, owner: b.owner, label: `building.${b.type}`, x: b.x, y: b.y, size: s, level: b.level, hp: b.hp, maxHp: def.hp[0]!, progress: b.progress, gold: b.gold, def,
       ref: this.scaffold, w: 1, tall: 1, top: 1, mid: 0, ax: b.x + s / 2 + k, ay: b.y + s / 2 + k, mark: 0, seen: true,
-      shown: b.progress, open: 0, bounce: 9, hit: 9, done: 9, hurtAt: b.hurtAt, smoke: hash2(b.id, 1, 1), onScreen: false,
+      shown: b.progress, open: 0, bounce: 9, hit: 9, done: 9, works: -1, worksIn: 9, worksOut: 9, knock: 0, hurtAt: b.hurtAt, smoke: hash2(b.id, 1, 1), onScreen: false,
     };
     this.dress(c, v);
     return v;

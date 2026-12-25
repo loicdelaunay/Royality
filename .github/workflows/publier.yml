@@ -28,7 +28,7 @@ jobs:
         uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - if: steps.v.outputs.neuve == 'oui'
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
       - if: steps.v.outputs.neuve == 'oui'
         run: npx vitest run --retry 2 # les essais de vitesse dépendent de la machine prêtée
       - if: steps.v.outputs.neuve == 'oui'

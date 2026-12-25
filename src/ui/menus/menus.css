@@ -42,10 +42,11 @@
   @media (max-width: 1240px) and (min-height: 521px) { .title__more .k-glyph { display: none; } }
   /* Fenêtre basse : l'escarmouche et le multijoueur partagent une ligne, sous la campagne. */
   @media (max-height: 780px) and (min-width: 641px) {
-    .title__bills { grid-template-columns: 1fr 1fr; }
+    .title__bills { grid-template-columns: 1fr 1fr; width: min(28rem, 100%); }
     .title__bills > :nth-last-child(n + 3) { grid-column: 1 / -1; }
     .title__bills > :nth-last-child(-n + 2) { padding-inline: 0.8rem; gap: 0.7rem; }
-    @media (max-width: 1240px) and (min-height: 521px) { .title__bills > :nth-last-child(-n + 2) .bill__icon { display: none; } .title__bills > :nth-last-child(-n + 2) b { font-size: 1.5rem; } }
+    .title__bills > :nth-last-child(-n + 2) b { font-size: 1.45rem; }
+    @media (max-width: 1240px) and (min-height: 521px) { .title__bills > :nth-last-child(-n + 2) .bill__icon { display: none; } }
   }
   .bill { justify-content: flex-start; text-align: start; padding: 0.7rem 1.4rem; gap: 1.1rem; min-height: 4.4rem; }
   .bill__icon { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; }

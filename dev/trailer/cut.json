@@ -1,0 +1,20 @@
+{
+  "fps": 30,
+  "shots": [
+    { "id": "intro", "dur": 8.8 },
+    { "id": "build", "dur": 6.5 },
+    { "id": "heroes", "dur": 6.0 },
+    { "id": "bounty", "dur": 6.6 },
+    { "id": "human", "dur": 5.0 },
+    { "id": "elf", "dur": 5.2 },
+    { "id": "dwarf", "dur": 4.6 },
+    { "id": "undead", "dur": 6.6 },
+    { "id": "multi", "dur": 7.3 },
+    { "id": "face", "dur": 3.4 },
+    { "id": "storm", "dur": 2.4 },
+    { "id": "stars", "dur": 2.2 },
+    { "id": "quake", "dur": 2.2 },
+    { "id": "fall", "dur": 4.5 },
+    { "id": "outro", "dur": 7.7 }
+  ]
+}

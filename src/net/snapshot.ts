@@ -1,6 +1,7 @@
 /** Transport d'un instantané : JSON → gzip → base64 → morceaux, et retour. */
-import type { MatchConfig } from '../sim/types.ts';
+import { TICKS_PER_TURN, type MatchConfig } from '../sim/types.ts';
 import type { PeerId, PeerMsg } from './protocol.ts';
+import { isObj } from './validate.ts';
 
 type Begin = Extract<PeerMsg, { t: 'snapBegin' }>;
 type Chunk = Extract<PeerMsg, { t: 'snapChunk' }>;
@@ -55,6 +56,14 @@ export interface Snapshot {
   json: string; turn: number; config: MatchConfig; peers: (PeerId | null)[]; matchId: string; acks: number[]; epoch: number; from: PeerId;
 }
 
+/** L'état correspond-il à son en-tête ? Un tick décalé ferait diverger la partie sans que les empreintes le voient. */
+function coherent(s: Snapshot): boolean {
+  try {
+    const st: unknown = JSON.parse(s.json);
+    return isObj(st) && st.tick === (s.turn + 1) * TICKS_PER_TURN && Array.isArray(st.players) && st.players.length === s.config.players.length && st.players.every(isObj);
+  } catch { return false; }
+}
+
 /**
  * Demande un instantané et le reconstitue. Si le premier pair sollicité ne répond pas (hôte à l'onglet caché…),
  * le suivant est essayé.
@@ -69,9 +78,9 @@ export class SnapshotFetcher {
   private readonly ask: (peer: PeerId) => void;
   private readonly candidates: () => PeerId[];
   private readonly retryMs: number;
-  private readonly done: (s: Snapshot) => void;
+  private readonly done: (s: Snapshot) => boolean;
 
-  constructor(o: { ask(peer: PeerId): void; candidates(): PeerId[]; retryMs: number; done(s: Snapshot): void }) {
+  constructor(o: { ask(peer: PeerId): void; candidates(): PeerId[]; retryMs: number; /** Rend false si l'état s'avère inutilisable : le pair suivant sera sollicité. */ done(s: Snapshot): boolean }) {
     this.ask = (p) => o.ask(p); this.candidates = () => o.candidates(); this.retryMs = o.retryMs; this.done = (s) => o.done(s);
   }
   get active(): boolean { return this.wanted; }
@@ -106,8 +115,11 @@ export class SnapshotFetcher {
     const b = c.begin;
     unpack({ bytes: b.bytes, chunks: c.parts }).then((json) => {
       if (job !== this.job) return;
+      const others = this.wanted ? this.asked.filter((p) => p !== from) : [];
       this.wanted = false; this.askedAt = 0; this.heardAt = 0;
-      this.done({ json, turn: b.turn, config: b.config, peers: b.peers, matchId: b.matchId, acks: b.acks ?? [], epoch: b.epoch ?? 0, from });
+      const s: Snapshot = { json, turn: b.turn, config: b.config, peers: b.peers, matchId: b.matchId, acks: b.acks ?? [], epoch: b.epoch ?? 0, from };
+      if (coherent(s) && this.done(s)) return;
+      this.wanted = true; this.askedAt = Date.now(); this.asked = [...others, from];
     }, () => { /* illisible : tick() redemandera */ });
   }
 }

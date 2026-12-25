@@ -20,7 +20,7 @@ const BASE: Record<Exclude<BuildingRole, 'lair' | 'unique'>, Shape> = {
     upgrades: [{ cost: 380, ticks: 28 * S, palace: 2 }] },
   guild3: { size: 3, cost: 520, buildTicks: 32 * S, hp: [700, 950], armor: 2, sight: 7, palace: 1, limit: 2, playerBuilt: true, capacity: [3, 4],
     upgrades: [{ cost: 450, ticks: 32 * S, palace: 2 }] },
-  guild4: { size: 3, cost: 650, buildTicks: 38 * S, hp: [650, 900], armor: 2, sight: 8, palace: 2, limit: 2, playerBuilt: true, capacity: [3, 4],
+  guild4: { size: 3, cost: 580, buildTicks: 38 * S, hp: [650, 900], armor: 2, sight: 8, palace: 2, limit: 2, playerBuilt: true, capacity: [3, 4],
     upgrades: [{ cost: 550, ticks: 36 * S, palace: 3 }] },
   market: { size: 3, cost: 500, buildTicks: 26 * S, hp: [600, 800], armor: 1, sight: 6, palace: 1, limit: 2, playerBuilt: true, income: [70, 120],
     upgrades: [{ cost: 450, ticks: 28 * S, palace: 2 }], research: ['potions', 'trinkets'] },

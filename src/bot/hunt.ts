@@ -1,5 +1,5 @@
 /** Chasse aux tanières : une prime sur la plus gênante que nos héros peuvent vraiment nettoyer. */
-import { BUILDINGS, LAIRS, UNITS } from '../sim/content/index.ts';
+import { LAIRS, RULES, UNITS } from '../sim/content/index.ts';
 import { monsterGrowth } from '../sim/systems/stats.ts';
 import type { UnitDef } from '../sim/types.ts';
 import type { Sighting } from './memory.ts';
@@ -12,7 +12,7 @@ function defStrength(d: UnitDef): number {
   return a ? Math.sqrt((((a.min + a.max) * 5) / a.cooldown) * d.hp * (1 + 0.06 * d.armor)) * (a.range > 2 ? 1.2 : 1) : 0;
 }
 /** Force de la bande d'une tanière connue, au pire. */
-export function lairPower(r: Realm, type: string): number {
+function lairPower(r: Realm, type: string): number {
   const l = LAIRS[type]!;
   let s = 0;
   for (const id of l.spawns) s += defStrength(UNITS[id]!);
@@ -41,9 +41,8 @@ export function hunt(r: Realm): void {
     if (s > score) { score = s; best = k; }
   }
   if (!best) return;
-  const tier = LAIRS[best.type]!.tier, gold = [0, w.hunt1, w.hunt2, w.hunt3][tier]!;
+  const tier = LAIRS[best.type]!.tier, gold = Math.max(1, Math.round([0, w.hunt1, w.hunt2, w.hunt3][tier]! / RULES.flagStep)) * RULES.flagStep;
   if (r.gold < gold + (prof.tactics ? 120 : 350)) return;
   if (!r.sim.building(best.id)) { r.mem.known = r.mem.known.filter((k) => k !== best); return; }
   r.order({ t: 'flag', kind: 'attack', x: midX(best), y: midY(best), target: best.id, gold }, gold);
 }
-export const isLair = (type: string): boolean => BUILDINGS[type]!.role === 'lair';

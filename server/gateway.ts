@@ -5,7 +5,7 @@ import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import type { ServerErrorCode, ServerMsg } from '../src/net/protocol.ts';
 import type { ServerConfig } from './config.ts';
 import type { Hub, Session } from './hub.ts';
-import { clientIp, isLoopbackHost, lanAddresses, networkOf, requestOrigin, type Network } from './ip.ts';
+import { clientIp, forwardedFor, isLoopbackHost, lanAddresses, networkOf, requestOrigin, trusts, type Network } from './ip.ts';
 import { Bucket, KeyedBuckets } from './limits.ts';
 import type { Member } from './rooms.ts';
 
@@ -106,6 +106,24 @@ export function originAllowed(req: IncomingMessage, cfg: ServerConfig): boolean 
   return o.host !== '' && (bareHost(o.host) === host || o.hostname === host);
 }
 
+/** Adresse de la page, pour les liens d'invitation ; null si Host est inexploitable et qu'aucune Origin ne le remplace. */
+function pageOf(req: IncomingMessage, cfg: ServerConfig): URL | null {
+  const seen = requestOrigin(req, cfg), from = req.headers.origin;
+  const page = cfg.publicUrl ?? (from && URL.canParse(from) ? from : `${seen.proto}://${seen.host}`);
+  if (!URL.canParse(page)) return null;
+  const url = new URL(page);
+  url.host = shareableHost(url.host);
+  return url;
+}
+
+/** Réglage de proxy qui ferait confondre les joueurs entre eux, ou null si tout concorde. */
+export function proxyProblem(req: IncomingMessage, cfg: ServerConfig): string | null {
+  const said = forwardedFor(req).length;
+  if (cfg.trustProxy === 0) return said ? 'Un proxy est devant le serveur mais TRUST_PROXY n’est pas réglé : tous les joueurs semblent avoir la même adresse. Ajoutez TRUST_PROXY=1.' : null;
+  if (!trusts(req, cfg) || said >= cfg.trustProxy) return null;
+  return `TRUST_PROXY vaut ${cfg.trustProxy}, mais X-Forwarded-For contient ${said} adresse${said > 1 ? 's' : ''} : des joueurs peuvent être confondus. Mettez le nombre exact de proxys et vérifiez que chacun ajoute l’adresse qu’il voit.`;
+}
+
 export interface Gateway { readonly connections: number; close(): Promise<void> }
 
 export function attachGateway(http: Server, hub: Hub, cfg: ServerConfig, warn: (msg: string) => void): Gateway {
@@ -120,31 +138,31 @@ export function attachGateway(http: Server, hub: Hub, cfg: ServerConfig, warn: (
     socket.on('error', () => socket.destroy());
     if ((req.url ?? '').split('?')[0] !== '/ws') return refuse(socket, '404 Not Found');
     if (!originAllowed(req, cfg)) return refuse(socket, '403 Forbidden');
-    if (cfg.trustProxy === 0 && req.headers['x-forwarded-for'] !== undefined && !warnedProxy) {
-      warnedProxy = true;
-      warn('Un proxy est devant le serveur mais TRUST_PROXY n’est pas réglé : tous les joueurs semblent avoir la même adresse. Ajoutez TRUST_PROXY=1.');
-    }
+    const page = pageOf(req, cfg);
+    if (!page) return refuse(socket, '400 Bad Request');
+    const problem = warnedProxy ? null : proxyProblem(req, cfg);
+    if (problem) { warnedProxy = true; warn(problem); }
     const ip = clientIp(req, cfg), net = networkOf(ip), key = quotaKey(ip, net);
     let same = 0;
     for (const s of sessions) if (s.ip === key) same++;
     if (sessions.size >= L.maxConnections) return refuse(socket, '503 Service Unavailable');
     if (same >= L.maxConnectionsPerIp || !opens.get(key).allow()) return refuse(socket, '429 Too Many Requests');
     wss.handleUpgrade(req, socket, head, (ws) => {
-      const seen = requestOrigin(req, cfg);
-      const host = shareableHost(seen.host || 'localhost');
-      const page = cfg.publicUrl ?? (req.headers.origin && URL.canParse(req.headers.origin) ? req.headers.origin : `${seen.proto}://${seen.host}`);
-      const pageUrl = new URL(page);
-      pageUrl.host = shareableHost(pageUrl.host);
+      const host = shareableHost(requestOrigin(req, cfg).host || 'localhost');
       const stunHost = cfg.stunHost ?? host.replace(/:\d+$/, '');
       const ice = cfg.stunPort ? [{ urls: [`stun:${stunHost}:${cfg.stunPort}`] }] : [];
-      const s = new WsSession(ws, cfg, net, key, ipBytes.get(key), ice, pageUrl.origin);
+      const s = new WsSession(ws, cfg, net, key, ipBytes.get(key), ice, page.origin);
       sessions.add(s);
       ws.on('message', (data: RawData, binary: boolean) => {
         if (s.closed) return;
         s.seenAt = Date.now();
         if (!s.chargeMessage()) return;
         if (binary) return s.fault();
-        hub.handle(s, (data as Buffer).toString('utf8'));
+        // Une erreur imprévue ne doit coûter que la connexion fautive : non rattrapée, elle arrêterait le serveur et toutes les parties.
+        try { hub.handle(s, (data as Buffer).toString('utf8')); } catch (e) {
+          warn(`Connexion fermée après une erreur : ${e instanceof Error ? e.stack ?? e.message : String(e)}`);
+          s.close(1011, 'error');
+        }
       });
       ws.on('error', () => { /* 'close' suit toujours */ });
       ws.on('close', () => { s.dispose(); sessions.delete(s); hub.disconnected(s, s.mute ? s.seenAt : Date.now()); });

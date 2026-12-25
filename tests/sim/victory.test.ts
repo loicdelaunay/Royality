@@ -65,7 +65,8 @@ describe('élimination et victoire', () => {
     const s = setup(), g = s.player(0).gold;
     order(s, 0, { t: 'setBot', bot: { level: 2, temperament: 'balanced' } });
     order(s, 0, { t: 'setBot', bot: null });
-    expect(s.player(0).gold).toBeGreaterThanOrEqual(g);
+    // L'IA a pu acheter dès son premier tour, mais rien ne s'évapore.
+    expect(s.player(0).gold + s.player(0).stats.goldSpent).toBeGreaterThanOrEqual(g);
     expect(s.player(0).alive).toBe(true);
   });
 });

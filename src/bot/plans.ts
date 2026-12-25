@@ -23,7 +23,7 @@ export const PLANS: Record<RaceId, RacePlan> = {
       economic: ['guild1', 'hero', 'market', 'potions', 'post', 'inn', 'hero', 'guild2', 'hero', 'palace', 'tower', 'forge', 'weapon1', 'guild3', 'hero'],
     },
     expert: ['guild1', 'hero', 'market', 'potions', 'hero', 'post', 'forge', 'weapon1', 'tower', 'armor1', 'guild2', 'hero', 'palace', 'hero', 'guild3', 'hero'],
-    guilds: ['guild1', 'guild2', 'guild3', 'guild1', 'guild4', 'guild2', 'guild4', 'guild3', 'guild1', 'guild2'],
+    guilds: ['guild1', 'guild2', 'guild3', 'guild4', 'guild1', 'guild2', 'guild4', 'guild3', 'guild1', 'guild2'],
     posts: 1.05, towers: 1, unique: 1.3, sanctum: 1,
   },
   // Guetteurs : des archers dès le début, et des guildes en lisière pour l'or des forêts.
@@ -45,7 +45,7 @@ export const PLANS: Record<RaceId, RacePlan> = {
       economic: ['guild1', 'hero', 'post', 'market', 'potions', 'post', 'forge', 'weapon1', 'tower', 'armor1', 'guild2', 'hero', 'palace', 'hero', 'tower', 'guild3', 'hero'],
     },
     expert: ['guild1', 'hero', 'market', 'potions', 'hero', 'post', 'forge', 'weapon1', 'tower', 'armor1', 'guild2', 'hero', 'palace', 'hero', 'guild3', 'hero'],
-    guilds: ['guild1', 'guild2', 'guild3', 'guild1', 'guild4', 'guild2', 'guild4', 'guild1', 'guild3', 'guild2'],
+    guilds: ['guild1', 'guild2', 'guild3', 'guild4', 'guild1', 'guild2', 'guild4', 'guild1', 'guild3', 'guild2'],
     posts: 1.45, towers: 1.25, unique: 0.8, sanctum: 0.9,
   },
   // Meute : beaucoup de goules bon marché, le nécromancien dès qu'il y a des morts à relever.
@@ -56,7 +56,7 @@ export const PLANS: Record<RaceId, RacePlan> = {
       economic: ['guild2', 'hero', 'hero', 'market', 'potions', 'post', 'guild1', 'hero', 'palace', 'inn', 'tower', 'guild3', 'forge', 'weapon1', 'hero'],
     },
     expert: ['guild2', 'hero', 'hero', 'hero', 'market', 'potions', 'hero', 'guild1', 'post', 'forge', 'weapon1', 'tower', 'armor1', 'palace', 'hero', 'guild3', 'hero'],
-    guilds: ['guild2', 'guild1', 'guild3', 'guild2', 'guild4', 'guild1', 'guild3', 'guild1', 'guild4', 'guild2'],
+    guilds: ['guild2', 'guild1', 'guild3', 'guild4', 'guild2', 'guild1', 'guild3', 'guild1', 'guild4', 'guild2'],
     posts: 0.95, towers: 0.85, unique: 1.15, sanctum: 1.05,
   },
 };

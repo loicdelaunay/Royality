@@ -36,7 +36,15 @@ Choisissez selon l’endroit où tourne **votre proxy**.
 
 Dans les deux premiers cas, le jeu n’écoute qu’en local, sur `127.0.0.1:8787`. Port déjà pris ? Changez `HTTP_PORT` dans `.env`, puis le même numéro dans le proxy.
 
+**Autre proxy, ou configuration maison ?** Les quotas, les bannissements et « mon réseau » reposent sur l’adresse lue dans `X-Forwarded-For`. Deux règles :
+
+- le proxy **ajoute** à cet en-tête l’adresse qu’il voit, ou l’**écrase** avec elle. Il ne recopie jamais tel quel celui du visiteur : chacun choisirait alors son adresse. Avec Nginx, c’est `$proxy_add_x_forwarded_for` ou `$remote_addr`, jamais `$http_x_forwarded_for` ;
+- `TRUST_PROXY` est le nombre **exact** de proxys traversés. Trop grand, il croit une adresse écrite par le visiteur ; trop petit, il confond les joueurs entre eux. Le journal du jeu le signale quand l’en-tête est trop court.
+
+Ne publiez pas non plus le port 8787 sur Internet : il doit rester réservé au proxy, comme dans les fichiers fournis.
+
 **Cloudflare (nuage orange) devant votre proxy ?** Mettez `TRUST_PROXY=2` et `STUN_HOST=<IP du VPS>` : Cloudflare ne transmet pas l’UDP.
+Caddy et Traefik jettent d’office le `X-Forwarded-For` reçu : déclarez-leur en plus les [adresses de Cloudflare](https://www.cloudflare.com/ips/) comme sûres (`trusted_proxies static …` pour Caddy, `forwardedHeaders.trustedIPs` du point d’entrée pour Traefik), sinon le jeu ne verra que Cloudflare.
 
 ### 4. Ouvrir le port STUN
 
@@ -106,7 +114,7 @@ Les autres appareils du Wi-Fi ouvrent la seconde adresse. Les salons créés à 
 |---|---|
 | La page s’affiche, mais la connexion au serveur échoue | Le proxy ne laisse pas passer le WebSocket : lignes `Upgrade` et `Connection` manquantes (Nginx), ou « Websockets Support » décoché (Nginx Proxy Manager). |
 | Idem, et le navigateur indique « 403 » sur `/ws` | L’adresse de la page et celle que reçoit le jeu diffèrent. Transmettez l’en-tête `Host` (`proxy_set_header Host $host;`) ou renseignez `PUBLIC_URL`. |
-| Des inconnus apparaissent dans « mon réseau », ou erreur « trop de demandes » pour tout le monde | Le jeu voit tous les joueurs avec l’adresse du proxy. Mettez `TRUST_PROXY=1` et vérifiez que le proxy envoie `X-Forwarded-For`. Si le proxy est sur une autre machine, mettez son IP dans `TRUSTED_PROXIES`. |
+| Des inconnus apparaissent dans « mon réseau », ou erreur « trop de demandes » pour tout le monde | Le jeu voit tous les joueurs avec l’adresse du proxy. Mettez `TRUST_PROXY=1` et vérifiez que le proxy envoie `X-Forwarded-For` (avec Cloudflare, voir la [fin de l’étape 3](#3-lancer)). Si le proxy est sur une autre machine, mettez son IP dans `TRUSTED_PROXIES`. |
 | Le lien d’invitation ou le QR code mène à une mauvaise adresse | Renseignez `PUBLIC_URL`. |
 | Les parties privées restent en « relais » | Port 3478/udp fermé chez l’hébergeur, `STUN_HOST` manquant derrière Cloudflare, ou réseau d’un joueur trop strict. |
 | « 502 Bad Gateway » | Conteneur arrêté ou mauvais port : `docker compose ps`, puis `docker compose logs royality`. |
@@ -119,7 +127,7 @@ Ils vont dans `.env` (Docker) ou dans l’environnement (`npm start`). Une valeu
 | Variable | Défaut | Rôle |
 |---|---|---|
 | `PUBLIC_URL` | déduite de la page | Adresse du jeu, pour les liens d’invitation |
-| `TRUST_PROXY` | `1` avec Docker, `0` sinon | Nombre de proxys devant le jeu. À `0`, `X-Forwarded-For` n’est **jamais** cru |
+| `TRUST_PROXY` | `1` avec Docker, `0` sinon | Nombre exact de proxys devant le jeu. À `0`, `X-Forwarded-For` n’est **jamais** cru |
 | `TRUSTED_PROXIES` | vide | IP publiques de proxys situés sur d’autres machines |
 | `ALLOWED_ORIGINS` | le site lui-même | Sites autorisés à ouvrir une connexion de jeu |
 | `HTTP_PORT` | `8787` | Port local publié par Docker |

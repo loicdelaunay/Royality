@@ -41,4 +41,4 @@ const STANDARD: Weights = {
 };
 const EXPERT: Weights = { save: 56, hoard: 74.9, quotaBase: 1.853, quotaSlope: 0.686, quotaLate: 0.244, recruit: 45.9, recruitNeed: 15, recruitIdle: 47, variety: 22.7, fallen: 79.7, fallenLevel: 3.7, fallenGear: 2.432, guildNeed: 57.5, guildIdle: 56.3, post: 73.6, postStep: 4.4, market: 72.5, market2: 64.3, forge: 73.1, inn: 70, inn2: 50, unique: 67, sanctum: 64.2, tower: 59.6, towerBurn: 7.3, towerPace: 0.176, towerScar: 0.82, palace2: 51.9, palace2Slope: 4.6, palace3: 38.7, palace3Slope: 3.7, palaceThin: 15, upPost: 68.2, upMarket: 60.3, upForge: 51.7, upSanctum: 55.2, upUnique: 55, upTower: 43.5, upGuildFull: 47.5, upGuild: 39.6, potions: 72.7, trinkets: 58.1, weapon1: 66.8, armor1: 69, weapon2: 63.7, armor2: 54.3, weapon3: 63.9, armor3: 52.8, book: 5425, hunt1: 102.8, hunt2: 157, hunt3: 379, huntOdds: 1.483, yield: 1.143, guard: 1.493, odds: 1.2, chest: 232 };
 
-export const weightsOf = (level: BotLevel, _slot: number): Weights => (level >= 3 ? EXPERT : STANDARD);
+export const weightsOf = (level: BotLevel): Weights => (level >= 3 ? EXPERT : STANDARD);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { RULES, siegeFervor } from '../../src/sim/content/index.ts';
+import { damageBuilding } from '../../src/sim/systems/combat.ts';
 import type { SimEvent } from '../../src/sim/types.ts';
-import { flatMap, putBuilding, putHero, putUnit, run, setup, until } from './helpers.ts';
+import { flatMap, putBuilding, putHero, putUnit, run, setup, until, world } from './helpers.ts';
 
 describe('défenses', () => {
   it('le palais et ses gardes abattent un intrus, puis les gardes réapparaissent', () => {
@@ -41,5 +43,19 @@ describe('défenses', () => {
     expect(friendly).toBe(0);
     expect(foe.hp).toBeLessThan(900);
     expect([a.hp, b.hp]).not.toEqual(start);
+  });
+  it('la ferveur de siège use les murs des royaumes avec le temps, jamais du fait des monstres', () => {
+    const hit = (tick: number, by: number): number => {
+      const s = setup(), b = putBuilding(s, 0, 'market', 20, 20);
+      s.state.tick = tick;
+      const before = b.hp;
+      damageBuilding(world(s), b, 100, 'blunt', by, 0);
+      return before - b.hp;
+    };
+    const late = RULES.siegeFrom + 6000, end = RULES.siegeFrom + 600000;
+    expect(hit(RULES.siegeFrom, 1)).toBe(hit(0, 1));
+    expect(Math.abs(hit(late, 1) - hit(0, 1) * siegeFervor(late))).toBeLessThanOrEqual(2);
+    expect(siegeFervor(end)).toBe(RULES.siegeMax);
+    expect(hit(late, -1)).toBe(hit(0, -1));
   });
 });

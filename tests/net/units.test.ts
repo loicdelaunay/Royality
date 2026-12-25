@@ -1,22 +1,26 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createSocket } from 'node:dgram';
-import { request, type IncomingHttpHeaders } from 'node:http';
+import { request, type IncomingHttpHeaders, type IncomingMessage } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../../server/app.ts';
 import { loadConfig } from '../../server/config.ts';
-import { ipv6Groups, networkOf, normalizeIp, sameNetwork } from '../../server/ip.ts';
+import { proxyProblem } from '../../server/gateway.ts';
+import { clientIp, ipv6Groups, networkOf, normalizeIp, sameNetwork } from '../../server/ip.ts';
 import { acceptName, isRude } from '../../server/names.ts';
 import { inlineHashes, isHashedAsset } from '../../server/static.ts';
 import { startStun, stunReply } from '../../server/stun.ts';
 import { cleanCode, cleanText, joinCodeFromUrl } from '../../src/net/text.ts';
-import { pack, unpack } from '../../src/net/snapshot.ts';
+import { pack, SnapshotFetcher, unpack } from '../../src/net/snapshot.ts';
 import { TurnLog } from '../../src/net/turnlog.ts';
-import { parseCommand, parsePeerMsg } from '../../src/net/validate.ts';
+import { createLobby } from '../../src/game/lobby.ts';
+import { parseCommand, parseLobby, parsePeerMsg } from '../../src/net/validate.ts';
+import { buildMap, FIXED_MAPS } from '../../src/sim/map/index.ts';
+import type { MapSpec, MatchConfig } from '../../src/sim/types.ts';
 import { loadTicket, saveTicket } from '../../src/net/storage.ts';
-import { memoryStores, testServer } from './harness.ts';
+import { memoryStores, sleep, testServer } from './harness.ts';
 
 describe('adresses', () => {
   it('normalise et regroupe', () => {
@@ -33,6 +37,21 @@ describe('adresses', () => {
     expect(same('::1', '10.0.0.3')).toBe(true);
     expect(same('127.0.0.1', '8.8.8.8')).toBe(false);
     expect(same('', '')).toBe(false);
+  });
+  it('X-Forwarded-For : seules comptent les entrées de nos proxys, et un mauvais TRUST_PROXY se signale', () => {
+    const req = (from: string, chain?: string): IncomingMessage => ({ socket: { remoteAddress: from }, headers: chain === undefined ? {} : { 'x-forwarded-for': chain } }) as unknown as IncomingMessage;
+    const cfg = (trustProxy: number, trustedProxies: string[] = []) => ({ ...loadConfig({}), trustProxy, trustedProxies });
+    expect(clientIp(req('127.0.0.1', '6.6.6.6, 203.0.113.1'), cfg(1))).toBe('203.0.113.1');
+    expect(clientIp(req('172.18.0.2', '6.6.6.6, 203.0.113.1, 198.51.100.4'), cfg(2))).toBe('203.0.113.1');
+    expect(clientIp(req('8.8.8.8', '203.0.113.1'), cfg(1))).toBe('8.8.8.8');
+    expect(clientIp(req('8.8.8.8', '203.0.113.1'), cfg(1, ['8.8.8.8']))).toBe('203.0.113.1');
+    // TRUST_PROXY trop grand : mieux vaut la seule adresse connue que celle du proxy, la même pour tous.
+    expect(clientIp(req('127.0.0.1', '203.0.113.1'), cfg(2))).toBe('203.0.113.1');
+    expect(clientIp(req('127.0.0.1'), cfg(1))).toBe('127.0.0.1');
+    expect(proxyProblem(req('127.0.0.1', '203.0.113.1'), cfg(0))).toMatch(/TRUST_PROXY=1/);
+    expect(proxyProblem(req('127.0.0.1', '203.0.113.1'), cfg(2))).toMatch(/TRUST_PROXY vaut 2/);
+    expect(proxyProblem(req('127.0.0.1'), cfg(1))).toMatch(/0 adresse/);
+    for (const [r, n] of [[req('127.0.0.1', '6.6.6.6, 203.0.113.1'), 1], [req('127.0.0.1', '203.0.113.1'), 1], [req('8.8.8.8'), 1], [req('192.168.1.4'), 0]] as const) expect(proxyProblem(r, cfg(n))).toBeNull();
   });
 });
 
@@ -192,7 +211,55 @@ describe('contrôle des messages', () => {
   });
 });
 
+describe('départs annoncés par un hôte', () => {
+  const config = (map: MapSpec, starts: readonly number[]): MatchConfig => ({
+    seed: 1, map, options: { startGold: 1500, monsters: 'normal', fog: true },
+    players: starts.map((start, slot) => ({ slot, name: `J${slot}`, race: 'human', color: slot, team: slot, start, bot: null })),
+  });
+  const passes = (map: MapSpec, starts: readonly number[]): boolean => parsePeerMsg({ t: 'start', config: config(map, starts), peers: starts.map(() => null), matchId: 'abc' }) !== null;
+  it('jamais hors de la carte, qu’elle soit fixe ou tirée au hasard', () => {
+    const maps: MapSpec[] = FIXED_MAPS.map((m) => ({ kind: 'fixed', id: m.id }));
+    for (const players of [2, 3, 6]) maps.push({ kind: 'random', seed: 40 + players, biome: 'meadow', size: 'medium', players });
+    for (const map of maps) {
+      const n = buildMap(map).starts.length, name = JSON.stringify(map);
+      expect(passes(map, [n - 1, 0]), name).toBe(true);
+      expect(passes(map, [0, n]), name).toBe(false);
+      expect(passes(map, Array.from({ length: n + 1 }, (_, i) => i)), name).toBe(false);
+    }
+    expect(passes({ kind: 'fixed', id: 'two_fords' }, [1, 1])).toBe(false);
+  });
+  it('ni dans l’état du salon', () => {
+    const l = createLobby('Anne', 'p1', { kind: 'fixed', id: 'two_fords' }, false);
+    const bad = (start: number[]): unknown => ({ ...l, slots: l.slots.map((s, i) => ({ ...s, start: start[i] ?? -1 })) });
+    expect(parseLobby(l)).toEqual(l);
+    expect(parseLobby(bad([1, 0]))).not.toBeNull();
+    expect(parseLobby(bad([5]))).toBeNull();
+    expect(parseLobby(bad([1, 1]))).toBeNull();
+  });
+});
+
 describe('instantané', () => {
+  it('état sans rapport avec son en-tête, ou refusé par la session : le pair suivant est sollicité', async () => {
+    const config: MatchConfig = { seed: 1, map: { kind: 'fixed', id: 'two_fords' }, options: { startGold: 1500, monsters: 'normal', fog: true }, players: [0, 1].map((slot) => ({ slot, name: 'x', race: 'elf', color: slot, team: slot, start: slot, bot: null })) };
+    const asked: string[] = [], kept: string[] = [];
+    const f = new SnapshotFetcher({ ask: (p) => asked.push(p), candidates: () => ['a', 'b', 'c'], retryMs: 0, done: (s) => { kept.push(s.from); return !s.json.includes('piège'); } });
+    const give = async (from: string, json: string): Promise<void> => {
+      const { bytes, chunks } = await pack(json);
+      f.receive(from, { t: 'snapBegin', turn: 9, bytes, chunks: chunks.length, config, peers: ['a', 'b'], matchId: 'm' }, false);
+      chunks.forEach((data, i) => f.receive(from, { t: 'snapChunk', i, data }, false));
+      await sleep(30);
+    };
+    f.want();
+    f.tick(Date.now());
+    for (const bad of ['{', 'null', '{"tick":20}', '{"tick":19,"players":[{},{}]}', '{"tick":20,"players":[{}]}', '{"tick":20,"players":[{},null]}']) await give('a', bad);
+    expect(kept).toEqual([]);
+    f.tick(Date.now());
+    await give('b', '{"tick":20,"players":[{},{}],"x":"piège"}');
+    expect([kept, f.active]).toEqual([['b'], true]);
+    f.tick(Date.now());
+    await give('c', '{"tick":20,"players":[{},{}]}');
+    expect([asked, kept, f.active]).toEqual([['a', 'b', 'c'], ['b', 'c'], false]);
+  });
   it('aller-retour, morceaux de 12 Ko au plus', async () => {
     const json = JSON.stringify(Array.from({ length: 30_000 }, (_, i) => ({ id: i, x: Math.sin(i), nom: 'é🏰' })));
     const p = await pack(json);

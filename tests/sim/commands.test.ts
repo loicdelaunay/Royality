@@ -160,10 +160,10 @@ describe('résurrection', () => {
     expect(s.guildRoster(g.id).dead).toBe(1);
     expect(s.state.buildings.some((b) => b.type === 'human_graveyard')).toBe(true);
     const cost = s.resurrectCost(0, u.id);
-    expect(cost).toBe(150 + 3 * RULES.resurrectPerLevel);
+    expect(cost).toBe(Math.round(UNITS['human_knight']!.cost! * RULES.resurrectCost) + 3 * RULES.resurrectPerLevel);
     accepted(s, 0, { t: 'resurrect', hero: u.id });
     refused(s, 0, { t: 'resurrect', hero: u.id }, 'limit');
-    until(s, 300, () => s.unit(u.id) !== undefined);
+    until(s, RULES.resurrectTicks + 50, () => s.unit(u.id) !== undefined);
     const back = s.unit(u.id)!;
     expect(back.hero).toMatchObject({ level: 4, weapon: 2, armor: 1 });
     expect(back.gold).toBe(0);

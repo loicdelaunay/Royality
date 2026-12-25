@@ -11,7 +11,7 @@ interface Aim { v: number; x: number; y: number; target: number }
 interface Fray { friends: Unit[]; foes: Unit[]; walls: Building[]; foePower: number; travellers: Unit[] }
 const NOTHING: Aim = { v: 0, x: 0, y: 0, target: 0 };
 /** Rendement exigé (valeur / coût) et pause entre deux sorts, selon le talent. */
-const YIELD = [99, 1.9, 1.45, 1.05], PAUSE = [0, 260, 70, 0];
+const YIELD = [99, 1.9, 1.5, 1.05], PAUSE = [0, 260, 70, 0];
 
 function gather(r: Realm): Fray {
   const all = [...r.heroes, ...r.allyHeroes].filter((u) => u.inside === 0), hostile = [...r.foes, ...r.beasts];

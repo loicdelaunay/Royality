@@ -34,7 +34,7 @@ describe('décisions', () => {
     until(s, 60, () => b.target === o.id);
     until(s, 300, () => !s.unit(o.id));
     expect(a.hero!.xp + b.hero!.xp).toBeGreaterThanOrEqual(17);
-    expect(a.gold + b.gold).toBe(18);
+    expect(a.gold + b.gold).toBe(UNITS['mon_goblin']!.bounty);
   });
   it('défend sa guilde attaquée', () => {
     const s = setup(), g = putBuilding(s, 0, 'guild1', 13, 8), h = putHero(s, 0, 0, 10, 16, { loyalty: 90, courage: 85 });
@@ -60,7 +60,7 @@ describe('décisions', () => {
     const s = setup(), h = putHero(s, 0, 0, 24, 24);
     for (let i = 0; i < 8; i++) { const r = putUnit(s, -1, 'mon_goblin', h.x + 0.7, h.y); r.hp = 1; h.hp = h.maxHp; until(s, 80, () => !s.unit(r.id)); }
     expect(h.hero!.level).toBeGreaterThanOrEqual(2);
-    expect(h.maxHp).toBe(Math.round(150 * (1 + 0.13 * (h.hero!.level - 1))));
+    expect(h.maxHp).toBe(Math.round(UNITS['human_knight']!.hp * (1 + UNITS['human_knight']!.growth! * (h.hero!.level - 1))));
   });
 });
 

@@ -38,7 +38,7 @@ Une seule ressource : l'or. Boucle : monstres et primes → bourse des héros �
 Comptoirs : constructibles uniquement sur un gisement libre (`map.deposits`), n'importe où d'exploré, sans limite de distance.
 - **Humains** : l'or récolté par les collecteurs est multiplié par `humanTaxBonus`. Caravansérail : envoie une caravane vers chaque comptoir/marché à soi ou allié à tour de rôle ; au retour, or = distance × `caravanGoldPerTile`.
 - **Elfes** : revenu des tuiles de forêt proches de leurs bâtiments (plafonné, chaque tuile comptée une fois, versé au palais) ; bâtiments qui se régénèrent et montent seuls de niveau (gratuit, lent). Arbre-Mère : soin de zone et compte double pour ses forêts.
-- **Nains** : comptoirs ×2, bâtiments plus solides et plus chers, Grand Canon.
+- **Nains** : comptoirs ×2, bâtiments plus solides mais plus longs à bâtir, Grand Canon.
 - **Morts-vivants** : chaque mort (ami ou ennemi) près de leurs héros/bâtiments rapporte des âmes = or direct ; un ennemi tué peut se relever en squelette ; vol de vie en mêlée ; ils n'achètent pas de nuit à l'auberge (leur auberge est une « Taverne sans joie » : seulement un revenu).
 
 ### Constructions

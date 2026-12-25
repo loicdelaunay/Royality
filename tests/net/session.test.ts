@@ -1,9 +1,11 @@
 /** La vraie simulation et la vraie session (src/game/session.ts), cadence réelle : 5 tours par seconde. */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startNet } from '../../src/game/session.ts';
 import type { GameSession } from '../../src/game/contracts.ts';
 import type { NetClient } from '../../src/net/api.ts';
 import { createNetClient } from '../../src/net/client.ts';
+import type { MatchNet } from '../../src/net/match.ts';
+import { pack } from '../../src/net/snapshot.ts';
 import type { NetTimings } from '../../src/net/timings.ts';
 import { buildingId } from '../../src/sim/content/index.ts';
 import { TICKS_PER_TURN } from '../../src/sim/types.ts';
@@ -96,6 +98,19 @@ describe('vraie partie', () => {
     await until('b revenu', () => b.turn >= a.turn - 3 && b.turn > 10, 10_000);
     const t = a.turn;
     await until('suite', () => seats.every((s) => s.turn > t + 12), 10_000);
+
+    // Un état que la vraie simulation refuse : c garde le sien, puis reçoit celui d'un autre joueur.
+    const c1 = c.net.match.peek()!.source as MatchNet, before = c.session!.sim, quiet = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const turn = Math.floor(before.state.tick / TICKS_PER_TURN) - 1;
+    const { bytes, chunks } = await pack(JSON.stringify({ ...before.state, tick: (turn + 1) * TICKS_PER_TURN, version: 999 }));
+    c1.receive(c1.hostId, { t: 'snapBegin', turn, bytes, chunks: chunks.length, config: c1.config, peers: [...c1.peers], matchId: c1.matchId });
+    chunks.forEach((data, i) => c1.receive(c1.hostId, { t: 'snapChunk', i, data }));
+    await until('refusé', () => quiet.mock.calls.length > 0);
+    expect(c.session!.sim).toBe(before);
+    await until('état sain', () => c1.resyncs === 1 && c.session!.sim !== before, 10_000);
+    quiet.mockRestore();
+    const u = a.turn;
+    await until('suite après l’état piégé', () => seats.every((s) => s.turn > u + 12), 10_000);
     let compared = 0;
     for (const [n, h] of a.hashes) for (const s of [b, c]) if (s.hashes.has(n)) { compared++; expect(s.hashes.get(n), `${s.name} tour ${n}`).toBe(h); }
     expect(compared).toBeGreaterThan(60);

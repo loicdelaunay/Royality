@@ -74,7 +74,11 @@ export class Objects {
     v.gold = f.gold;
     let x = f.x, y = f.y;
     const u = f.target ? c.sim.unit(f.target) : undefined, b = f.target && !u ? c.sim.building(f.target) : undefined;
-    if (u) { x = u.px + (u.x - u.px) * c.alpha - RIGHT.x * 0.45; y = u.py + (u.y - u.py) * c.alpha - RIGHT.y * 0.45; }
+    if (u) {
+      // Aux pieds d'un petit monstre ; à côté et devant un géant, dont l'image cacherait la prime.
+      const wide = SPRITES[`u/${u.type}`]?.width ?? 1, side = wide > 1.6 ? wide * 0.46 * c.unitScale : 0.45, front = wide > 1.6 ? 0.7 : 0;
+      x = u.px + (u.x - u.px) * c.alpha - RIGHT.x * side - AWAY.x * front; y = u.py + (u.y - u.py) * c.alpha - RIGHT.y * side - AWAY.y * front;
+    }
     // Sur un bâtiment, le drapeau se plante devant, sinon la façade le cacherait.
     else if (b) { const s = c.sim.buildingDef(b).size; x = b.x + s / 2 + s * 0.36; y = b.y + s * 0.92; }
     v.x = x; v.y = y;

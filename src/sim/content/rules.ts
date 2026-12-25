@@ -36,7 +36,7 @@ export const RULES = {
   raidFirstTick: 270 * S, raidEveryTicks: 180 * S,
   monsterMul: { low: 0.6, normal: 1, high: 1.6 },
   /** Ferveur de siège : passé ce délai, les bâtiments des royaumes subissent +siegePerMinute par minute (plafonné) et se réparent d'autant moins. */
-  siegeFrom: 12 * 60 * S, siegePerMinute: 0.08, siegeMax: 3,
+  siegeFrom: 13 * 60 * S, siegePerMinute: 0.08, siegeMax: 3,
   /** Mort subite : au-delà, tous les palais perdent des PV pour garantir une fin. */
   suddenDeathTick: 45 * 60 * S, suddenDeathDps: 4,
   innHealMul: 2, guildHealPerSecond: 0.05,

@@ -2367,6 +2367,15 @@
       "units": 1,
       "estimated": 0.04432,
       "actual": 0.05201
+    },
+    {
+      "id": "voice-my31m2rb-ol2o",
+      "at": "2026-12-25T13:45:17.687Z",
+      "kind": "voice",
+      "what": "commentaire de la bande-annonce",
+      "units": 12,
+      "estimated": 0.03,
+      "actual": 0.03
     }
   ]
 }

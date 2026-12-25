@@ -12,7 +12,7 @@ interface Wish {
   make: () => Command | null;
 }
 /** Héros souhaités à cette heure de la partie. */
-export function quota(r: Realm): number {
+function quota(r: Realm): number {
   const m = r.tick / 600;
   return Math.min(r.prof.heroes, (r.w.quotaBase + m * r.w.quotaSlope + Math.max(0, m - 10) * r.w.quotaLate) * r.prof.army);
 }
@@ -78,6 +78,7 @@ function recruits(r: Realm, list: Wish[], wanted: boolean): void {
 }
 /** Relever un ancien vaut mieux qu'engager un débutant : il garde son niveau et ses armes. */
 function fallen(r: Realm, list: Wish[]): void {
+  if (!r.prof.mourns) return;
   let n = 0;
   for (const d of [...r.me.dead].sort((a, b) => b.hero.level - a.hero.level || a.id - b.id)) {
     if (n >= 3 || (r.prof.pace >= 4 && n >= 1)) return;
@@ -152,7 +153,9 @@ function expansion(r: Realm, list: Wish[]): void {
   const guilds = guildCount(r);
   // Trésor plein et peu de places : c'est la caserne qui manque, pas l'or.
   const rich = r.gold > 900;
-  if (guilds < prof.guilds && (m.room === 0 || (rich && m.room <= 2))) {
+  // Une classe encore absente du royaume vaut une guilde même s'il reste des lits ailleurs.
+  const fresh = lv >= 2 && r.count('guild4') === 0 && guilds >= 3;
+  if (guilds < prof.guilds && (m.room === 0 || fresh || (rich && m.room <= 2))) {
     const role = nextGuild(r);
     if (role) raise(r, list, role, (m.alive + m.queued < quota(r) + 2 || rich ? w.guildNeed : w.guildIdle) * (0.6 + 0.4 * prof.army));
   }

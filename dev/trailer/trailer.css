@@ -1,0 +1,22 @@
+/* Atelier de la bande-annonce : scène fixe de 1920 x 1080, tout est piloté image par image (aucune animation CSS). */
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #182536; }
+#film { position: absolute; inset: 0; overflow: hidden; font-family: 'Grenze Gotisch', serif; color: #2b2118; }
+#film > * { position: absolute; }
+.game { inset: 0; }
+.game * { animation: none !important; transition: none !important; }
+.shade { filter: drop-shadow(0 9px 0 rgb(35 23 10 / 0.3)); }
+.sheet { background: #fbf5e8; padding: 14px 54px 24px; font-size: 104px; line-height: 1; font-weight: 700; white-space: nowrap; clip-path: polygon(0.6% 3%, 50% 0, 99.4% 4%, 100% 52%, 99.2% 97%, 47% 100%, 0.9% 96%, 0 45%); }
+.sheet--gold { background: #e4ab30; }
+.sheet--night { background: #2d4057; color: #f6efdf; }
+.sheet--seal { background: #b3372b; color: #fbf5e8; }
+.sheet--small { font: 700 46px/1.15 'Alegreya Sans', sans-serif; padding: 14px 34px 18px; }
+.sub { font: 500 50px/1.2 'Caveat Brush', cursive; }
+img { display: block; }
+.cut { filter: drop-shadow(10px 12px 0 rgb(24 20 14 / 0.28)); }
+.fill { inset: 0; width: 1920px; height: 1080px; }
+.dip { inset: 0; background: #182536; pointer-events: none; }
+/* Bulles du jeu, agrandies pour rester lisibles sur un téléphone. */
+.game .rw-say { font-size: 38px; max-width: 470px; padding: 14px 28px 17px; border-radius: 30px 26px 32px 24px; }
+.game .rw-say::after { left: calc(50% - 16px); bottom: -20px; width: 34px; height: 22px; }
+.game .rw-name { font-size: 26px; padding: 6px 18px 8px; }

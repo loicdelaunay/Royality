@@ -61,7 +61,7 @@ describe('boucle économique', () => {
     const s = setup({ races: ['dwarf', 'elf'], map });
     const base = s.incomePerMinute(0);
     putBuilding(s, 0, 'post', 14, 8);
-    expect(s.incomePerMinute(0) - base).toBe(180);
+    expect(s.incomePerMinute(0) - base).toBe(BUILDINGS['dwarf_post']!.income![0]! * RULES.dwarfPostMultiplier);
     const forest = s.incomePerMinute(1) - BUILDINGS['elf_palace']!.income![0]!;
     expect(forest).toBeGreaterThan(10);
     expect(forest).toBeLessThanOrEqual(RULES.elfForestCap);
@@ -75,9 +75,11 @@ describe('boucle économique', () => {
     until(s, 20, () => s.state.units.some((u) => u.type === 'human_caravan'));
     const c = s.state.units.find((u) => u.type === 'human_caravan')!;
     until(s, 400, () => c.gold > 0);
-    expect(c.gold).toBeGreaterThan(50);
+    // 27 tuiles de centre à centre moins l'écart des portes : bien plus que le minimum garanti.
+    expect(c.gold).toBeGreaterThan(RULES.caravanMinGold);
+    expect(c.gold).toBeGreaterThanOrEqual(Math.floor(25 * RULES.caravanGoldPerTile));
     until(s, 400, () => !s.unit(c.id));
-    expect(s.drainEvents().some((e) => e.t === 'gold' && e.amount === c.gold || e.t === 'gold' && e.amount >= 50)).toBe(true);
+    expect(s.drainEvents().some((e) => e.t === 'gold' && e.amount >= Math.floor(25 * RULES.caravanGoldPerTile))).toBe(true);
   });
   it('bâtiments elfes : ils guérissent et grandissent seuls ; Arbre-Mère : soin de zone', () => {
     const s = setup({ races: ['elf', 'human'] }), g = putBuilding(s, 0, 'guild1', 13, 8), t = putBuilding(s, 0, 'tower', 13, 13);

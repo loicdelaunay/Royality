@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { thinkBot } from '../../src/bot/index.ts';
-import { BUILDINGS } from '../../src/sim/content/index.ts';
+import { Realm } from '../../src/bot/realm.ts';
+import { odds } from '../../src/bot/war.ts';
+import { BUILDINGS, RULES } from '../../src/sim/content/index.ts';
 import type { ISim } from '../../src/sim/api.ts';
 import { createSim, createSimFromSnapshot } from '../../src/sim/sim.ts';
 import type { BotLevel, BotTemperament, Command, MapSpec, MatchConfig, RaceId, SimEvent } from '../../src/sim/types.ts';
@@ -45,13 +47,14 @@ describe('déterminisme avec des IA', () => {
 });
 
 describe('honnêteté', () => {
-  it('ne vise que ce que son équipe a exploré, et presque aucun ordre n’est refusé', () => {
-    const s = createSim(match({ races: ['elf', 'undead'], levels: [4] }));
+  it.each([[2, 'human', 'dwarf'], [4, 'elf', 'undead']] as const)('niveau %i : ne vise que ce que son équipe a exploré, et presque aucun ordre n’est refusé', (level, a, b) => {
+    const s = createSim(match({ races: [a, b], levels: [level] }));
     let orders = 0, rejected = 0;
     for (let i = 0; i < 12000 && s.state.winner === -1; i++) {
       s.step([]);
       for (const e of s.drainEvents()) {
-        if (e.t === 'rejected') rejected++;
+        // Un ordre mal formé (prime non entière, cible impossible) serait un bug de l'IA, pas une surprise du terrain.
+        if (e.t === 'rejected') { rejected++; expect(e.reason).not.toBe('invalid'); expect(e.reason).not.toBe('gold'); }
         if (e.t !== 'flagPlaced') continue;
         orders++;
         const f = s.flag(e.id), b = f && s.building(f.target);
@@ -64,7 +67,7 @@ describe('honnêteté', () => {
     }
     expect(orders).toBeGreaterThan(10);
     // Seules les explorations vers un endroit inaccessible se découvrent par un refus.
-    expect(rejected).toBeLessThan(orders * 0.5 + 5);
+    expect(rejected).toBeLessThan(orders * 0.3 + 3);
   });
 
   it('un ennemi jamais vu n’influence pas ses ordres', () => {
@@ -111,6 +114,24 @@ describe('royaume', () => {
     let raids = 0;
     run(s, 9000, (e) => { if (e.t === 'flagPlaced') { const f = s.flag(e.id); if (f?.kind === 'attack' && (s.building(f.target)?.owner ?? -1) >= 0) raids++; } });
     expect(raids).toBe(0);
+  });
+});
+
+describe('offensive', () => {
+  it('la ferveur de siège rend l’IA plus hardie avec le temps', () => {
+    const s = createSim(match({ levels: [3], fog: false }));
+    run(s, 3000);
+    const at = (tick: number): number => { s.state.tick = tick; const r = new Realm(s, 0, s.building(s.player(0).palace)!); r.mem.rivals = {}; return odds(r, 1); };
+    expect(at(RULES.siegeFrom + 6000)).toBeGreaterThan(at(RULES.siegeFrom));
+  });
+  it('un royaume très supérieur attaque et rase le palais adverse', () => {
+    const cfg = match({ levels: [3], races: ['human', 'elf'] });
+    cfg.players[1]!.bot = null;
+    const s = createSim(cfg);
+    let raids = 0;
+    run(s, 15000, (e) => { if (e.t === 'flagPlaced') { const f = s.flag(e.id); if (f?.kind === 'attack' && (s.building(f.target)?.owner ?? -1) === 1) raids++; } });
+    expect(raids).toBeGreaterThan(0);
+    expect(s.state.winner).toBe(0);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RULES } from '../../src/sim/content/index.ts';
+import { RULES, UNITS } from '../../src/sim/content/index.ts';
 import type { SimEvent } from '../../src/sim/types.ts';
 import { flatMap, order, putBuilding, putHero, putUnit, run, setup, until, world } from './helpers.ts';
 
@@ -21,10 +21,11 @@ describe('primes d’attaque', () => {
     expect(seen.find((e) => e.t === 'flagDone')).toMatchObject({ slot: 0, kind: 'attack', paid: 300 });
     expect(shares.length).toBeGreaterThan(0);
     expect(shares.every(([i]) => i === a.id || i === b.id)).toBe(true);
-    // Butin du troll (90) en plus de la prime ; l'étranger n'a droit qu'au butin s'il a porté le coup fatal.
+    const loot = UNITS['mon_troll']!.bounty;
+    // Butin du troll en plus de la prime ; l'étranger n'a droit qu'au butin s'il a porté le coup fatal.
     expect(a.gold + b.gold).toBeGreaterThanOrEqual(300);
-    expect(a.gold + b.gold).toBeLessThanOrEqual(390);
-    expect(stranger.gold).toBeLessThanOrEqual(90);
+    expect(a.gold + b.gold).toBeLessThanOrEqual(300 + loot);
+    expect(stranger.gold).toBeLessThanOrEqual(loot);
     expect(s.player(0).stats.flagsPaid).toBe(1);
   });
   it('remboursée si la cible tombe sans héros méritant ou disparaît', () => {

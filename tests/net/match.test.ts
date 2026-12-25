@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { sameHistory, sleep, until, World, type Player } from './harness.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pack } from '../../src/net/snapshot.ts';
+import { FakeSim, sameHistory, sleep, until, World, type Player } from './harness.ts';
 
 let w: World;
 afterEach(async () => { await w.close(); });
@@ -83,6 +84,28 @@ describe('partie en réseau par le relais', () => {
     expect(sameHistory([a, b])).toBeGreaterThan(5);
     await sleep(500);
     expect(b.snapshots).toBe(1);
+  });
+
+  it('hôte qui pousse des états piégés : la partie continue, puis un autre joueur fournit un état sain', async () => {
+    w = await World.create();
+    const [a, b, c] = await w.match(3) as [Player, Player, Player];
+    const quiet = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    b.start!.source.onResync((json) => { if (json.includes('piège')) throw new Error('inutilisable'); b.sim = FakeSim.restore(json); b.snapshots++; });
+    const push = async (turn: number, json: string): Promise<void> => {
+      const { bytes, chunks } = await pack(json), n = b.matchNet;
+      n.receive(a.matchNet.me, { t: 'snapBegin', turn, bytes, chunks: chunks.length, config: n.config, peers: [...n.peers], matchId: n.matchId });
+      chunks.forEach((data, i) => n.receive(a.matchNet.me, { t: 'snapChunk', i, data }));
+    };
+    const serve = vi.spyOn(c.matchNet, 'receive');
+    await push(b.turn + 500, a.sim!.snapshot());
+    await push(b.turn, JSON.stringify({ ...b.sim!.state, x: 'piège' }));
+    await until('c sollicité', () => serve.mock.calls.some(([, m]) => m.t === 'rejoin'));
+    await until('état sain reçu', () => b.snapshots === 1);
+    const t = a.turn;
+    await until('suite commune', () => b.turn > t + 10);
+    sameHistory([a, b, c]);
+    expect(b.matchNet.resyncs).toBe(1);
+    quiet.mockRestore();
   });
 
   it('onglet caché : l’IA joue, puis rend la main', async () => {

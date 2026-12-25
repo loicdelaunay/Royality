@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { connect } from 'node:net';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { App } from '../../server/app.ts';
 import type { Limits, ServerConfig } from '../../server/config.ts';
 import { cleanCode } from '../../src/net/text.ts';
@@ -147,6 +148,36 @@ describe('salons', () => {
     expect((await b.take('error')).code).toBe('badMessage');
     await a.ping();
     expect(a.none('signal')).toBe(true);
+  });
+
+  it('signal piégé : refusé sans atteindre le pair ni arrêter le serveur ; un vrai signal passe', async () => {
+    await boot();
+    const a = await client('Anne'), b = await client('Bob');
+    a.send({ t: 'create', visibility: 'private', summary });
+    const { code, host } = await a.take('joined');
+    b.send({ t: 'join', code }); await b.take('joined');
+    // Assez de crochets pour que JSON.stringify épuise la pile, bien en dessous de la taille permise.
+    for (const n of [6, 6000, 30_000]) {
+      b.text(`{"t":"signal","to":"${host}","data":${'['.repeat(n)}${']'.repeat(n)}}`);
+      expect((await b.take('error')).code).toBe('badMessage');
+    }
+    const ice = { k: 'ice', n: 1, c: { candidate: 'candidate:1 1 udp 1 192.0.2.1 5000 typ host', sdpMid: '0', sdpMLineIndex: 0 } };
+    b.send({ t: 'signal', to: host, data: ice });
+    expect((await a.take('signal')).data).toEqual(ice);
+    expect(a.none('signal')).toBe(true);
+  });
+
+  it('erreur imprévue : seule la connexion fautive se ferme', async () => {
+    await boot();
+    const a = await client('Anne'), b = await client('Bob');
+    await a.take('welcome'); await b.take('welcome');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(app.hub, 'handle').mockImplementationOnce(() => { throw new RangeError('piège'); });
+    b.text('{}');
+    await until('fautif fermé', () => b.closed === 1011);
+    await a.ping();
+    expect(warn).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
   });
 
   it('pseudos : homonymes départagés, caractères invisibles retirés', async () => {
@@ -320,6 +351,16 @@ describe('origine', () => {
     expect(await tryOrigin({ origin: 'https://jeu.example:8443', host: 'jeu.example:9000' })).toBe(false);
     // Sans proxy déclaré, X-Forwarded-Host ne compte pas.
     expect(await tryOrigin({ origin: 'https://pirate.example', 'x-forwarded-host': 'pirate.example' })).toBe(false);
+  });
+  it('Host inexploitable et sans Origin : refusé, le serveur continue', async () => {
+    await boot();
+    const status = (host: string): Promise<string> => new Promise((ok, ko) => {
+      const s = connect(app.port, '127.0.0.1', () => s.write(`GET /ws HTTP/1.1\r\nHost: ${host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`));
+      s.on('data', (d) => { ok(d.toString('latin1').split('\r\n')[0]!); s.destroy(); });
+      s.on('error', ko);
+    });
+    for (const h of ['!!!', '[::::]', 'a:99999']) expect(await status(h), h).toContain('400');
+    expect(await status('jeu.example')).toContain('101');
   });
   it('liste explicite', async () => {
     await boot({}, { allowedOrigins: ['https://jeu.example'] });

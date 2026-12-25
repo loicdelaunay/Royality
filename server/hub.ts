@@ -25,6 +25,13 @@ export interface Session extends Conn {
 
 const LIST_MAX = 60;
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+/** Un signal WebRTC tient en deux niveaux ({ k, n, c: { candidate… } }) ; on en tolère un peu plus. */
+const SIGNAL_DEPTH = 4;
+/**
+ * `v` s'imbrique-t-il sur plus de `max` niveaux ? JSON.parse avale des milliers de crochets que JSON.stringify ne sait
+ * plus réécrire (pile épuisée) ; ici la récursion s'arrête à la borne.
+ */
+const deeper = (v: unknown, max: number): boolean => v !== null && typeof v === 'object' && (max <= 0 || Object.values(v).some((x) => deeper(x, max - 1)));
 
 export class Hub {
   private readonly limits: Limits;
@@ -270,6 +277,7 @@ export class Hub {
     if (r.visibility === 'public') return this.bad(s, 'signal interdit au salon public');
     const target = r.members.find((m) => m.peer === to && m !== me);
     if (!target?.conn) return;
+    if (deeper(data, SIGNAL_DEPTH)) return this.bad(s);
     const raw = JSON.stringify({ t: 'signal', from: me.peer, data } satisfies ServerMsg);
     if (raw.length > this.limits.maxSignalBytes) return this.bad(s);
     if (s.chargeRelay(raw.length)) target.conn.sendRaw(raw);

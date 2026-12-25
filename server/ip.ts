@@ -62,18 +62,23 @@ export function sameNetwork(a: Network, b: Network): boolean {
 export interface ProxyTrust { trustProxy: number; trustedProxies: readonly string[] }
 
 /** Le saut TCP direct est-il un proxy à croire ? Une connexion venue droit d'Internet ne l'est jamais. */
-function trusts(req: IncomingMessage, cfg: ProxyTrust): boolean {
+export function trusts(req: IncomingMessage, cfg: ProxyTrust): boolean {
   if (cfg.trustProxy <= 0) return false;
   const direct = normalizeIp(req.socket.remoteAddress ?? '');
   return networkOf(direct).kind !== 'public' || cfg.trustedProxies.includes(direct);
 }
+/** Adresses annoncées par X-Forwarded-For, la plus proche de nous en dernier. */
+export function forwardedFor(req: IncomingMessage): string[] {
+  const raw = req.headers['x-forwarded-for'];
+  return (Array.isArray(raw) ? raw.join(',') : raw ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+}
 export function clientIp(req: IncomingMessage, cfg: ProxyTrust): string {
   const direct = normalizeIp(req.socket.remoteAddress ?? '');
   if (!trusts(req, cfg)) return direct;
-  const raw = req.headers['x-forwarded-for'];
-  const chain = (Array.isArray(raw) ? raw.join(',') : raw ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  const chain = forwardedFor(req);
   // Seules les `trustProxy` dernières entrées ont été écrites par nos proxys ; tout ce qui précède est falsifiable.
-  const claimed = chain[chain.length - cfg.trustProxy];
+  // Chaîne plus courte qu'annoncé (TRUST_PROXY trop grand) : sa première entrée vaut mieux que l'adresse du proxy, commune à tous.
+  const claimed = chain[Math.max(0, chain.length - cfg.trustProxy)];
   return (claimed && normalizeIp(claimed.replace(/^(\d+\.\d+\.\d+\.\d+):\d+$/, '$1'))) || direct;
 }
 

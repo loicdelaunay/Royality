@@ -441,8 +441,10 @@ class Client implements NetClient {
       done: (s) => {
         const mine = this.at!.host === mesh.me;
         this.begin(s.matchId, s.config, s.peers, mine ? s.from : this.at!.host, s);
+        if (!this.live) return false;
         // Désigné hôte pendant qu'on n'avait rien en mémoire : maintenant on peut assumer.
-        if (mine) this.live?.serverHost(mesh.me);
+        if (mine) this.live.serverHost(mesh.me);
+        return true;
       },
     });
     fetcher.want();

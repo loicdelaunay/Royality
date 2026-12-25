@@ -134,7 +134,8 @@ export class MatchNet implements NetTurnSource, MatchCore, ElectionCtx {
     const st = sim.state;
     this.doneTick = st.tick;
     for (const p of st.players) if (p.alive) this.dead.delete(p.slot); else this.dead.add(p.slot);
-    if (st.winner !== -1) this.finishedAt ||= Date.now();
+    // Remis à zéro si une resynchronisation dément une fin que nous étions seuls à avoir vue.
+    this.finishedAt = st.winner === -1 ? 0 : this.finishedAt || Date.now();
     if ((turn.n + 1) % HASH_EVERY === 0) {
       this.hashes.set(st.tick, sim.hash());
       this.lastHashTick = st.tick;
@@ -295,8 +296,11 @@ export class MatchNet implements NetTurnSource, MatchCore, ElectionCtx {
   /** La page du pair a redémarré : l'envoi en cours ne lui sert plus à rien. */
   peerFresh(peer: PeerId): void { this.outgoing.delete(peer); this.wants.delete(peer); const s = this.served(peer); s.need = 0; s.snap = 0; }
 
-  private applySnapshot(s: Snapshot): void {
-    if (this.host) return;
+  /** Rend false si la session n'a rien pu tirer de cet état. */
+  private applySnapshot(s: Snapshot): boolean {
+    if (this.host) return true;
+    // La session d'abord : si elle refuse, rien n'a bougé ici et la partie continue sur l'état d'avant.
+    try { if (this.resyncCb) this.resyncCb(s.json, s.turn); else this.pendingResync = s; } catch (e) { console.warn('instantané refusé', e); return false; }
     this.epoch = s.epoch;
     this.suspect = false;
     this.readBots(s.json);
@@ -306,9 +310,9 @@ export class MatchNet implements NetTurnSource, MatchCore, ElectionCtx {
     this.executed = s.turn;
     this.mergeAcks(s.acks);
     this.resyncs++;
-    if (this.resyncCb) this.resyncCb(s.json, s.turn); else this.pendingResync = s;
     this.needAt = 0;
     this.askNeed(Date.now());
+    return true;
   }
 
   // ───────────────────────────── Changement d'hôte ─────────────────────────────

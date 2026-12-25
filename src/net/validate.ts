@@ -79,6 +79,10 @@ export function parseMap(v: unknown): MapSpec | null {
   if (v.kind !== 'random' || !isInt(v.seed, 0, 0xffffffff) || !oneOf<BiomeId>(v.biome, BIOMES) || !oneOf(v.size, SIZES) || !isInt(v.players, 2, MAX_PLAYERS)) return null;
   return { kind: 'random', seed: v.seed, biome: v.biome, size: v.size, players: v.players };
 }
+/** Nombre de départs, sans construire la carte : ce contrôle précède celui de l'expéditeur, il doit rester gratuit. */
+const startsOf = (m: MapSpec): number => (m.kind === 'random' ? m.players : FIXED_MAPS.find((f) => f.id === m.id)?.players ?? 0);
+/** Chacun son départ, et tous sur la carte : sinon la simulation refuserait de se créer. */
+const startsFit = (map: MapSpec, starts: readonly number[]): boolean => new Set(starts).size === starts.length && starts.every((s) => s < startsOf(map));
 export function parseOptions(v: unknown): MatchOptions | null {
   if (!isObj(v) || !isInt(v.startGold, 0, 100_000) || !oneOf(v.monsters, ['low', 'normal', 'high']) || typeof v.fog !== 'boolean') return null;
   return { startGold: v.startGold, monsters: v.monsters, fog: v.fog };
@@ -94,9 +98,9 @@ function parsePlayer(v: unknown, slot: number): PlayerConfig | null {
 export function parseConfig(v: unknown): MatchConfig | null {
   if (!isObj(v) || !isInt(v.seed, 0, 0xffffffff) || !Array.isArray(v.players) || v.players.length < 2 || v.players.length > MAX_PLAYERS) return null;
   const map = parseMap(v.map), options = parseOptions(v.options);
-  const players = (v.players as unknown[]).map(parsePlayer);
-  if (!map || !options || players.some((p) => !p) || new Set(players.map((p) => p?.start)).size !== players.length) return null;
-  return { seed: v.seed, map, options, players: players as PlayerConfig[] };
+  const players = (v.players as unknown[]).map(parsePlayer).filter((p) => p !== null);
+  if (!map || !options || players.length !== v.players.length || !startsFit(map, players.map((p) => p.start))) return null;
+  return { seed: v.seed, map, options, players };
 }
 function parsePeers(v: unknown, n: number): (PeerId | null)[] | null {
   return Array.isArray(v) && v.length === n && v.every((p) => p === null || isPeer(p)) ? [...v] as (PeerId | null)[] : null;
@@ -128,9 +132,10 @@ function parseSlot(v: unknown): LobbySlot | null {
 }
 export function parseLobby(v: unknown): LobbyState | null {
   if (!isObj(v) || !Array.isArray(v.slots) || v.slots.length !== MAX_PLAYERS || !oneOf(v.visibility, ['private', 'public']) || !isPeer(v.hostPeer)) return null;
-  const map = parseMap(v.map), options = parseOptions(v.options), slots = (v.slots as unknown[]).map(parseSlot);
-  if (!map || !options || slots.some((s) => !s)) return null;
-  return { slots: slots as LobbySlot[], map, options, visibility: v.visibility, hostPeer: v.hostPeer };
+  const map = parseMap(v.map), options = parseOptions(v.options), slots = (v.slots as unknown[]).map(parseSlot).filter((s) => s !== null);
+  // Un départ impossible bloquerait le lancement plus tard, chez celui qui reprendrait ce salon.
+  if (!map || !options || slots.length !== MAX_PLAYERS || !startsFit(map, slots.map((s) => s.start).filter((s) => s >= 0))) return null;
+  return { slots, map, options, visibility: v.visibility, hostPeer: v.hostPeer };
 }
 function parseChat(v: unknown): ChatMsg | null {
   if (!isObj(v)) return null;

@@ -2,7 +2,7 @@
  * Offensive : quand le rapport de force est bon, un seul rival, une cible à la fois, des avant-postes au palais.
  * Une grosse prime rassemble les héros ; une seconde fait tomber la tour qui les gêne.
  */
-import { BUILDINGS } from '../sim/content/index.ts';
+import { BUILDINGS, siegeFervor } from '../sim/content/index.ts';
 import type { BuildingRole, Flag, Slot, Unit } from '../sim/types.ts';
 import type { Sighting, War } from './memory.ts';
 import { callToArms, mustered, strikeCamp } from './rally.ts';
@@ -30,7 +30,7 @@ function allies(r: Realm, foe: Slot): number {
 const joint = (r: Realm, foe: Slot): boolean => r.state.flags.some((f) => f.owner !== r.slot && r.sim.isAlly(f.owner, r.slot) && f.kind === 'attack' && r.sim.building(f.target)?.owner === foe);
 
 /** Rapport de force contre un rival, 1 = égalité. */
-export function odds(r: Realm, foe: Slot): number { return (r.army() + allies(r, foe)) / (r.might(foe) + stronghold(r, foe)); }
+export function odds(r: Realm, foe: Slot): number { return (r.army() + allies(r, foe)) / (r.might(foe) + stronghold(r, foe) / siegeFervor(r.tick)); }
 /** Ce que valent la garde du palais et ses tours, même quand on ne les a pas encore vues. */
 function stronghold(r: Realm, foe: Slot): number {
   const p = r.knownOf(foe).find((k) => roleOf(k.type) === 'palace');
@@ -59,16 +59,16 @@ function declare(r: Realm): void {
   if (foe === null) return;
   let ready = 0;
   for (const u of r.heroes) if (r.fit(u)) ready++;
-  const late = Math.max(0, tick - 13000) / 14000, company = joint(r, foe) ? 0.7 : 1, ratio = odds(r, foe);
-  // Avec le temps, l'impatience gagne : mieux vaut un assaut risqué qu'une partie sans fin.
-  if (ratio < prof.odds * r.w.odds * company * Math.max(0.6, 1 - late * 0.5)) return;
+  const fervor = siegeFervor(tick) - 1, company = joint(r, foe) ? 0.7 : 1, ratio = odds(r, foe);
+  // La ferveur de siège use les murs à mesure que la partie dure : ce qui était téméraire à 10 min devient raisonnable à 25.
+  if (ratio < prof.odds * r.w.odds * company * Math.max(0.65, 1 - fervor * 0.22)) return;
   // Face à un rival à genoux, on n'attend ni la troupe au complet ni le trésor de guerre.
   const rout = prof.tactics && ratio > 2.6;
-  if (ready < Math.max(4, prof.warband * company * (rout ? 0.7 : 1) - late * 3)) return;
+  if (ready < Math.max(4, prof.warband * company * (rout ? 0.7 : 1) - fervor * 2)) return;
   const chest = rout ? 200 : warChest(r);
   if (r.gold < chest) { if (mem.armingUntil < tick - 1200) mem.armingUntil = tick + 900; if (tick < mem.armingUntil || r.gold < 150) return; }
   mem.armingUntil = 0;
-  mem.war = { foe, since: tick, target: 0, force: r.army(), spent: 0, rally: null, gainAt: tick };
+  mem.war = { foe, since: tick, target: 0, force: r.army(), rally: null, gainAt: tick };
   const first = prof.rally && !rout ? pickTarget(r, mem.war) : null;
   if (first) callToArms(r, mem.war, first); else press(r, mem.war);
   // Un allié humain ne lit pas dans nos pensées : on lui montre où l'on frappe.
@@ -104,7 +104,7 @@ function press(r: Realm, w: War): void {
   const purse = Math.floor((r.gold * Math.min(0.9, prof.bounty + 0.25)) / 50) * 50;
   const gold = Math.max(100, Math.min(roleOf(next.type) === 'palace' ? 1000 : 450, purse));
   if (r.gold < gold) { if (tick - w.gainAt > 900) peace(r, 500); return; }
-  w.target = next.id; w.gainAt = tick + 1; w.spent += gold;
+  w.target = next.id; w.gainAt = tick + 1;
   r.order({ t: 'flag', kind: 'attack', x: midX(next), y: midY(next), target: next.id, gold }, gold);
 }
 
@@ -121,7 +121,7 @@ function covers(r: Realm, t: Sighting): number {
   return Math.min(4, n);
 }
 function pickTarget(r: Realm, w: War): Sighting | null {
-  const px = bCx(r.palace), py = bCy(r.palace), late = r.tick / 600;
+  const px = bCx(r.palace), py = bCy(r.palace), late = r.tick / 600, fervor = siegeFervor(r.tick) - 1;
   // Pendant une campagne, on repart de là où se trouve la troupe.
   let ax = px, ay = py, n = 0;
   for (const u of r.heroes) if (u.activity === 'flagAttack' || u.activity === 'raid') { if (n === 0) { ax = 0; ay = 0; } ax += u.x; ay += u.y; n++; }
@@ -132,9 +132,9 @@ function pickTarget(r: Realm, w: War): Sighting | null {
     const role = roleOf(k.type), x = midX(k), y = midY(k), d = dist(x, y, ax, ay);
     if (!r.prof.tactics) { const s = -d + (role === 'palace' ? late - 12 : 0); if (s > score) { score = s; best = k; } continue; }
     // Ce qu'il faudra affronter sur place : ses murs armés, sa garde, et la moitié de sa troupe, le reste étant ailleurs.
-    const local = r.batteries(x, y, 8.5) + r.might(w.foe) * 0.5 + (role === 'palace' ? 60 + k.level * 30 : 0), edge = force / Math.max(40, local);
+    const local = r.batteries(x, y, 8.5) + r.might(w.foe) * 0.5 + (role === 'palace' ? 60 + k.level * 30 : 0), edge = (force * (1 + fervor * 0.5)) / Math.max(40, local);
     let s = (PRIZE[role] ?? 10) - d * 0.3 - Math.max(0, 1.7 - edge) * 30;
-    if (role === 'palace') s += Math.min(40, Math.max(0, edge - 1.7) * 30) + Math.max(0, late - 18) * 1.2;
+    if (role === 'palace') s += Math.min(40, Math.max(0, edge - 1.7) * 30) + fervor * 14;
     else if (role === 'tower') s += covers(r, k) * 5;
     const seen = r.sim.building(k.id);
     if (seen && r.sight(x, y) === 2) s += (1 - seen.hp / BUILDINGS[k.type]!.hp[k.level - 1]!) * 18;
@@ -150,7 +150,7 @@ function uphold(r: Realm, w: War, target: Sighting, flag: Flag): void {
   for (const u of r.heroes) { if (!r.fit(u)) continue; able++; if (u.target === flag.id || (u.activity === 'fight' && dist(u.x, u.y, x, y) < 14)) sworn++; }
   if (prof.coax && age > 100 && sworn < able * 0.55 && flag.gold < (roleOf(target.type) === 'palace' ? 1600 : 700) && r.gold > 250 && tick % 60 < prof.reflex * 12) {
     const gold = r.gold > 900 ? 150 : 100;
-    r.order({ t: 'flagAdd', id: flag.id, gold }, gold); w.spent += gold;
+    r.order({ t: 'flagAdd', id: flag.id, gold }, gold);
   }
   if (!prof.tactics || sworn < 3 || r.gold < 300) return;
   const extra = r.flags.filter((f) => f.kind === 'attack' && f.id !== flag.id);

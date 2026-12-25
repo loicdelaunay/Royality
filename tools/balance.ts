@@ -2,7 +2,7 @@
  * Tournois IA contre IA, sans affichage, répartis sur les cœurs.
  *
  *   npm run balance                                 matrice des races, niveau Normal
- *   npm run balance -- --mode level                 chaque niveau contre le précédent
+ *   npm run balance -- --mode level                 chaque niveau contre le précédent (--level 3 : seulement Difficile contre Normal)
  *   npm run balance -- --mode mood                  tempéraments entre eux
  *   npm run balance -- --mode heroes --race elf     une seule classe de héros, ou toutes sauf une, contre l'armée variée
  *   npm run balance -- --mode teams                 grandes parties à 4 et 6 royaumes, en équipes ou non
@@ -189,17 +189,17 @@ function heroTable(jobs: Job[], rs: Result[]): void {
 }
 
 // ───────────── Commandes ─────────────
-interface Options { mode: string; games: number; level: BotLevel; jobs: number; seed: number; minutes: number; map: string | undefined; race: RaceId | undefined; races: RaceId[]; json: string | undefined }
+interface Options { mode: string; games: number; level: BotLevel; /** `--level` donné explicitement. */ pair: boolean; jobs: number; seed: number; minutes: number; map: string | undefined; race: RaceId | undefined; races: RaceId[]; json: string | undefined }
 const raceOf = (s: string | undefined): RaceId | undefined => RACES.find((r) => r === s);
 function options(): Options {
   const { values: v } = parseArgs({ options: {
-    mode: { type: 'string', default: 'race' }, games: { type: 'string' }, level: { type: 'string', default: '2' }, jobs: { type: 'string' }, seed: { type: 'string', default: '1' },
+    mode: { type: 'string', default: 'race' }, games: { type: 'string' }, level: { type: 'string' }, jobs: { type: 'string' }, seed: { type: 'string', default: '1' },
     minutes: { type: 'string', default: '60' }, map: { type: 'string' }, race: { type: 'string' }, races: { type: 'string' }, json: { type: 'string' },
   } });
-  const level = Number(v.level) as BotLevel;
+  const level = Number(v.level ?? 2) as BotLevel;
   if (![0, 1, 2, 3, 4].includes(level)) throw new Error('--level : 0 à 4');
   return {
-    mode: v.mode, games: Number(v.games ?? (v.mode === 'level' ? 240 : v.mode === 'teams' ? 24 : 240)), level, jobs: Number(v.jobs ?? Math.max(1, availableParallelism() - 1)),
+    mode: v.mode, games: Number(v.games ?? (v.mode === 'level' ? 240 : v.mode === 'teams' ? 24 : 240)), level, pair: v.level !== undefined, jobs: Number(v.jobs ?? Math.max(1, availableParallelism() - 1)),
     seed: Number(v.seed), minutes: Number(v.minutes), map: v.map, race: raceOf(v.race), races: (v.races ?? '').split(',').map(raceOf).filter((r): r is RaceId => r !== undefined), json: v.json,
   };
 }
@@ -224,9 +224,10 @@ async function main(): Promise<void> {
       return;
     }
     case 'level': {
-      const duels = pairs.flatMap(([a, b], k) => ([1, 2, 3, 4] as const).map((l): Duel => (k % 2 ? { a: seat(a, l), b: seat(b, (l - 1) as BotLevel) } : { a: seat(b, l), b: seat(a, (l - 1) as BotLevel) })));
+      const rungs = o.pair && o.level > 0 ? [o.level as 1 | 2 | 3 | 4] : ([1, 2, 3, 4] as const);
+      const duels = pairs.flatMap(([a, b], k) => rungs.map((l): Duel => (k % 2 ? { a: seat(a, l), b: seat(b, (l - 1) as BotLevel) } : { a: seat(b, l), b: seat(a, (l - 1) as BotLevel) })));
       const jobs = schedule(duels, o.games, o), rs = await out(jobs);
-      for (const l of [1, 2, 3, 4]) table(`${LEVEL_NAMES[l]} contre ${LEVEL_NAMES[l - 1]}`, jobs, rs, [l, l - 1].map((x) => ({ label: LEVEL_NAMES[x]!, pick: (j, i) => j.seats[i]!.level === x && j.seats[1 - i]!.level === l + l - 1 - x })));
+      for (const l of rungs) table(`${LEVEL_NAMES[l]} contre ${LEVEL_NAMES[l - 1]}`, jobs, rs, [l, l - 1].map((x) => ({ label: LEVEL_NAMES[x]!, pick: (j, i) => j.seats[i]!.level === x && j.seats[1 - i]!.level === l + l - 1 - x })));
       return;
     }
     case 'mood': {

@@ -49,7 +49,7 @@ export class Realm {
     const s = sim.state, p = sim.player(slot);
     this.sim = sim; this.state = s; this.map = sim.map; this.slot = slot; this.me = p; this.team = p.team; this.tick = s.tick;
     this.mem = recall(p); this.prof = profileOf(p.bot!.level, p.bot!.temperament); this.plan = this.mem.only === '' ? PLANS[p.race] : skew(PLANS[p.race], this.mem.only);
-    this.w = weightsOf(p.bot!.level, slot);
+    this.w = weightsOf(p.bot!.level);
     this.vis = sim.visibility(p.team); this.palace = palace; this.gold = p.gold;
     for (const b of s.buildings) if (b.hp > 0) { if (b.owner === slot) this.mine.push(b); else if (b.owner >= 0 && sim.isAlly(b.owner, slot)) this.allied.push(b); }
     for (const u of s.units) {
@@ -130,7 +130,11 @@ export class Realm {
       // Une guilde vue à l'instant n'a plus rien à cacher.
       hidden += 2.1 * each * (1 - sharp * (1 - Math.min(1, (this.tick - k.at) / 3600) * 0.6));
     }
-    if (guilds === 0) hidden = Math.min(6, this.tick / 1500) * each * 0.7;
+    if (guilds === 0) {
+      // Aucune guilde connue : on suppose une troupe moyenne, sauf si son palais vient d'être vu tout seul.
+      const bare = this.mem.known.some((k) => k.owner === slot && roleOf(k.type) === 'palace' && this.tick - k.at < 3600);
+      hidden = Math.min(6, this.tick / 1500) * each * 0.7 * (bare ? 1 - sharp * 0.7 : 1);
+    }
     return seen * sharp + Math.max(seen * (1 - sharp), hidden);
   }
   /** Danger des murs armés connus autour d'un point (tours, palais, canons), sauf `except`. */

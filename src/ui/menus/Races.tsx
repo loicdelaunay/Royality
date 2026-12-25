@@ -58,7 +58,7 @@ function SpellCard({ id }: { id: string }): JSX.Element {
       <div class="gcard__main">
         <h3>{t(`spell.${id}.name`)}</h3><Cost n={s.cost} />
         <p>{t(`spell.${id}.desc`)}</p>
-        <p class="gcard__facts"><span>{s.sanctum === 0 ? t('races.sanctum0') : t('races.sanctum', { n: s.sanctum })}</span><span>{t('races.cooldown', { n: s.cooldown / TICKS_PER_SECOND })}</span></p>
+        <p class="gcard__facts"><span>{s.sanctum === 0 ? t('races.sanctum0') : t('races.sanctum', { name: t(`building.${s.race}_sanctum.name`), n: s.sanctum })}</span><span>{t('races.cooldown', { n: s.cooldown / TICKS_PER_SECOND })}</span></p>
       </div>
     </li>
   );

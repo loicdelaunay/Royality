@@ -1,5 +1,5 @@
 /** Entrées de la carte : souris, doigts, clavier. Tout passe par HudState ; aucune règle de jeu ici. */
-import type { HudState } from './state.ts';
+import type { Dir, HudState } from './state.ts';
 
 type Mode = 'press' | 'pan' | 'pinch' | 'aim';
 interface Finger { id: number; x: number; y: number; type: string }
@@ -36,7 +36,7 @@ export function bindPointer(el: HTMLElement, hud: HudState): () => void {
     hud.touch.value = touch;
     if (touch) hud.catchCamera();
     fingers.set(e.pointerId, { id: e.pointerId, ...p, type: e.pointerType });
-    if (fingers.size >= 2) { mode = 'pinch'; return; }
+    if (fingers.size >= 2) { mode = 'pinch'; hud.grabbing = false; return; }
     button = e.button;
     start = p;
     mode = 'press';
@@ -45,7 +45,7 @@ export function bindPointer(el: HTMLElement, hud: HudState): () => void {
       const tool = hud.tool.peek();
       const half = tool.k === 'build' ? hud.sizeOf(tool.type) / 2 : 0;
       const s = view.groundToScreen(hud.aimAt.x + half, hud.aimAt.y + half);
-      if (Math.hypot(s.x - p.x, s.y - p.y) <= GRAB) { mode = 'aim'; grab = { x: s.x - p.x, y: s.y - p.y }; }
+      if (Math.hypot(s.x - p.x, s.y - p.y) <= GRAB) { mode = 'aim'; hud.grabbing = true; grab = { x: s.x - p.x, y: s.y - p.y }; }
     }
   };
 
@@ -95,6 +95,7 @@ export function bindPointer(el: HTMLElement, hud: HudState): () => void {
     const f = fingers.get(e.pointerId);
     if (!f) return;
     fingers.delete(e.pointerId);
+    hud.grabbing = false;
     if (fingers.size) {
       // Un doigt levé après un pincement : l'autre reprend la carte, sans produire de tap.
       mode = 'pan';
@@ -177,7 +178,7 @@ export function guardPage(root: HTMLElement, hud: HudState): () => void {
 }
 
 /** Touches de déplacement, par POSITION physique : ZQSD et WASD sont les mêmes touches. */
-const PAN: Record<string, string> = {
+const PAN: Record<string, Dir> = {
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
   KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down',
 };
@@ -220,6 +221,7 @@ export function bindKeyboard(hud: HudState, act: (a: KeyAction) => void): () => 
     // Dans un menu ouvert, seules Échap et P agissent : le reste sert à parcourir les boutons.
     if (hud.menu.peek() && action?.k !== 'cancel' && action?.k !== 'pause') return;
     const pan = PAN[e.code];
+    if (pan && hud.steering.peek() && e.code.startsWith('Arrow')) { hud.stepAim(pan); e.preventDefault(); return; }
     if (pan) { hud.keys.add(pan); e.preventDefault(); return; }
     if (!action) return;
     // Un bouton atteint au clavier (Tab) garde Espace et Entrée pour lui.

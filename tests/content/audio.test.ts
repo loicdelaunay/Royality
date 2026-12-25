@@ -49,14 +49,22 @@ describe('dosage', () => {
   });
   it('fait parler un seul conseiller à la fois, le palais pouvant couper la parole', () => {
     const v = new VoiceGate();
-    expect(v.ask(false, 0)).toBe(true);
-    v.started(false, 3000, 0);
-    expect(v.ask(false, 1000)).toBe(false);
-    expect(v.ask(true, 1000)).toBe(true);
-    expect(v.ask(false, 3000 + VOICE_GAP_MS - 1)).toBe(false);
-    expect(v.ask(false, 3000 + VOICE_GAP_MS)).toBe(true);
-    v.started(true, 2000, 10000);
-    expect(v.ask(true, 11000)).toBe(false);
+    expect(v.ask(0, 0)).toBe(true);
+    v.started(0, 3000, 0);
+    expect(v.ask(0, 1000)).toBe(false);
+    expect(v.ask(1, 1000)).toBe(true);
+    expect(v.ask(0, 3000 + VOICE_GAP_MS - 1)).toBe(false);
+    expect(v.ask(0, 3000 + VOICE_GAP_MS)).toBe(true);
+    v.started(1, 2000, 10000);
+    expect(v.ask(1, 11000)).toBe(false);
+    expect(v.ask(1, 10000 + VOICE_GAP_MS + 1)).toBe(true);
+  });
+  it('le mot de la fin se dit même juste après l’alerte du palais, et n’est pas coupé', () => {
+    const v = new VoiceGate();
+    v.started(1, 4000, 0);
+    expect(v.ask(2, 1500)).toBe(true);
+    v.started(2, 5000, 1500);
+    expect(v.ask(1, 3000)).toBe(false); expect(v.ask(0, 3000)).toBe(false); expect(v.ask(2, 3000)).toBe(false);
   });
   it('passe en musique de bataille, y reste, puis revient au calme', () => {
     const m = new BattleMeter();

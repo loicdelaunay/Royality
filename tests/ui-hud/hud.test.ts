@@ -11,8 +11,9 @@ import { niceStep, spread } from '../../src/ui/hud/Chart.tsx';
 import { activityText, buildCards, deadRows, heroRows, kingdomRows, selectionVM, spellCards } from '../../src/ui/hud/derive.ts';
 import { clock, num, wait } from '../../src/ui/hud/format.ts';
 import { keyAction } from '../../src/ui/hud/input.ts';
+import { sanctumNeed } from '../../src/ui/hud/names.ts';
 import { HudState, clampFlag, same } from '../../src/ui/hud/state.ts';
-import { tipDone, tipTimely } from '../../src/ui/hud/Tips.tsx';
+import { TIPS, tipDone, tipTimely } from '../../src/ui/hud/Tips.tsx';
 import { mockSession } from './mock-session.ts';
 import { MockSim } from './mock-sim.ts';
 import { dress } from './scenes.ts';
@@ -34,7 +35,7 @@ describe('textes', () => {
     const reasons: RejectReason[] = ['gold', 'placement', 'requirement', 'limit', 'queueFull', 'cooldown', 'target', 'fog', 'invalid'];
     const alerts: AlertKind[] = ['palaceAttacked', 'buildingAttacked', 'heroDied', 'collectorKilled', 'flagDone', 'buildDone', 'upgradeDone', 'recruitDone', 'researchDone', 'resurrectDone', 'monsterRaid', 'enemySighted', 'allyAttacked', 'gift', 'notEnoughGold'];
     const keys = [...activities.map((a) => `hud.activity.${a}`), ...reasons.map((r) => `hud.reject.${r}`), ...alerts.map((a) => `hud.alert.${a}`),
-      ...['goldEarned', 'recruited', 'lost', 'kills', 'razed', 'flags', 'spells'].map((k) => `hud.end.${k}`), ...['build', 'recruit', 'flag', 'market', 'goal'].map((k) => `hud.tip.${k}`),
+      ...['goldEarned', 'recruited', 'lost', 'kills', 'razed', 'flags', 'spells'].map((k) => `hud.end.${k}`), ...['thinking', 'noHero', 'nobody', 'nobodyWhy'].map((k) => `hud.flags.${k}`), ...[...TIPS, 'recruit.go', 'research.go'].map((k) => `hud.tip.${k}`),
       ...['bounds', 'deposit', 'terrain', 'occupied', 'spacing', 'range', 'blocked'].map((k) => `hud.place.${k}`)];
     for (const k of keys) { expect(fr, k).toHaveProperty([k]); expect(en, k).toHaveProperty([k]); }
   });
@@ -159,7 +160,9 @@ describe('fiches', () => {
   it('sorts : recharge et sanctuaire', () => {
     const s = spellCards(sim, 0);
     expect(s).toHaveLength(6);
-    expect(s[5]!.lock!.text).toBe('Sanctuaire niveau 2 requis');
+    expect(s[5]!.lock!.text).toBe('Chapelle des miracles\u00a0: niveau 2 requis');
+    // Avant tout sanctuaire, on nomme le bâtiment de SA race : c'est lui qui figure dans le menu Bâtir.
+    expect(sanctumNeed('dwarf', 1)).toBe('Bâtissez d’abord\u00a0: Chambre des runes');
   });
   it('ne livre pas les secrets des autres royaumes', () => {
     const foe = sim.addUnit(1, UNITS['undead_ghoul'] ? 'undead_ghoul' : 'human_knight', 20, 50);

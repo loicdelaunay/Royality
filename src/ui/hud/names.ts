@@ -1,8 +1,8 @@
 /** Noms affichés : passe par les textes de contenu, avec repli lisible si une clé manque. */
 import { has, t } from '../../i18n/index.ts';
 import type { ISim } from '../../sim/api.ts';
-import { BUILDINGS, PLAYER_COLORS, UNITS } from '../../sim/content/index.ts';
-import type { Building, BuildingTypeId, EntityId, ResearchId, Slot, SpellId, Unit, UnitTypeId } from '../../sim/types.ts';
+import { BUILDINGS, PLAYER_COLORS, UNITS, buildingId } from '../../sim/content/index.ts';
+import type { Building, BuildingTypeId, EntityId, RaceId, ResearchId, Slot, SpellId, Unit, UnitTypeId } from '../../sim/types.ts';
 
 const first = (keys: readonly string[], fallback: string): string => {
   const k = keys.find(has);
@@ -19,6 +19,12 @@ export const spellName = (id: SpellId): string => first([`spell.${id}.name`, `sp
 export const spellDesc = (id: SpellId): string => first([`spell.${id}.desc`], '');
 export const researchName = (id: ResearchId): string => first([`research.${id}.name`, `research.${id}`], id);
 export const researchDesc = (id: ResearchId): string => first([`research.${id}.desc`], '');
+
+/** Le sanctuaire porte un autre nom chez chaque race : on dit celui que le joueur verra dans le menu Bâtir. */
+export function sanctumNeed(race: RaceId, level: number): string {
+  const name = buildingName(buildingId(race, 'sanctum'));
+  return level > 1 ? t('hud.need.sanctumLevel', { name, n: level }) : t('hud.need.sanctum', { name });
+}
 
 export const teamHex = (sim: ISim, slot: Slot): string =>
   (slot < 0 ? '#8a7c66' : PLAYER_COLORS[sim.state.players[slot]?.color ?? 0]?.hex ?? '#8a7c66');

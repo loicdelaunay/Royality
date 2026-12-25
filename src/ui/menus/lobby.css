@@ -92,8 +92,10 @@
   .mcard { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 var(--s2); padding: 0.5rem 0.7rem 0.6rem; text-align: start; border-radius: 5px 7px 4px 6px; }
   .mcard:hover { background: var(--chip); }
   .mcard--on, .mcard--on:hover { background: var(--gold-soft); }
+  .mcard:disabled { opacity: 0.5; cursor: not-allowed; background: none; }
   .mcard .mappv { grid-column: 1 / -1; height: 5.6rem; }
   .mcard__name { font-weight: 700; line-height: 1.1; min-width: 0; }
+  .mcard__name small { display: block; font-weight: 600; }
   .mcard__n { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font-weight: 800; background: var(--paper-hi); }
   .mpick__big { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
   .mpick__big > .mappv { height: 17rem; }

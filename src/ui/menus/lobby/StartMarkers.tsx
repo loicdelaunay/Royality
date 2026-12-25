@@ -18,7 +18,7 @@ export const inkOn = (hex: string): string => {
   return lum > 140 ? '#2b2118' : '#fffaf0';
 };
 /** Le Tyran triche : le salon l'annonce partout où il est nommé. */
-export const botLabel = (level: BotLevel): string => t(level === 4 ? 'lobby.tyrant' : 'lobby.bot', { level: t(`bot.level.${level}.name`) });
+export const botLabel = (level: BotLevel): string => t(`bot.level.${level}.ai`);
 export function slotLabel(s: LobbySlot): string {
   return s.kind === 'bot' ? botLabel(s.bot?.level ?? 2) : s.name || t('options.namePlaceholder');
 }

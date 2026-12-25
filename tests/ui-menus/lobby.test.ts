@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { has } from '../../src/i18n/index.ts';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { has, lang } from '../../src/i18n/index.ts';
 import { lobbyProblem, mapCapacity, SMALL_MAX } from '../../src/game/lobby.ts';
 import type { LobbyState } from '../../src/net/protocol.ts';
 import { FIXED_MAPS } from '../../src/sim/map/index.ts';
@@ -8,6 +8,16 @@ import { REFUSAL, reviveLobby, soloControl, validMap } from '../../src/ui/menus/
 
 const seated = (l: LobbyState): LobbyState['slots'] => l.slots.filter((s) => s.kind === 'human' || s.kind === 'bot');
 const unique = (a: number[]): boolean => new Set(a).size === a.length;
+const BIG = { kind: 'fixed', id: FIXED_MAPS.find((m) => m.players === 4)!.id } as const;
+/** Un salon à quatre royaumes, comme celui d'un joueur qui a déjà joué. */
+const four = (launch: (m: MatchConfig) => void = () => undefined): ReturnType<typeof soloControl> => {
+  const c = soloControl('Loïc', launch);
+  c.setMap(BIG);
+  for (const i of [1, 2, 3]) c.setKind(i, 'bot');
+  return c;
+};
+
+beforeEach(() => { lang.value = 'fr'; });
 
 describe('salon solo', () => {
   it('propose par défaut une partie jouable', () => {
@@ -15,8 +25,20 @@ describe('salon solo', () => {
     expect(lobbyProblem(l)).toBeNull();
     expect(l.slots[0]).toMatchObject({ kind: 'human', name: 'Loïc', peer: 'me' });
   });
+  it('commence en douceur : un seul rival, paisible, puis reprend le dernier salon', () => {
+    const l = reviveLobby(null, 'Loïc');
+    expect(seated(l)).toHaveLength(2);
+    expect(l.slots[1]!.bot?.level).toBe(0);
+    expect(mapCapacity(l.map)).toBe(2);
+    expect(seated(reviveLobby(four().lobby.value!, 'Loïc'))).toHaveLength(4);
+  });
+  it('un joueur sans nom garde en partie celui que le salon affiche', () => {
+    const got: MatchConfig[] = [];
+    soloControl('', (m) => got.push(m)).start();
+    expect(got[0]!.players.find((p) => p.bot === null)!.name).toBe('Souverain anonyme');
+  });
   it('retrouve le salon tel qu\'il était', () => {
-    const c = soloControl('Loïc', () => undefined);
+    const c = four();
     c.patch(0, { race: 'dwarf', color: 5, start: 2 });
     c.setKind(1, 'bot', { level: 4, temperament: 'aggressive' });
     c.setKind(2, 'open');
@@ -28,7 +50,7 @@ describe('salon solo', () => {
     expect(again.slots[1]!.bot).toEqual({ level: 4, temperament: 'aggressive' });
   });
   it('ne laisse passer ni couleur ni départ en double, ni valeur absurde', () => {
-    const base = reviveLobby(null, 'A');
+    const base = four().lobby.value!;
     const bad = { ...base, slots: base.slots.map((s) => ({ ...s, color: 3, start: 1, team: 42, race: 'orc', bot: { level: 9, temperament: 'fou' } })), options: { startGold: 1e9, monsters: 'x', fog: 1 } };
     const l = reviveLobby(bad, 'A');
     const on = seated(l);
@@ -42,7 +64,7 @@ describe('salon solo', () => {
   });
   it('lance avec le joueur humain, où qu\'il soit assis', () => {
     const got: MatchConfig[] = [];
-    const c = soloControl('Loïc', (m) => got.push(m));
+    const c = four((m) => got.push(m));
     c.setKind(3, 'open');
     c.sit(3);
     c.start();

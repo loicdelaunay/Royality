@@ -58,16 +58,18 @@ export class BattleMeter {
 }
 
 export const VOICE_GAP_MS = 6000;
-/** Une seule voix à la fois, au plus une toutes les 6 s ; l'alerte du palais, elle, coupe la parole. */
+/** 0 = réplique ordinaire ; 1 = alerte du palais ; 2 = mot de la fin, dit une seule fois. */
+export type VoiceRank = 0 | 1 | 2;
+/** Une seule voix à la fois, au plus une toutes les 6 s ; une réplique plus importante, elle, coupe la parole. */
 export class VoiceGate {
   private endsAt = -1e9;
   private startedAt = -1e9;
-  private urgentPlaying = false;
-  ask(urgent: boolean, now: number): boolean {
-    if (urgent) return !(this.urgentPlaying && now < this.endsAt) && now - this.startedAt > (this.urgentPlaying ? VOICE_GAP_MS : 0);
-    return now - this.endsAt >= VOICE_GAP_MS;
+  private rank: VoiceRank = 0;
+  ask(rank: VoiceRank, now: number): boolean {
+    if (rank > this.rank) return true;
+    return rank > 0 ? now >= this.endsAt && now - this.startedAt > VOICE_GAP_MS : now - this.endsAt >= VOICE_GAP_MS;
   }
-  started(urgent: boolean, durMs: number, now: number): void { this.urgentPlaying = urgent; this.startedAt = now; this.endsAt = now + durMs; }
+  started(rank: VoiceRank, durMs: number, now: number): void { this.rank = rank; this.startedAt = now; this.endsAt = now + durMs; }
 }
 
 /** Place un son du monde dans l'oreille du joueur. (hx, hy) = demi-largeur et demi-hauteur visibles, en tuiles écran. */

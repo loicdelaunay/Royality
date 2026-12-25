@@ -1,5 +1,10 @@
 /** Textes : comment jouer, galerie des races. */
 import type { Entries } from '../../../i18n/content/kit.ts';
+import { RULES } from '../../../sim/content/rules.ts';
+
+/** Les délais suivent l'équilibrage : ils sont lus dans les règles. */
+const minutes = (ticks: number): number => Math.round(ticks / 600);
+const SIEGE = minutes(RULES.siegeFrom), SUDDEN = minutes(RULES.suddenDeathTick), PCT = Math.round(RULES.siegePerMinute * 100), PEAK = RULES.siegeMax;
 
 export const pages: Entries = {
   'help.title': ['Comment jouer', 'How to play'],
@@ -36,29 +41,33 @@ export const pages: Entries = {
 
   'help.4.title': ['Bâtissez autour du palais', 'Build around the palace'],
   'help.4.text': [
-    'Les guildes attirent les héros. Le marché et la forge les équipent, l\'auberge les remet sur pied, les tours tiennent la porte. Améliorez le palais pour débloquer la suite.',
-    'Guilds attract heroes. The market and the forge equip them, the inn patches them up, towers hold the gate. Upgrade the palace to unlock the rest.'],
+    'Les guildes logent les héros que vous recrutez. Le marché et la forge leur vendent ce que vous y avez recherché, l\'auberge les remet sur pied, les tours tiennent la porte. Améliorez le palais pour débloquer la suite.',
+    'Guilds house the heroes you recruit. The market and the forge sell them whatever you have researched there, the inn patches them up, towers hold the gate. Upgrade the palace to unlock the rest.'],
 
   'help.5.title': ['Vos sorts, vos seuls coups directs', 'Spells are your only direct blows'],
   'help.5.text': [
-    'Soigner, foudroyer, relever les morts : chaque race a six sorts, payés en or. Bâtissez le sanctuaire pour les plus puissants, et gardez de quoi en lancer un quand le palais tremble.',
-    'Heal, strike, raise the dead: each race has six spells, paid in gold. Build the sanctum for the strongest, and keep enough to cast one when the palace shakes.'],
+    'Soigner, foudroyer, relever les morts : chaque race a six sorts, payés en or. Les plus puissants demandent un lieu de magie : chapelle, sanctuaire, chambre des runes ou crypte, selon la race. Gardez de quoi en lancer un quand le palais tremble.',
+    'Heal, strike, raise the dead: each race has six spells, paid in gold. The strongest need a place of magic: chapel, sanctuary, rune chamber or crypt, depending on the race. Keep enough to cast one when the palace shakes.'],
 
   'help.6.title': ['Faites tomber leur palais', 'Bring down their palace'],
   'help.6.text': [
-    'Un royaume sans palais disparaît. La dernière équipe debout gagne. Comptez 20 à 30 minutes ; après 45, tous les palais s\'effritent, pour que quelqu\'un finisse par gagner.',
-    'A kingdom without a palace is gone. The last team standing wins. Allow 20 to 30 minutes; after 45, every palace crumbles, so that somebody finally wins.'],
+    `Un royaume sans palais disparaît. La dernière équipe debout gagne. Comptez 20 à 30 minutes. Après ${SIEGE} minutes vient la ferveur de siège : les bâtiments subissent ${PCT} % de dégâts en plus chaque minute, jusqu'à ×${PEAK}, et se réparent moins vite. Après ${SUDDEN}, tous les palais s'effritent.`,
+    `A kingdom without a palace is gone. The last team standing wins. Allow 20 to 30 minutes. After ${SIEGE} minutes comes siege fervour: buildings take ${PCT}% more damage every minute, up to ×${PEAK}, and repair more slowly. After ${SUDDEN}, every palace crumbles.`],
 
   'help.7.title': ['Du bout du doigt', 'At your fingertips'],
   'help.7.text': ['Tout se joue au doigt comme à la souris.', 'Everything works by touch as well as by mouse.'],
   'help.7.pan': ['Se déplacer', 'Move around'],
-  'help.7.panHow': ['Glisser la carte, ou toucher la mini-carte', 'Drag the map, or tap the mini-map'],
+  'help.7.panHow': ['Glisser la carte, cliquer sur la mini-carte, ou les flèches du clavier', 'Drag the map, click the mini-map, or use the arrow keys'],
+  'help.7.panTouch': ['Glisser la carte, ou toucher la mini-carte', 'Drag the map, or tap the mini-map'],
   'help.7.zoom': ['S\'approcher', 'Get closer'],
-  'help.7.zoomHow': ['Pincer, ou tourner la molette', 'Pinch, or turn the mouse wheel'],
+  'help.7.zoomHow': ['Tourner la molette', 'Turn the mouse wheel'],
+  'help.7.zoomTouch': ['Pincer à deux doigts', 'Pinch with two fingers'],
   'help.7.pick': ['Choisir', 'Select'],
-  'help.7.pickHow': ['Toucher un bâtiment ou un héros pour voir sa fiche', 'Tap a building or a hero to see its sheet'],
+  'help.7.pickHow': ['Cliquer sur un bâtiment ou un héros pour ouvrir sa fiche', 'Click a building or a hero to open its card'],
+  'help.7.pickTouch': ['Toucher un bâtiment ou un héros pour ouvrir sa fiche', 'Tap a building or a hero to open its card'],
   'help.7.place': ['Bâtir et viser', 'Build and aim'],
-  'help.7.placeHow': ['Choisir dans la barre du bas, puis toucher la carte', 'Pick from the bottom bar, then tap the map'],
+  'help.7.placeHow': ['Choisir un ordre (Bâtir, Primes ou un sort), puis cliquer sur la carte', 'Pick an order (Build, Bounties or a spell), then click the map'],
+  'help.7.placeTouch': ['Choisir un ordre (Bâtir, Primes ou Sorts), toucher la carte pour viser, puis valider', 'Pick an order (Build, Bounties or Spells), tap the map to aim, then confirm'],
 
   'races.title': ['Les quatre races', 'The four races'],
   'races.tab.heroes': ['Héros', 'Heroes'],
@@ -79,7 +88,7 @@ export const pages: Entries = {
   'races.temper': ['Caractère', 'Temper'],
   'races.palaceNeed': ['Palais niveau {n}', 'Palace level {n}'],
   'races.sanctum0': ['Dès le début', 'From the start'],
-  'races.sanctum': ['Sanctuaire niveau {n}', 'Sanctum level {n}'],
+  'races.sanctum': ['{name}, niveau {n}', '{name}, level {n}'],
   'races.cooldown': ['Recharge {n} s', '{n}s cooldown'],
   'races.level': ['niveau {n}', 'level {n}'],
   'races.free': ['Offert', 'Free'],

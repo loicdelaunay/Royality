@@ -4,13 +4,14 @@
  */
 import type { AlertKind } from '../../sim/types.ts';
 
-/** « welcome » n'est pas une alerte de la sim : c'est le mot d'accueil du conseiller. */
-export type LineKind = AlertKind | 'welcome';
+/** Deux lignes ne viennent pas d'une alerte de la sim : le mot d'accueil, et la perte d'un bâtiment. */
+export type LineKind = AlertKind | 'welcome' | 'buildingLost';
 export interface Alert {
   id: number;
   kind: LineKind;
   x: number; y: number;
-  ref: string;
+  /** Sujets regroupés (nom du héros, type du bâtiment…), du plus ancien au plus récent. */
+  refs: string[];
   /** Nombre d'événements regroupés. */
   count: number;
   /** Tirage de la réplique, stable pendant la vie de l'annonce. */
@@ -22,7 +23,7 @@ export interface Alert {
   spoken: boolean;
 }
 
-const URGENT: ReadonlySet<LineKind> = new Set<LineKind>(['palaceAttacked', 'buildingAttacked', 'monsterRaid', 'allyAttacked']);
+const URGENT: ReadonlySet<LineKind> = new Set<LineKind>(['palaceAttacked', 'buildingAttacked', 'buildingLost', 'monsterRaid', 'allyAttacked']);
 /** Annonces de routine : elles cèdent la place dès qu'il y a la queue. */
 const MINOR: ReadonlySet<LineKind> = new Set<LineKind>(['recruitDone', 'buildDone', 'flagDone', 'enemySighted', 'notEnoughGold', 'upgradeDone']);
 
@@ -55,14 +56,14 @@ export class AlertQueue {
     const live = this.shown.find(same) ?? this.waiting.find(same);
     if (live) {
       live.count++; live.x = e.x; live.y = e.y; live.at = now;
-      live.ref = e.ref;
+      if (!live.refs.includes(e.ref)) live.refs = [...live.refs, e.ref].slice(-6);
       if (this.shown.includes(live)) live.until = Math.max(live.until, now + 3500);
       return;
     }
     const old = this.recent.find(same);
     if (old) { old.at = now; old.count++; if (URGENT.has(e.kind)) return; }
     const urgent = URGENT.has(e.kind);
-    const a: Alert = { id: this.nextId++, kind: e.kind, x: e.x, y: e.y, ref: e.ref, count: 1, variant: this.nextId * 7 + Math.floor(now) % 5, at: now, until: 0, urgent, spoken: false };
+    const a: Alert = { id: this.nextId++, kind: e.kind, x: e.x, y: e.y, refs: [e.ref], count: 1, variant: this.nextId * 7 + Math.floor(now) % 5, at: now, until: 0, urgent, spoken: false };
     if (urgent) this.waiting.unshift(a); else this.waiting.push(a);
     if (this.waiting.length > ALERT_RULES.waitingMax) {
       const drop = this.waiting.findIndex((w) => MINOR.has(w.kind));

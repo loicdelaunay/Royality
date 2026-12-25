@@ -11,7 +11,7 @@ import type { ArtSheet, Job, JobResult } from './placeholder/jobs.ts';
 import { pack } from './placeholder/pack.ts';
 import { ANCHOR_Y, groupsFor, MAX_PAGES, missingGroups, PAGE_MAX, pagesFor, standIn, TEXTURE_SIZE, texturesFor } from './placeholder/plan.ts';
 import { draw } from './placeholder/pool.ts';
-import { fetchAtlas, fetchFinePages, fileUrl, forgetImage, loadImage } from './placeholder/remote.ts';
+import { confirmAtlas, fetchAtlas, fetchFinePages, fileUrl, forgetImage, loadImage } from './placeholder/remote.ts';
 
 /** En développement les dessins changent sans cesse : pas de mémoire durable. */
 const CACHE = !import.meta.env.DEV;
@@ -42,8 +42,17 @@ function canUseFine(): boolean {
 }
 
 interface Remote { pages: PageImage[]; refs: Map<string, SpriteRef>; urls: string[] }
-/** Charge les pages d'atlas utiles ; au-delà de `max`, recopie les seules images utiles dans moins de pages. */
-async function remotePages(atlas: AtlasFile, ids: readonly string[], max: number, quality: LoadOptions['quality']): Promise<Remote> {
+const NOTHING: Remote = { pages: [], refs: new Map(), urls: [] };
+/** Suit un téléchargement (0..1) et rend à `advance` ce qui s'est ajouté, en parts de `weight`. */
+function follow(advance: (n: number) => void, weight: number): (part: number) => void {
+  let seen = 0;
+  return (part) => { if (part > seen) { advance((part - seen) * weight); seen = part; } };
+}
+/**
+ * Charge les pages d'atlas utiles ; au-delà de `max`, recopie les seules images utiles dans moins de pages.
+ * Rend un atlas s'il a changé pendant le chargement : ces pages ne lui correspondent plus.
+ */
+async function remotePages(atlas: AtlasFile, ids: readonly string[], max: number, quality: LoadOptions['quality'], advance: (n: number) => void): Promise<Remote | AtlasFile> {
   const maxSide = PAGE_MAX[quality], direct = quality === 'low' ? 2048 : 4096; // côté accepté tel quel
   const wanted = new Map<number, string[]>();
   for (const id of ids) { const s = atlas.sprites[id]; if (s) { const l = wanted.get(s.page); if (l) l.push(id); else wanted.set(s.page, [id]); } }
@@ -54,12 +63,16 @@ async function remotePages(atlas: AtlasFile, ids: readonly string[], max: number
     // Les races d'abord (ordre des groupes) ; une page fine illisible ou hors budget laisse la place à la page de base.
     const hi = fine?.[n], sharp = hi && hi.w * hi.h <= budget ? fileUrl(atlas, hi.file) : null;
     if (hi && sharp) budget -= hi.w * hi.h;
-    let url = sharp ?? '', im = sharp ? await loadImage(sharp) : null;
-    if (!im) { url = fileUrl(atlas, atlas.pages[n]!.file); im = await loadImage(url); }
+    const part = follow(advance, list.length);
+    let url = sharp ?? '', im = sharp ? await loadImage(sharp, part) : null;
+    if (!im) { url = fileUrl(atlas, atlas.pages[n]!.file); im = await loadImage(url, part); }
+    if (im) part(1);
     if (im) urls.push(url);
     return im ? { n, list, im } : null;
   }));
   const ok = loaded.filter((l) => l !== null), refs = new Map<string, SpriteRef>();
+  const current = await confirmAtlas(atlas, ok.map((l) => l.im));
+  if (current !== atlas) { for (const u of urls) forgetImage(u); return current; }
   if (ok.length <= max && ok.every((l) => Math.max(l.im.naturalWidth, l.im.naturalHeight) <= direct)) {
     ok.forEach(({ n, list }, i) => {
       const { w: W, h: H } = atlas.pages[n]!;
@@ -131,24 +144,33 @@ export const loadSprites: LoadSprites = async (opts: LoadOptions): Promise<Sprit
     if (p > last) { last = p; opts.onProgress?.(p); }
   };
   opts.onProgress?.(0);
-  const atlas = await fetchAtlas();
+  let atlas = await fetchAtlas();
   advance(2);
 
   // Chaque image vient de l'atlas, directement ou par une proche parente ; le reste sera dessiné.
   const source = new Map<string, string>(), has = (id: string): boolean => atlas !== null && Object.hasOwn(atlas.sprites, id);
-  for (const id of ids) { const s = standIn(id, has); if (s) source.set(id, s); }
-  const room = Math.max(1, MAX_PAGES - pagesFor(missingGroups(groups, new Set(source.keys())), opts.quality));
-  const remote: Remote = atlas && source.size ? await remotePages(atlas, [...new Set(source.values())], room, opts.quality) : { pages: [], refs: new Map(), urls: [] };
+  let remote = NOTHING, counted = 0;
+  const count = (n: number): void => { counted += n; advance(n); };
+  // Une mise à jour du jeu pendant le chargement change l'atlas : on recommence avec le nouveau.
+  for (let tries = 0; atlas && tries < 3; tries++) {
+    source.clear();
+    for (const id of ids) { const s = standIn(id, has); if (s) source.set(id, s); }
+    if (!source.size) break;
+    const room = Math.max(1, MAX_PAGES - pagesFor(missingGroups(groups, new Set(source.keys())), opts.quality));
+    const got = await remotePages(atlas, [...new Set(source.values())], room, opts.quality, count);
+    if ('refs' in got) { remote = got; break; }
+    atlas = got;
+  }
   const refs = new Map<string, SpriteRef>();
   for (const [id, s] of source) { const r = remote.refs.get(s); if (r) refs.set(id, r); }
   const have = new Set(refs.keys());
-  advance(have.size);
+  advance(Math.max(0, have.size - counted));
 
   const pages: PageImage[] = [...remote.pages], textures = new Map<string, PageImage>(), urls = [...remote.urls];
   const texLeft: string[] = [];
   await Promise.all(texIds.map(async (id) => {
-    const file = atlas?.files[id], url = atlas && file ? fileUrl(atlas, file) : null, im = url ? await loadImage(url) : null;
-    if (im && url) { textures.set(id, im); urls.push(url); advance(3); } else texLeft.push(id);
+    const file = atlas?.files[id], url = atlas && file ? fileUrl(atlas, file) : null, part = follow(advance, 3), im = url ? await loadImage(url, part) : null;
+    if (im && url) { textures.set(id, im); urls.push(url); part(1); } else texLeft.push(id);
   }));
   texLeft.sort();
 

@@ -224,7 +224,7 @@ async function scenario(browser, mode, size, expose) {
   check((await state(p)).tick > t0, say('fermer le menu relance la partie'));
   await p.evaluate(() => { const st = window.session.sim.state; window.session.speed.value = 3; st.players[0].gold += 0; });
   await press('[data-testid=menu]');
-  await press('.h-menu__pair button:first-child');
+  await press('.h-menu button:has-text("Abandonner")');
   await press('.k-modal__foot .k-btn--seal');
   await p.waitForSelector('[data-testid=end]', { timeout: 15000 }).then(() => check(true, say('écran de fin')), () => check(false, say('écran de fin')));
   await p.waitForTimeout(900);

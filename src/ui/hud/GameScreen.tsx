@@ -89,7 +89,8 @@ export function GameScreen({ session, onExit, onRestart, isHost, chat, loadView 
         case 'spell': if (!session.spectating.peek()) hud.spellByIndex(a.index); return;
         case 'alert': hud.lastAlert(); return;
         case 'confirm': if (hud.aiming.peek()) hud.confirm(); else hud.toggleChat(true); return;
-        case 'pause': session.paused.value = !session.paused.peek(); return;
+        // Menu ouvert en solo, le temps est déjà arrêté : P referme le menu, il ne relance pas la partie derrière lui.
+        case 'pause': if (hud.menu.peek() && session.net.peek() === 'solo') closeMenu(); else session.paused.value = !session.paused.peek(); return;
         case 'speed': if (canSpeed) session.speed.value = nextSpeed(session.speed.peek(), a.step, false); return;
         case 'cancel': if (hud.menu.peek()) closeMenu(); else if (!hud.cancel()) openMenu(); return;
       }
@@ -102,13 +103,15 @@ export function GameScreen({ session, onExit, onRestart, isHost, chat, loadView 
   const spectating = session.spectating.value;
   const playing = ready && !over && !spectating;
   const aiming = hud.aiming.value;
+  // Derrière le bilan, la partie ne doit plus recevoir ni la touche Tab ni le lecteur d'écran.
+  const covered = over && !watching;
   return (
     <HudContext.Provider value={hud}>
       <div class={`h-root${compact ? ' h-root--compact' : ' h-root--wide'}${aiming ? ' h-root--aiming' : ''}${hud.drawer.value ? ' h-root--drawer' : ''}${hud.selection.value !== null ? ' h-root--sel' : ''}`} ref={root} data-phase={phase} data-typing={hud.typing.value && hud.touch.value ? '' : undefined}
         onPointerUp={releaseFocus} onClick={(e) => { if (e.target instanceof Element && e.target.closest('button:not(.h-act, [aria-disabled=true])')) hud.play('ui.click'); }}>
         <div class="h-stage" ref={stageBox} data-testid="stage" />
         {ready && (
-          <div class="h-hud">
+          <div class="h-hud" inert={covered}>
             {!over && !spectating && <ResourceTags />}
             {!over && <ClockTags canSpeed={canSpeed} onMenu={openMenu} />}
             <Minimap />
@@ -131,7 +134,7 @@ export function GameScreen({ session, onExit, onRestart, isHost, chat, loadView 
         )}
         {ready && hud.menu.value && !over && <PauseMenu canSpeed={canSpeed} onClose={closeMenu} onExit={onExit} />}
         {ready && hud.chat && <div class="h-chatlayer"><ChatPeeks box={hud.chat} /><ChatPanel box={hud.chat} /></div>}
-        {ready && over && !watching && <EndScreen onWatch={() => { hud.menu.value = false; setWatching(true); }} onExit={onExit} {...(onRestart ? { onRestart } : {})} />}
+        {ready && covered && <EndScreen onWatch={() => { hud.menu.value = false; setWatching(true); }} onExit={onExit} {...(onRestart ? { onRestart } : {})} />}
       </div>
     </HudContext.Provider>
   );

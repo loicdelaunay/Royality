@@ -12,16 +12,22 @@ import { readStore, settings, writeStore } from '../store.ts';
 import { AlertQueue, type Alert } from './alerts.ts';
 import { ChatBox, type ChatPort } from './chat.ts';
 import { Sightings } from './memory.ts';
-import { evaluateAim, nearestSpot, rejectKey, snapBuild, targetFor, type AimResult } from './aim.ts';
+import { evaluateAim, nearestSpot, nearestUnknown, rejectKey, snapBuild, targetFor, type AimResult } from './aim.ts';
+import { sanctumNeed } from './names.ts';
 
 export type Drawer = 'build' | 'spells' | 'flags' | 'heroes' | 'kingdoms';
 export interface Toast { id: number; key: string; vars?: Record<string, string | number>; tone: 'bad' | 'good' | 'info'; until: number }
 /** Visée affichée dans la barre de placement ; n'est renouvelée que si le verdict change. */
-export interface AimInfo { ok: boolean; reason: RejectReason | null; detail: string; target: EntityId; placed: boolean }
+export interface AimInfo { ok: boolean; reason: RejectReason | null; detail: string; warn: string; target: EntityId; placed: boolean }
+export type Dir = 'left' | 'right' | 'up' | 'down';
 
 const PAN_SPEED = 900;            // px/s au clavier ou au bord
 const EDGE = 6;
-const NO_AIM: AimInfo = { ok: false, reason: null, detail: '', target: 0, placed: false };
+const NO_AIM: AimInfo = { ok: false, reason: null, detail: '', warn: '', target: 0, placed: false };
+/** Un demi-pas de tuile dans le sens de l'écran : la caméra regarde la carte de biais. */
+const STEP: Record<Dir, readonly [number, number]> = { right: [0.5, -0.5], left: [-0.5, 0.5], up: [-0.5, -0.5], down: [0.5, 0.5] };
+/** Marges (px) où l'on place une visée, pour qu'elle ne naisse pas sous une étiquette. */
+const ROOM = { side: 60, top: 60, bottom: 90 };
 
 export class HudState {
   readonly session: GameSession;
@@ -31,6 +37,8 @@ export class HudState {
   readonly touch: Signal<boolean> = signal(false);
   readonly tool: Signal<Tool> = signal<Tool>({ k: 'select' });
   readonly aim: Signal<AimInfo> = signal<AimInfo>(NO_AIM);
+  /** Outil choisi au clavier : les flèches déplacent la visée, Entrée valide. */
+  readonly steering: Signal<boolean> = signal(false);
   readonly selection: Signal<EntityId | null> = signal<EntityId | null>(null);
   readonly drawer: Signal<Drawer | null> = signal<Drawer | null>(null);
   readonly follow: Signal<EntityId | null> = signal<EntityId | null>(null);
@@ -53,6 +61,13 @@ export class HudState {
   farewell = false;
   /** Point visé, en tuiles ; hors signal car il bouge à chaque image. */
   aimAt: { x: number; y: number } | null = null;
+  /** Le doigt tient la visée. */
+  grabbing = false;
+  /** Point demandé, avant aimantation, et centre de ce qui est affiché. */
+  private cursor: { x: number; y: number } | null = null;
+  private spot: { x: number; y: number } | null = null;
+  /** La visée est passée à l'écran : si elle en sort, c'est que la carte a bougé sous elle. */
+  private aimSeen = false;
   readonly keys = new Set<string>();
   readonly mouse = { x: -1, y: -1, inside: false };
   private readonly sightings = new Sightings();
@@ -92,7 +107,7 @@ export class HudState {
     if (tool.k === 'spell') {
       const v = this.sim.canCast(this.slot, tool.spell);
       if (!v.ok) {
-        if (v.reason === 'requirement') this.toast('hud.need.sanctum', 'bad', { n: SPELLS[tool.spell]?.sanctum ?? 1 });
+        if (v.reason === 'requirement') this.toast('hud.locked', 'bad', { why: sanctumNeed(this.sim.player(this.slot).race, SPELLS[tool.spell]?.sanctum ?? 1) });
         else this.toast(`hud.reject.${v.reason}`, 'bad');
         return;
       }
@@ -102,10 +117,14 @@ export class HudState {
         return;
       }
     }
+    // Lu avant de refermer le tiroir : le bouton actionné au clavier disparaît avec lui.
+    const byKeys = tool.k !== 'select' && !this.touch.peek() && (!this.mouse.inside || (typeof document !== 'undefined' && document.activeElement?.matches(':focus-visible') === true));
     batch(() => {
       this.tool.value = tool;
       this.aim.value = NO_AIM;
-      this.aimAt = null;
+      this.steering.value = byKeys;
+      this.aimAt = this.cursor = this.spot = null;
+      this.aimSeen = this.grabbing = false;
       if (tool.k !== 'select' && this.compact.peek()) this.chat?.toggle(false);
       if (tool.k !== 'select') { this.follow.value = null; this.drawer.value = null; } // la carte doit être dégagée pour viser
     });
@@ -114,19 +133,23 @@ export class HudState {
     view?.setAim(null);
     if (tool.k !== 'select' && view) {
       // Au doigt, la visée apparaît tout de suite au centre de l'écran, prête à être déplacée.
-      if (this.touch.peek()) this.moveAim(this.startPoint(tool));
-      else if (this.mouse.inside) this.aimScreen(this.mouse.x, this.mouse.y, false);
+      if (!this.touch.peek() && !byKeys) this.aimScreen(this.mouse.x, this.mouse.y, false);
+      else {
+        const at = this.startPoint(tool);
+        if (!this.onScreen(at, ROOM.side, ROOM.top, ROOM.bottom)) this.center(at.x, at.y);
+        this.moveAim(at);
+      }
     }
   }
   private startPoint(tool: Tool): { x: number; y: number } {
     const view = this.view.peek()!;
     if (tool.k === 'build') {
       const spot = nearestSpot(this.sim, this.slot, tool.type, view.camera);
-      if (spot) {
-        const s = view.groundToScreen(spot.x, spot.y);
-        if (s.x < 60 || s.y < 60 || s.x > innerWidth - 60 || s.y > innerHeight - 90) this.center(spot.x, spot.y);
-        return spot;
-      }
+      if (spot) return spot;
+    }
+    if (tool.k === 'flag' && tool.flag === 'explore') {
+      const unknown = nearestUnknown(this.sim, this.slot, view.camera);
+      if (unknown) return unknown;
     }
     if (tool.k === 'flag') {
       const id = this.selection.peek();
@@ -134,6 +157,30 @@ export class HudState {
       if (at) return at;
     }
     return { x: view.camera.x, y: view.camera.y };
+  }
+  private onScreen(p: { x: number; y: number }, side: number, top = side, bottom = side): boolean {
+    const s = this.view.peek()?.groundToScreen(p.x, p.y);
+    return s !== undefined && s.x >= side && s.y >= top && s.x <= innerWidth - side && s.y <= innerHeight - bottom;
+  }
+  /** Au doigt et au clavier, la visée reste sous les yeux : sinon « Valider » agirait à un endroit que l'on ne voit pas. */
+  private holdAim(): void {
+    const view = this.view.peek();
+    if (!view || !this.spot || this.grabbing || !(this.touch.peek() || this.steering.peek())) return;
+    if (this.onScreen(this.spot, 8)) this.aimSeen = true;
+    else if (this.aimSeen) this.moveAim({ x: view.camera.x, y: view.camera.y });
+  }
+  /** Flèches du clavier : un demi-pas dans le sens de l'écran, et la carte suit. */
+  stepAim(dir: Dir): void {
+    const from = this.cursor, [dx, dy] = STEP[dir];
+    if (!from) return;
+    const { w, h } = this.sim.map;
+    this.moveAim({ x: Math.min(w, Math.max(0, from.x + dx)), y: Math.min(h, Math.max(0, from.y + dy)) });
+    if (this.spot && !this.onScreen(this.spot, ROOM.side, ROOM.top, ROOM.bottom)) { this.aimSeen = false; this.center(this.spot.x, this.spot.y); }
+  }
+  /** Mini-carte : on y va, et l'outil en main suit. */
+  jump(at: { x: number; y: number }): void {
+    this.center(at.x, at.y, false);
+    if (this.tool.peek().k !== 'select') this.moveAim(at);
   }
 
   aimScreen(sx: number, sy: number, touch: boolean): void {
@@ -154,6 +201,7 @@ export class HudState {
       hit = view.pick(s.x, s.y, true);
     }
     const target = hit ? targetFor(this.sim, this.slot, tool, hit) : 0;
+    this.cursor = at;
     this.aimAt = p;
     this.applyAim(evaluateAim(this.sim, this.slot, tool, p, target));
   }
@@ -169,8 +217,10 @@ export class HudState {
     const view = this.view.peek();
     const tool = this.tool.peek();
     const cur = this.aim.peek();
-    if (cur.ok !== r.ok || cur.reason !== r.reason || cur.detail !== r.detail || cur.target !== r.target || !cur.placed) {
-      this.aim.value = { ok: r.ok, reason: r.reason, detail: r.detail, target: r.target, placed: true };
+    const half = tool.k === 'build' ? this.sizeOf(tool.type) / 2 : 0;
+    this.spot = { x: r.x + half, y: r.y + half };
+    if (cur.ok !== r.ok || cur.reason !== r.reason || cur.detail !== r.detail || cur.warn !== r.warn || cur.target !== r.target || !cur.placed) {
+      this.aim.value = { ok: r.ok, reason: r.reason, detail: r.detail, warn: r.warn, target: r.target, placed: true };
     }
     if (tool.k === 'build') view?.setGhost({ type: tool.type, x: r.x, y: r.y, ok: r.ok });
     else if (tool.k === 'spell') view?.setAim({ x: r.x, y: r.y, radius: r.radius, ok: r.ok, kind: 'spell' });
@@ -252,7 +302,7 @@ export class HudState {
   hover(sx: number, sy: number): void {
     const view = this.view.peek();
     if (!view) return;
-    if (this.tool.peek().k !== 'select') { this.aimScreen(sx, sy, false); return; }
+    if (this.tool.peek().k !== 'select') { this.steering.value = false; this.aimScreen(sx, sy, false); return; }
     const hit = view.pick(sx, sy, false);
     const id = hit.k === 'ground' ? null : hit.id;
     if (id !== this.hovered) { this.hovered = id; view.setHover(id); }
@@ -306,6 +356,7 @@ export class HudState {
 
   pan(dx: number, dy: number): void {
     this.follow.value = null;
+    this.aimSeen = this.spot !== null;
     this.view.peek()?.camera.panPixels(dx, dy);
   }
   /** Un doigt posé arrête net l'élan de la caméra. */
@@ -332,7 +383,7 @@ export class HudState {
     if (vx || vy) {
       const k = (PAN_SPEED * dt) / (vx && vy ? Math.SQRT2 : 1);
       this.pan(vx * k, vy * k);
-      if (this.tool.peek().k !== 'select' && !this.touch.peek()) this.aimScreen(this.mouse.x, this.mouse.y, false);
+      if (this.tool.peek().k !== 'select' && !this.touch.peek() && !this.steering.peek()) this.aimScreen(this.mouse.x, this.mouse.y, false);
     }
     const id = this.follow.peek();
     if (id !== null) {
@@ -345,6 +396,7 @@ export class HudState {
         else view.camera.centerOn(u.px + (u.x - u.px) * alpha + o.x, u.py + (u.y - u.py) * alpha + o.y, false);
       }
     }
+    this.holdAim();
   }
 
   /** Relevé périodique : retire les sélections mortes ou disparues dans le brouillard, les messages expirés. */
@@ -357,7 +409,7 @@ export class HudState {
     if (this.queue.update(now)) {
       this.alerts.value = this.queue.shown;
       // La voix dit la réplique affichée, pas une autre tirée de son côté.
-      for (const a of this.queue.shown) if (!a.spoken) { a.spoken = true; this.audio?.voice(this.sim.player(this.slot).race, a.kind, a.variant); }
+      for (const a of this.queue.shown) if (!a.spoken) { a.spoken = true; if (a.kind !== 'buildingLost') this.audio?.voice(this.sim.player(this.slot).race, a.kind, a.variant); }
     }
     if (this.chat?.tick(now).length) this.play('bubble');
     while (this.pings[0] && now - this.pings[0].at > 6000) this.pings.shift();

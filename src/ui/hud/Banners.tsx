@@ -3,7 +3,7 @@ import { signal, type Signal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { t } from '../../i18n/index.ts';
 import type { GameSession } from '../../game/contracts.ts';
-import { RULES } from '../../sim/content/index.ts';
+import { RULES, siegeFervor } from '../../sim/content/index.ts';
 import type { SimEvent } from '../../sim/types.ts';
 import { Button } from '../kit/index.ts';
 import { entityLabel } from './names.ts';
@@ -17,6 +17,8 @@ export class NewsDesk {
   private away: boolean[] | null = null;
   private next = 1;
   private sudden = false;
+  /** Ferveur de siège déjà connue ; null avant le premier relevé (une partie reprise ne la réannonce pas). */
+  private siege: boolean | null = null;
   private readonly session: GameSession;
   constructor(session: GameSession) { this.session = session; }
 
@@ -39,6 +41,9 @@ export class NewsDesk {
       });
     }
     this.away = away;
+    const siege = siegeFervor(st.tick) > 1;
+    if (siege && this.siege === false) this.say('hud.banner.siege', 'seal', {}, now, 12000);
+    this.siege = siege;
     if (!this.sudden && st.tick >= RULES.suddenDeathTick) { this.sudden = true; this.say('hud.banner.suddenDeath', 'seal', {}, now, 12000); }
     if (this.items.peek().some((n) => n.until <= now)) this.items.value = this.items.peek().filter((n) => n.until > now);
   }

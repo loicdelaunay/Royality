@@ -2,9 +2,10 @@
 import type { Pick, Tool } from '../../game/contracts.ts';
 import type { ISim } from '../../sim/api.ts';
 import { BUILDINGS, RULES, SPELLS } from '../../sim/content/index.ts';
-import type { EntityId, RejectReason, Slot } from '../../sim/types.ts';
+import { Terrain, type EntityId, type RejectReason, type Slot } from '../../sim/types.ts';
 
-export interface AimResult { x: number; y: number; radius: number; target: EntityId; ok: boolean; reason: RejectReason | null; detail: string }
+/** `warn` : clé d'un avertissement ; l'ordre reste permis, mais il risque de décevoir. */
+export interface AimResult { x: number; y: number; radius: number; target: EntityId; ok: boolean; reason: RejectReason | null; detail: string; warn: string }
 type Point = { x: number; y: number };
 
 /** Coin haut-gauche du bâtiment centré sur le point ; un comptoir s'aimante au gisement libre le plus proche. */
@@ -46,6 +47,38 @@ export function nearestSpot(sim: ISim, slot: Slot, type: string, at: Point): Poi
   return null;
 }
 
+/** Les héros voient plus loin que le rayon qui les paie : une prime au bord du connu découvre encore quelque chose. */
+const EXPLORE_SIGHT = RULES.exploreRadius + 3;
+/** Rien à découvrir autour de ce point : une exploration y serait payée pour rien. */
+export function allKnown(sim: ISim, slot: Slot, at: Point): boolean {
+  const { w, h } = sim.map, vis = sim.visibility(sim.player(slot).team), R = EXPLORE_SIGHT;
+  for (let y = Math.max(0, Math.floor(at.y - R)); y <= Math.min(h - 1, at.y + R); y++) {
+    for (let x = Math.max(0, Math.floor(at.x - R)); x <= Math.min(w - 1, at.x + R); x++) {
+      if (vis[y * w + x] === 0 && (x + 0.5 - at.x) ** 2 + (y + 0.5 - at.y) ** 2 <= R * R) return false;
+    }
+  }
+  return true;
+}
+/** Zone inconnue la plus proche du point où l'on peut aller à pied depuis le palais ; null s'il n'en reste pas. */
+export function nearestUnknown(sim: ISim, slot: Slot, at: Point): Point | null {
+  const { w, h, terrain } = sim.map, vis = sim.visibility(sim.player(slot).team), home = sim.building(sim.player(slot).palace);
+  if (!home) return null;
+  const seen = new Uint8Array(w * h), queue = [Math.floor(home.y) * w + Math.floor(home.x)];
+  seen[queue[0]!] = 1;
+  let best: Point | null = null, bestD = Infinity;
+  for (let i = 0; i < queue.length; i++) {
+    const p = queue[i]!, x = p % w, y = (p - x) / w;
+    const d = (x + 0.5 - at.x) ** 2 + (y + 0.5 - at.y) ** 2;
+    if (vis[p] === 0 && d < bestD) { bestD = d; best = { x: x + 0.5, y: y + 0.5 }; }
+    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
+      const n = ny * w + nx, t = terrain[n];
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[n] || t === Terrain.Water || t === Terrain.Rock || t === Terrain.Forest) continue;
+      seen[n] = 1; queue.push(n);
+    }
+  }
+  return best;
+}
+
 const hostile = (sim: ISim, slot: Slot, owner: Slot): boolean => owner < 0 || !sim.isAlly(slot, owner);
 
 /** Entité retenue sous le pointeur pour cet outil, 0 si elle ne convient pas. */
@@ -79,8 +112,8 @@ function center(sim: ISim, id: EntityId): Point | null {
 
 export function evaluateAim(sim: ISim, slot: Slot, tool: Tool, at: Point, wanted: EntityId): AimResult {
   const inMap = at.x >= 0 && at.y >= 0 && at.x < sim.map.w && at.y < sim.map.h;
-  const out = (ok: boolean, reason: RejectReason | null, radius: number, p: Point = at, target: EntityId = 0, detail = ''): AimResult =>
-    ({ x: p.x, y: p.y, radius, target, ok, reason: ok ? null : reason, detail });
+  const out = (ok: boolean, reason: RejectReason | null, radius: number, p: Point = at, target: EntityId = 0, detail = '', warn = ''): AimResult =>
+    ({ x: p.x, y: p.y, radius, target, ok, reason: ok ? null : reason, detail, warn });
   if (tool.k === 'build') {
     const place = sim.canPlace(slot, tool.type, at.x, at.y);
     const buy = place.ok ? sim.canBuild(slot, tool.type) : place;
@@ -101,7 +134,7 @@ export function evaluateAim(sim: ISim, slot: Slot, tool: Tool, at: Point, wanted
     if (sim.player(slot).gold < tool.gold) return out(false, 'gold', radius, p, id);
     if (sim.state.flags.reduce((n, f) => n + (f.owner === slot ? 1 : 0), 0) >= RULES.flagsPerPlayer) return out(false, 'limit', radius, p, id);
     if (tool.flag === 'attack' && !id) return out(false, 'target', radius);
-    return out(true, null, radius, p, id);
+    return out(true, null, radius, p, id, '', tool.flag === 'explore' && allKnown(sim, slot, p) ? 'hud.aim.known' : '');
   }
   return out(false, 'invalid', 0);
 }

@@ -43,7 +43,7 @@ export function Minimap(): JSX.Element {
       const r = cv.getBoundingClientRect();
       const g = painter.toGround(e.clientX - r.left, e.clientY - r.top);
       if (hud.tool.peek().k === 'ping' && e.type === 'pointerdown') { hud.moveAim(g, { k: 'ground', ...g }); hud.confirm(); return; }
-      hud.center(g.x, g.y, false);
+      hud.jump(g);
     };
     const down = (e: PointerEvent): void => {
       if (e.button !== 0) return;

@@ -39,9 +39,10 @@ export function dropStore(key: string): void {
 const media = (q: string): boolean => typeof matchMedia === 'function' && matchMedia(q).matches;
 const browserLang = (): Lang => (typeof navigator !== 'undefined' && !/^fr/i.test(navigator.language ?? 'fr') ? 'en' : 'fr');
 
+const REDUCE = '(prefers-reduced-motion: reduce)';
 const DEFAULTS: SettingsValues = {
   name: '', lang: browserLang(), music: 0.6, sfx: 0.8, voice: 0.9, quality: 'auto',
-  bubbles: true, reducedMotion: media('(prefers-reduced-motion: reduce)'), edgeScroll: true, uiScale: 1,
+  bubbles: true, reducedMotion: media(REDUCE), edgeScroll: true, uiScale: 1,
 };
 
 const unit = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
@@ -82,13 +83,26 @@ export function resetSettings(): void {
   const keep = { name: settings.name.peek(), lang: settings.lang.peek() };
   settings.music.value = DEFAULTS.music; settings.sfx.value = DEFAULTS.sfx; settings.voice.value = DEFAULTS.voice;
   settings.quality.value = DEFAULTS.quality; settings.bubbles.value = DEFAULTS.bubbles;
-  settings.reducedMotion.value = media('(prefers-reduced-motion: reduce)'); settings.edgeScroll.value = DEFAULTS.edgeScroll;
+  settings.reducedMotion.value = media(REDUCE); settings.edgeScroll.value = DEFAULTS.edgeScroll;
   settings.uiScale.value = DEFAULTS.uiScale; settings.name.value = keep.name; settings.lang.value = keep.lang;
 }
 
 // Immédiat : tout composant déjà monté lit la bonne langue dès le premier rendu.
 effect(() => { lang.value = settings.lang.value; });
-effect(() => { writeStore(KEY, settingsSnapshot()); });
+/** Le réglage de mouvement n'est gardé que s'il s'écarte de celui du système : sinon il continue de le suivre. */
+let systemMotion = media(REDUCE);
+effect(() => {
+  const s = settingsSnapshot();
+  const { reducedMotion, ...rest } = s;
+  writeStore(KEY, reducedMotion === systemMotion ? rest : s);
+});
+if (typeof matchMedia === 'function') {
+  matchMedia(REDUCE).addEventListener?.('change', (e) => {
+    const followed = settings.reducedMotion.peek() === systemMotion;
+    systemMotion = e.matches;
+    if (followed) settings.reducedMotion.value = e.matches;
+  });
+}
 if (typeof document !== 'undefined') {
   effect(() => {
     const root = document.documentElement;

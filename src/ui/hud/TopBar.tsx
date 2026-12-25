@@ -1,6 +1,7 @@
 /** Étiquettes pendues au bord haut : trésor, héros, palais, chronomètre, menu. */
 import type { JSX } from 'preact';
 import { t } from '../../i18n/index.ts';
+import { RULES, siegeFervor } from '../../sim/content/index.ts';
 import { Glyph, Icon, SpriteImg, Tooltip } from '../kit/index.ts';
 import { HudGlyph } from './bits.tsx';
 import { ChatTag } from './Chat.tsx';
@@ -48,6 +49,7 @@ export function ClockTags({ canSpeed, onMenu }: { canSpeed: boolean; onMenu: () 
   const hud = useHud();
   const { session } = hud;
   const time = useSim((sim) => clock(sim.state.tick));
+  const siege = useSim((sim) => Math.round((siegeFervor(sim.state.tick) - 1) * 100));
   const kings = useSim((sim) => sim.state.players.map((p) => ({ hex: teamHex(sim, p.slot), alive: p.alive })));
   const speed = session.speed.value;
   const alive = kings.filter((k) => k.alive).length;
@@ -58,6 +60,10 @@ export function ClockTags({ canSpeed, onMenu }: { canSpeed: boolean; onMenu: () 
         aria-label={`${t('hud.top.kingdoms')}. ${t('hud.top.kingdomsLeft', { n: alive, total: kings.length })}`} title={t('hud.top.kingdoms')}>
         {kings.map((k, i) => <span key={i} class={`h-pennant${k.alive ? '' : ' h-pennant--down'}`} style={{ background: k.hex }} />)}
       </button>
+      {siege > 0 && (
+        <Tooltip tip={t('hud.top.siegeTip', { n: siege, max: Math.round((RULES.siegeMax - 1) * 100) })}>
+          <div class="h-siege tag tag-seal num" tabIndex={0} data-testid="siege">{t('hud.top.siege', { n: siege })}</div></Tooltip>
+      )}
       <div class="h-tag h-clock" title={t('hud.top.clock')}><strong class="num" role="timer" aria-label={t('hud.top.clock')}>{time}</strong>
         {canSpeed ? (
           <button type="button" class="h-speed" onClick={() => { session.speed.value = nextSpeed(speed, 1, true); }} title={t('hud.top.speed', { n: speedText(speed) })} aria-label={t('hud.top.speed', { n: speedText(speed) })}>×{speedText(speed)}</button>

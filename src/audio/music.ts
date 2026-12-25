@@ -1,8 +1,12 @@
 /** Musique : fichiers enregistrés s'ils existent (deux lecteurs qui se relaient en fondu), sinon petit orchestre de secours. */
+import { computed, effect, untracked } from '@preact/signals';
 import type { MusicId } from '../assets/catalog.ts';
+import { settings } from '../ui/store.ts';
+import { bake } from './bake.ts';
 import { compose, type Instrument, type Note } from './compose.ts';
+import { DeckPool, type Pair } from './decks.ts';
 import type { Buses, Engine } from './engine.ts';
-import { midiHz, nearestRef, renderNote, VOICES } from './instruments.ts';
+import { midiHz, nearestRef, VOICES } from './instruments.ts';
 
 interface Track { fadeIn(s: number): void; stop(s: number): void }
 /** Recouvrement entre la fin d'un passage et le début du suivant. */
@@ -11,49 +15,39 @@ const OVERLAP = 3;
 class FileTrack implements Track {
   private readonly out: GainNode;
   private readonly bus: Buses;
-  private readonly decks: { el: HTMLAudioElement; g: GainNode; live: boolean }[];
+  private readonly pair: Pair;
   private cur = 0;
-  private timer = 0;
-  private readonly onHide = (): void => {
-    for (const d of this.decks) if (d.live) { if (document.hidden) d.el.pause(); else void d.el.play().catch(() => undefined); }
-  };
-  constructor(bus: Buses, url: string, loop: boolean) {
-    this.bus = bus;
+  private readonly timer: number;
+  private last = 0;
+  constructor(bus: Buses, pair: Pair, url: string, loop: boolean, fail: () => void) {
+    this.bus = bus; this.pair = pair;
     this.out = bus.ctx.createGain(); this.out.gain.value = 0; this.out.connect(bus.duck);
-    this.decks = [0, 1].map(() => {
-      const el = new Audio(url), g = bus.ctx.createGain();
-      el.preload = 'auto';
-      bus.ctx.createMediaElementSource(el).connect(g); g.connect(this.out);
-      return { el, g, live: false };
-    });
-    this.start(0, 0);
-    document.addEventListener('visibilitychange', this.onHide);
+    pair.release = () => { this.end(); }; pair.until = Infinity;
+    for (const d of loop ? pair.decks : pair.decks.slice(0, 1)) { d.load(url); d.g.connect(this.out); d.onfail = fail; }
+    pair.decks[0].start(0);
     this.timer = window.setInterval(() => {
-      const d = this.decks[this.cur]!;
-      if (!loop || !Number.isFinite(d.el.duration) || d.el.currentTime < d.el.duration - OVERLAP) return;
+      const d = pair.decks[this.cur]!, { left } = d;
+      if (!loop || left === null || left > OVERLAP) return;
       ramp(d.g, bus, 0, OVERLAP);
-      window.setTimeout(() => { d.live = false; d.el.pause(); }, OVERLAP * 1000);
+      this.last = window.setTimeout(() => { d.rest(); }, OVERLAP * 1000);
       this.cur = 1 - this.cur;
-      this.start(this.cur, OVERLAP);
+      pair.decks[this.cur]!.start(OVERLAP);
     }, 200);
-  }
-  private start(i: number, fade: number): void {
-    const d = this.decks[i]!, t = this.bus.ctx.currentTime;
-    d.live = true; d.el.currentTime = 0;
-    d.g.gain.cancelScheduledValues(t);
-    d.g.gain.setValueAtTime(fade > 0 ? 0 : 1, t);
-    if (fade > 0) d.g.gain.linearRampToValueAtTime(1, t + fade * 0.7);
-    void d.el.play().catch(() => undefined);
   }
   fadeIn(s: number): void { ramp(this.out, this.bus, 1, s); }
   stop(s: number): void {
+    if (!this.pair.release) return;
     ramp(this.out, this.bus, 0, s);
     window.clearInterval(this.timer);
-    document.removeEventListener('visibilitychange', this.onHide);
-    window.setTimeout(() => {
-      for (const d of this.decks) { d.live = false; d.el.pause(); d.el.removeAttribute('src'); d.el.load(); }
-      this.out.disconnect();
-    }, s * 1000 + 100);
+    window.clearTimeout(this.last);
+    this.pair.until = performance.now() + s * 1000 + 100;
+    this.last = window.setTimeout(() => { this.end(); }, s * 1000 + 100);
+  }
+  private end(): void {
+    window.clearInterval(this.timer); window.clearTimeout(this.last);
+    for (const d of this.pair.decks) d.eject();
+    this.pair.release = null; this.pair.until = 0;
+    this.out.disconnect();
   }
 }
 
@@ -65,7 +59,8 @@ const ramp = (g: GainNode, bus: Buses, to: number, s: number): void => {
 };
 
 class ScoreTrack implements Track {
-  private static readonly bank = new Map<string, AudioBuffer>();
+  /** Notes de référence, gardées pour la session ; null tant que l'atelier y travaille. */
+  private static readonly bank = new Map<string, AudioBuffer | null>();
   private readonly out: GainNode;
   private readonly bus: Buses;
   private readonly engine: Engine;
@@ -75,30 +70,38 @@ class ScoreTrack implements Track {
   private section = 0;
   private notes: Note[] = [];
   private at = 0;
-  private next: number;
+  /** Heure du premier temps de la section ; Infinity tant que ses notes ne sont pas prêtes. */
+  private next = Infinity;
   private spb = 0.5;
   private beats = 0;
   constructor(engine: Engine, bus: Buses, id: MusicId) {
     this.engine = engine; this.bus = bus; this.id = id;
     this.seed = 1000 + [...id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 100000;
     this.out = bus.ctx.createGain(); this.out.gain.value = 0; this.out.connect(bus.duck);
-    this.next = bus.ctx.currentTime + 0.25;
-    this.load();
+    void this.load().then(() => { this.next = bus.ctx.currentTime + 0.25; });
     this.timer = window.setInterval(() => { this.pump(); }, 110);
   }
-  private load(): void {
+  /** Section suivante. Ses notes encore inconnues sont fabriquées d'avance ; une note en retard est sautée. */
+  private async load(): Promise<void> {
     const s = compose(this.id, this.seed, this.section++);
     this.notes = s.notes; this.at = 0; this.spb = 60 / s.bpm; this.beats = s.beats;
+    await Promise.all(s.notes.map(async ({ inst, midi }) => {
+      const ref = nearestRef(inst, midi), key = `${inst}${ref}`;
+      if (ScoreTrack.bank.has(key)) return;
+      ScoreTrack.bank.set(key, null);
+      const sound = await bake({ k: 'note', inst, ref });
+      if (sound) ScoreTrack.bank.set(key, this.engine.buffer(sound));
+    }));
   }
   private pump(): void {
     const { ctx } = this.bus;
-    if (ctx.state !== 'running') return;
+    if (ctx.state !== 'running' || this.next === Infinity) return;
     // Après une mise en veille, on repart proprement plutôt que de rattraper cent notes d'un coup.
     const behind = ctx.currentTime - (this.next + (this.notes[this.at]?.beat ?? 0) * this.spb);
     if (behind > 0.5) this.next += behind + 0.1;
     for (;;) {
       const n = this.notes[this.at];
-      if (!n) { this.next += this.beats * this.spb; this.load(); continue; }
+      if (!n) { this.next += this.beats * this.spb; void this.load(); continue; }
       const t = this.next + n.beat * this.spb;
       if (t > ctx.currentTime + 0.4) return;
       this.at++;
@@ -106,9 +109,7 @@ class ScoreTrack implements Track {
     }
   }
   private sample(inst: Instrument, midi: number): { b: AudioBuffer; ref: number } | null {
-    const ref = nearestRef(inst, midi), key = `${inst}${ref}`;
-    let b = ScoreTrack.bank.get(key) ?? null;
-    if (!b) { b = this.engine.buffer(renderNote(inst, ref)); if (b) ScoreTrack.bank.set(key, b); }
+    const ref = nearestRef(inst, midi), b = ScoreTrack.bank.get(`${inst}${ref}`);
     return b ? { b, ref } : null;
   }
   private play(n: Note, t: number): void {
@@ -131,35 +132,47 @@ class ScoreTrack implements Track {
 
 export class MusicPlayer {
   private readonly engine: Engine;
-  private readonly files = new Map<MusicId, Promise<boolean>>();
+  private pool: DeckPool | null = null;
   private track: Track | null = null;
   private wanted: MusicId | null = null;
-  constructor(engine: Engine) { this.engine = engine; }
+  /** Morceau de `track`. */
+  private playing: MusicId | null = null;
+  private soon = 0;
+  constructor(engine: Engine) {
+    this.engine = engine;
+    const heard = computed(() => settings.music.value > 0);
+    engine.whenReady((bus) => {
+      this.pool = new DeckPool(bus.ctx);
+      // Volume à zéro : la piste est rendue et plus rien ne se télécharge.
+      effect(() => { const on = heard.value; untracked(() => { if (on) this.arrive(2.5); else this.hush(0.3); }); });
+    });
+    engine.onGesture(() => { this.pool?.gesture(); });
+  }
 
   get current(): MusicId | null { return this.wanted; }
 
-  /** Un serveur de développement répond la page d'accueil aux chemins inconnus : on exige donc un vrai type audio. */
-  private exists(id: MusicId): Promise<boolean> {
-    let p = this.files.get(id);
-    if (!p) {
-      p = fetch(`/assets/music/${id}.mp3`, { method: 'HEAD' })
-        .then((r) => r.ok && /audio|mpeg|octet-stream/.test(r.headers.get('content-type') ?? ''), () => false);
-      this.files.set(id, p);
-    }
-    return p;
-  }
   play(id: MusicId, fade = 2.5): void {
     if (this.wanted === id) return;
     this.wanted = id;
-    this.engine.whenReady((bus) => {
-      if (this.wanted !== id) return;
-      void this.exists(id).then((file) => {
-        if (this.wanted !== id) return;
-        this.track?.stop(fade);
-        this.track = file ? new FileTrack(bus, `/assets/music/${id}.mp3`, id !== 'victory' && id !== 'defeat') : new ScoreTrack(this.engine, bus, id);
-        this.track.fadeIn(fade);
-      });
-    });
+    this.arrive(fade);
   }
-  stop(fade = 2): void { this.wanted = null; this.track?.stop(fade); this.track = null; }
+  stop(fade = 2): void { this.wanted = null; this.hush(fade); }
+
+  private hush(fade: number): void { window.clearTimeout(this.soon); this.track?.stop(fade); this.track = this.playing = null; }
+  /** Le premier geste ouvre souvent un autre écran, qui a sa propre musique : un instant de patience évite de télécharger la première pour rien. */
+  private arrive(fade: number): void { window.clearTimeout(this.soon); this.soon = window.setTimeout(() => { this.begin(fade); }, 300); }
+  private begin(fade: number): void {
+    const id = this.wanted, bus = this.engine.current;
+    if (!id || id === this.playing || !bus || !this.pool || settings.music.peek() <= 0) return;
+    this.hush(fade);
+    // Fichier absent, hors ligne ou coupure en cours de lecture : l'orchestre de secours prend la suite, pour ce morceau seulement.
+    const track = new FileTrack(bus, this.pool.take(), `/assets/music/${id}.mp3`, id !== 'victory' && id !== 'defeat', () => {
+      if (this.track !== track) return;
+      track.stop(0);
+      this.track = new ScoreTrack(this.engine, bus, id);
+      this.track.fadeIn(1);
+    });
+    this.track = track; this.playing = id;
+    track.fadeIn(fade);
+  }
 }

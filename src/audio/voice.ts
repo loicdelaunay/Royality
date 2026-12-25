@@ -2,12 +2,14 @@
 import type { RaceId } from '../sim/types.ts';
 import { lang } from '../i18n/index.ts';
 import type { AdvisorKey } from '../i18n/content/advisors.ts';
+import { settings } from '../ui/store.ts';
 import type { Engine } from './engine.ts';
-import { VoiceGate } from './gates.ts';
+import { VoiceGate, type VoiceRank } from './gates.ts';
 
 /** /assets/voice/index.json, écrit par tools/assets/voices.ts : nombre de variantes enregistrées par race et par clé. */
 export interface VoiceIndex { version: 1; lang: 'fr' | 'en'; lines: Partial<Record<RaceId, Partial<Record<string, number>>>> }
 
+const RANK: Partial<Record<AdvisorKey, VoiceRank>> = { palaceAttacked: 1, victory: 2, defeat: 2 };
 const isIndex = (v: unknown): v is VoiceIndex => v !== null && typeof v === 'object' && (v as VoiceIndex).version === 1 && typeof (v as VoiceIndex).lines === 'object';
 
 export class VoicePlayer {
@@ -37,20 +39,19 @@ export class VoicePlayer {
 
   /** Dit la réplique n° n (modulo). Rend false si la voix manque, si une autre parle, ou si c'est trop tôt. */
   async say(race: RaceId, key: AdvisorKey, n: number): Promise<boolean> {
-    const urgent = key === 'palaceAttacked';
-    const bus = this.engine.current;
-    if (!bus || bus.ctx.state !== 'running' || !this.gate.ask(urgent, performance.now())) return false;
+    const rank = RANK[key] ?? 0, bus = this.engine.current;
+    if (!bus || bus.ctx.state !== 'running' || settings.voice.peek() <= 0 || !this.gate.ask(rank, performance.now())) return false;
     const idx = await this.load(), count = idx?.lines[race]?.[key] ?? 0;
     // La voix suit la langue des textes : un conseiller qui dit autre chose que sa bulle embrouille.
     if (!idx || count < 1 || idx.lang !== lang.peek()) return false;
     const buffer = await this.clip(`/assets/voice/${race}/${key}_${((n % count) + count) % count}.mp3`);
-    if (!buffer || !this.gate.ask(urgent, performance.now())) return false;
+    if (!buffer || !this.gate.ask(rank, performance.now())) return false;
     this.stop(0.08);
     const src = bus.ctx.createBufferSource(), g = bus.ctx.createGain();
     src.buffer = buffer; src.connect(g); g.connect(bus.voice);
     const me = { src, g };
     this.live = me;
-    this.gate.started(urgent, buffer.duration * 1000, performance.now());
+    this.gate.started(rank, buffer.duration * 1000, performance.now());
     this.engine.duckMusic(true);
     src.onended = () => { if (this.live === me) { this.live = null; this.engine.duckMusic(false); } };
     src.start();

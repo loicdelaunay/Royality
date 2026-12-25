@@ -42,9 +42,13 @@ export function createLobby(hostName: string, hostPeer: PeerId, spec: MapSpec, s
 
 const withSlot = (l: LobbyState, i: number, s: LobbySlot): LobbyState => ({ ...l, slots: l.slots.map((o, k) => (k === i ? s : o)) });
 
+export const humansIn = (l: LobbyState): number => l.slots.reduce((n, s) => n + (s.kind === 'human' ? 1 : 0), 0);
+
+/** Une carte trop petite pour les joueurs présents est refusée (état inchangé) : ils resteraient au salon sans siège. */
 export function setMap(l: LobbyState, spec: MapSpec): LobbyState {
   const map = fitMap(spec);
   const cap = mapCapacity(map);
+  if (humansIn(l) > cap) return l;
   let slots = l.slots.map((s) => (s.start >= cap ? { ...s, start: -1 } : s));
   // Les humains au-delà de la capacité remontent dans une place libre ; le reste se ferme.
   for (let i = cap; i < slots.length; i++) {
@@ -67,7 +71,8 @@ export function setSlotKind(l: LobbyState, i: number, kind: 'open' | 'closed' | 
   const s = l.slots[i];
   if (!s || i >= mapCapacity(l.map)) return l;
   const base = { ...s, peer: null, name: '', ready: kind === 'bot', bot: kind === 'bot' ? bot : null, kind, ping: 0 };
-  return withSlot(l, i, kind === 'bot' ? base : { ...base, start: -1 });
+  // Un joueur a pu prendre la couleur de cette place pendant qu'elle était libre.
+  return withSlot(l, i, kind === 'bot' ? { ...base, color: freeColor(l, i) } : { ...base, start: -1 });
 }
 
 /** Applique une demande ; une couleur ou un départ déjà pris est refusé (état inchangé pour ce champ). */

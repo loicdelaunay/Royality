@@ -81,7 +81,7 @@ function layerArray(lib: SpriteLibrary, biome: BiomeId, size: number, anisotropy
 export class Ground {
   readonly mesh: Mesh<BufferGeometry, RawShaderMaterial>;
   readonly masks: GroundMasks;
-  private readonly textures: Texture[];
+  readonly textures: Texture[];
 
   constructor(map: MapData, lib: SpriteLibrary, noise: DataTexture, shared: { uTime: IUniform<number>; uFog: IUniform<Texture> }, texSize: number, anisotropy: number, fine: boolean) {
     this.masks = buildMasks(map);

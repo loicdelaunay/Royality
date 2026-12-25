@@ -78,7 +78,8 @@ function NetLobby(): JSX.Element | null {
     return true;
   }), [crowded, net]);
   const names = others.map(slotLabel).join('|');
-  useNotices(names, net?.room.value?.isHost ?? false);
+  // Avant le premier état reçu, on ne sait pas encore qui était là : rien à annoncer.
+  useNotices(net?.lobby.value ? names : null, net?.room.value?.isHost ?? false);
   if (!net || !ctl) return null;
   // Entré, mais l'hôte n'a pas encore envoyé l'état du salon (ou celui de la partie à reprendre).
   if (!net.lobby.value) return <Screen title={t('multi.title')} onBack={leave} backLabel={t('lobby.leave')}><p class="waiting" role="status">{t('multi.joining', { code: net.room.value?.code ?? '' })}</p></Screen>;
@@ -95,9 +96,10 @@ function NetLobby(): JSX.Element | null {
   );
 }
 /** Annonce les arrivées, les départs et le changement d'hôte. */
-function useNotices(names: string, host: boolean): void {
+function useNotices(names: string | null, host: boolean): void {
   const [seen, setSeen] = useState<{ names: string; host: boolean } | null>(null);
   useEffect(() => {
+    if (names === null) return;
     if (seen) {
       const a = seen.names.split('|').filter(Boolean), b = names.split('|').filter(Boolean);
       for (const n of b) if (!a.includes(n)) toast(t('lobby.joined', { name: n }), { key: `p-${n}` });

@@ -87,7 +87,8 @@ export function SpellsDrawer(): JSX.Element {
               {s.left > 0 && <span class="h-medal__shade" />}
             </span>
             <span class="h-row__text"><strong>{spellName(s.id)}</strong>
-              <small class={s.lock && s.lock.reason !== 'gold' ? 'h-lack' : ''}>{s.lock && s.lock.reason !== 'gold' ? (s.left > 0 ? t('hud.spells.left', { t: wait(s.left) }) : s.lock.text) : spellDesc(s.id)}</small></span>
+              {s.lock && s.lock.reason !== 'gold' && <small class="h-lack">{s.left > 0 ? t('hud.spells.left', { t: wait(s.left) }) : s.lock.text}</small>}
+              <small class="h-spelldesc">{spellDesc(s.id)}</small></span>
             <Cost gold={s.cost} lack={s.lock?.reason === 'gold'} />
           </button>
         </li>

@@ -7,7 +7,7 @@ import type { SpriteUrl } from './library.ts';
 import { context, makeCanvas, tintCanvas, toBlob } from './placeholder/canvas.ts';
 import { standIn } from './placeholder/plan.ts';
 import { draw } from './placeholder/pool.ts';
-import { fetchAtlas, fileUrl, loadImage, pageUrl } from './placeholder/remote.ts';
+import { confirmAtlas, fetchAtlas, fileUrl, loadImage, pageUrl } from './placeholder/remote.ts';
 
 const CACHE = !import.meta.env.DEV;
 const cache = new Map<string, Promise<string>>();
@@ -17,8 +17,13 @@ async function fromAtlas(atlas: AtlasFile, wanted: string, team: string | null):
   const id = standIn(wanted, (i) => Object.hasOwn(atlas.files, i) || Object.hasOwn(atlas.sprites, i));
   if (!id) return null;
   const file = atlas.files[id], s = atlas.sprites[id];
-  const url = file ? fileUrl(atlas, file) : s ? await pageUrl(atlas, s.page) : null, im = url ? await loadImage(url) : null;
+  // Une page sert aussi à la partie, qui n'attend pas sans fin : même chargement surveillé.
+  const url = file ? fileUrl(atlas, file) : s ? await pageUrl(atlas, s.page) : null, im = url ? await loadImage(url, file ? undefined : () => undefined) : null;
   if (!url || !im) return null;
+  if (!file) {
+    const current = await confirmAtlas(atlas, [im]);
+    if (current !== atlas) return fromAtlas(current, wanted, team);
+  }
   if (file && !team) return url;
   const pg = s && !file ? atlas.pages[s.page]! : null, fx = pg ? im.naturalWidth / pg.w : 1, fy = pg ? im.naturalHeight / pg.h : 1;
   const [x, y, w, h] = s && pg ? [s.x * fx, s.y * fy, s.w * fx, s.h * fy] : [0, 0, im.naturalWidth, im.naturalHeight];
@@ -47,3 +52,11 @@ export const spriteUrl: SpriteUrl = (id, teamHex) => {
   }
   return p;
 };
+
+/**
+ * Hors ligne, une race jamais rencontrée se dessine en code : l'atelier est demandé une fois la page au repos, et le service
+ * worker le garde.
+ */
+if (!import.meta.env.DEV && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.ready.then(() => setTimeout(() => { void import('./placeholder/jobs.ts').catch(() => undefined); }, 8000));
+}

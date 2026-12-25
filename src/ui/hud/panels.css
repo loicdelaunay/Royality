@@ -14,7 +14,7 @@
 .h-empty { color: var(--ink-2); line-height: 1.3; padding: 0.3rem 0; text-wrap: pretty; }
 .h-empty--act { display: grid; gap: 0.7rem; justify-items: start; }
 .h-tipcard { display: grid; gap: 0.3rem; }
-.h-tipcard__row { display: flex; gap: 1rem; align-items: center; }
+.h-tipcard__row { display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; align-items: center; }
 .h-stepper { display: inline-flex; align-items: center; gap: 0.2rem; }
 .h-stepper__v { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; min-width: 4.8rem; font-size: var(--fs-l); }
 
@@ -55,6 +55,9 @@
 .h-card--requirement .h-card__img, .h-card--limit .h-card__img { filter: grayscale(1) opacity(0.45); }
 .h-card--gold .h-card__img { filter: saturate(0.6) opacity(0.75); }
 .h-card__count { position: absolute; top: 0.2rem; right: 0.3rem; min-width: 1.35rem; padding: 0 0.25rem; font: 800 var(--fs-xs)/1.35rem var(--font-text); color: var(--on-night); background: var(--night); border-radius: 3px 4px 3px 5px; }
+
+/* Au doigt : l'explication d'un bâtiment verrouillé se glisse sous sa rangée ; la carte voisine garde sa place (dense). */
+.h-build__about { grid-column: 1 / -1; padding: 0.45rem 0.7rem 0.55rem; font-size: var(--fs-s); line-height: 1.22; background: var(--chip); border-radius: 4px 6px 5px 5px; scroll-margin: 0.4rem 0 1rem; }
 
 /* Primes */
 .h-flags { display: grid; gap: 0.7rem; }
@@ -122,6 +125,11 @@
 .h-bounty--on > span { flex: 1 1 100%; font-weight: 700; color: var(--gold-text); }
 .h-flagsum { display: flex; align-items: center; gap: 0.5rem; font-size: var(--fs-2xl); font-weight: 800; line-height: 1; }
 
+.h-up { display: grid; gap: 0.3rem; }
+.h-gain { font-size: var(--fs-s); line-height: 1.25; color: var(--ink-2); text-wrap: pretty; }
+.h-note--warn { padding: 0.4rem 0.6rem; font-weight: 700; background: var(--gold-soft); border-radius: 4px 6px 4px 5px; }
+.h-fallen { background: var(--chip); } .h-fallen__see { padding-inline-end: 0.4rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+
 .h-crew { display: flex; flex-wrap: wrap; gap: 0.55rem; }
 .h-crew button { display: grid; gap: 0.35rem; min-width: 44px; }
 .h-crew__free { width: 2.75rem; height: 2.75rem; background: var(--chip); border-radius: 5px 7px 4px 6px; box-shadow: inset 2px 3px 0 rgb(107 74 20 / 0.16); }
@@ -155,10 +163,13 @@
   .h-root--wide :is(.h-actions, .h-drawer:not(.h-drawer--kingdoms)) { left: calc(var(--gl) + var(--map-w) + 0.6rem); translate: none; }
 }
 @media (max-width: 1430px) { .h-root--wide .h-sel { bottom: calc(var(--gb) + var(--bar-h) + 0.3rem); max-height: calc(100dvh - var(--bar-h) - 6rem); } }
-/* Petite fenêtre : « Bâtir » a besoin de toute la largeur, les autres tiroirs se serrent à côté de la fiche. */
+/* Petite fenêtre : les tiroirs se serrent à côté de la fiche. */
 @media (max-width: 1240px) {
   .h-root--wide .h-drawer { width: 23.4rem; }
-  .h-root--wide .h-drawer.h-drawer--build { left: calc(var(--gl) + 0.3rem); width: auto; }
+  /* Trois rangées au lieu de deux : le tiroir tient à droite de la mini-carte, qui reste utilisable. */
+  .h-root--wide .h-drawer.h-drawer--build { width: auto; max-width: calc(100vw - var(--gl) - var(--map-w) - 0.6rem - var(--gr)); }
+  .h-root--wide .h-build { gap: 1.1rem; }
+  .h-root--wide .h-build__cards { grid-template-rows: repeat(3, auto); }
 }
 
 /* ───────── Téléphone : une feuille à droite, la carte à gauche ───────── */
@@ -167,11 +178,32 @@
 .h-root--compact .h-drawer__body { padding: 0 0.7rem 0.6rem; }
 .h-root--compact .h-build { display: grid; gap: 0.6rem; }
 .h-root--compact .h-build__group + .h-build__group { padding: 0.5rem 0 0; border-top: var(--rule); }
-.h-root--compact .h-build__cards { grid-template-rows: none; grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+.h-root--compact .h-build__cards { grid-template-rows: none; grid-auto-flow: row dense; grid-template-columns: 1fr 1fr; }
 .h-root--compact .h-card { width: 100%; height: auto; min-height: 6.4rem; grid-template-rows: 3.1rem auto auto; }
 .h-root--compact .h-sel { right: calc(var(--gr) + var(--col) + 0.7rem); top: calc(var(--gt) + 3.7rem); bottom: auto; max-height: calc(100dvh - 4.2rem - var(--safe-t) - var(--safe-b)); max-width: 52vw; padding: 0.1rem 0; }
 .h-root--compact .h-sel__head { padding: 0.45rem 0.2rem 0.2rem 0.7rem; gap: 0.6rem; } .h-root--compact .h-sel__thumb { width: 2.7rem; height: 2.7rem; }
 .h-root--compact .h-sel__head .h-portrait { --size: 2.7rem !important; }
 .h-root--compact .h-sel__hp { padding-inline: 0.7rem; } .h-root--compact .h-sel__body { padding: 0.2rem 0.7rem 0.5rem; gap: 0.55rem; }
+.h-root--compact .h-research ul { grid-template-columns: 1fr; }
+.h-tech__desc { grid-column: 1 / -1; grid-row: 3; font-size: var(--fs-xs); line-height: 1.2; color: var(--ink-2); }
 .h-root--compact .h-row__text small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.h-root--compact .h-row__text .h-spelldesc { -webkit-line-clamp: 7; }
 .h-root--compact .h-sel__btns .k-btn { min-width: 44px; width: 44px; }
+
+/* ───────── Téléphone debout (rotation verrouillée) : étiquettes sur deux rangs, messages en pleine largeur ───────── */
+@media (orientation: portrait) {
+  .h-root--compact { --row: calc(44px + 0.4rem); }
+  .h-root--compact .h-tags--right { top: calc(var(--gt) + var(--edge) + var(--row)); }
+  .h-root--compact .h-left { top: calc(var(--gt) + var(--edge) + 2 * var(--row) + 0.3rem); width: auto; right: calc(var(--gr) + 5.5rem); }
+  .h-root--compact .h-siege { position: static; }
+  .h-root--compact:is(.h-root--drawer, .h-root--sel) .h-banners { z-index: 0; }
+  .h-root--compact .h-tip { left: var(--gl) !important; right: calc(var(--gr) + var(--col) + 0.8rem); bottom: calc(var(--gb) + var(--map-h) + 0.5rem); }
+  .h-root--compact .h-tip--chip { right: auto; }
+  .h-root--compact .h-aim { left: var(--gl); flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 0.6rem; max-width: none; }
+  .h-root--compact .h-aim__text { flex: 1 1 60%; }
+  .h-root--compact .h-aim__ok { flex: 1; }
+  .h-root--compact :is(.h-drawer, .h-drawer--kingdoms, .h-sel) { top: calc(var(--gt) + var(--edge) + 2 * var(--row) + 0.3rem); max-width: calc(100vw - var(--gl) - var(--gr) - var(--col) - 0.7rem); }
+  .h-root--compact .h-sel { max-height: calc(100dvh - var(--gt) - var(--gb) - 2 * var(--row) - 1.2rem); }
+  .h-root--compact:is(.h-root--compact, .h-root--drawer, .h-root--sel) .h-toasts { left: 50%; top: 42%; }
+  .h-root--compact:is(.h-root--compact, .h-root--drawer, .h-root--sel) .h-toast { max-width: 80vw; }
+}

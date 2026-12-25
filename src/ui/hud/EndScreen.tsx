@@ -62,7 +62,7 @@ export function EndScreen({ onWatch, onExit, onRestart }: { onWatch: () => void;
         <footer class="h-end__foot">
           <Button onClick={onWatch} icon="map">{t('hud.end.watch')}</Button>
           {hud.chat && <ChatTag box={hud.chat} label />}
-          <Button onClick={onExit} icon="door" {...(solo ? {} : { tone: 'gold', size: 'l', autoFocus: true })}>{t(solo ? 'hud.end.quit' : 'hud.end.lobby')}</Button>
+          <Button onClick={onExit} icon="door" {...(solo ? {} : { tone: 'gold', size: 'l', autoFocus: true })}>{t('hud.end.lobby')}</Button>
           {onRestart && <Button tone="gold" size="l" onClick={onRestart} icon="refresh" autoFocus>{t('hud.end.rematch')}</Button>}
         </footer>
       </div>

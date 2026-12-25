@@ -68,7 +68,8 @@
   .k-tabs__tab:not([aria-selected='true']) { color: #4c3b28; }
   .k-tabs__tab:not([aria-selected='true']):hover { color: var(--ink); }
   /* Sur une feuille, l'onglet actif ne peut pas se fondre dans elle : il devient une pastille. */
-  .sheet .k-tabs__tab { border-image: none; }
+  /* « border-image: none » ne survit pas à la minification (lightningcss écrit une valeur vide) : toujours passer par -source. */
+  .sheet .k-tabs__tab { border-image-source: none; }
   .sheet .k-tabs__tab[aria-selected='true'] { border-image: url('../theme/svg/chip-on.svg') 22 fill / 15px / 5px stretch; }
   .k-badge {
     display: inline-grid; place-items: center; min-width: 1.4em; height: 1.4em; padding: 0 0.35em; border-radius: 1em;

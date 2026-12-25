@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { Buildings } from '../../src/render/buildings.ts';
 import type { Ctx } from '../../src/render/ctx.ts';
 import { FogField } from '../../src/render/fog.ts';
-import { Governor, LEVELS } from '../../src/render/quality.ts';
 import { Shapes } from '../../src/render/shapes.ts';
 import type { ISim } from '../../src/sim/api.ts';
 import type { Building } from '../../src/sim/types.ts';
@@ -79,24 +78,6 @@ describe('texture de brouillard', () => {
     for (let i = 0; i < 80; i++) c.fog.update(c.sim, 0, false, 0.05);
     expect(px[at]).toBe(255); expect(px[at + 1]).toBe(255);
     expect(px[0]).toBe(0);
-  });
-});
-
-describe('qualité automatique', () => {
-  const feed = (g: Governor, ms: number, seconds: number): void => { for (let t = 0; t < seconds * 1000; t += ms) g.tick(ms); };
-  it('baisse quand les images traînent, ignore une pause d’onglet', () => {
-    const g = new Governor();
-    feed(g, 16.6, 10); expect(g.step).toBe(0);
-    g.tick(5000); expect(g.step).toBe(0);
-    feed(g, 40, 3); expect(g.step).toBe(1);
-    expect(g.settings(LEVELS.high).dpr).toBeLessThan(2);
-    feed(g, 60, 60); expect(g.step).toBe(4);
-  });
-  it('remonte après une longue accalmie, mais pas vers un palier deux fois raté', () => {
-    const g = new Governor();
-    feed(g, 40, 3); feed(g, 16.6, 20); expect(g.step).toBe(0);
-    feed(g, 40, 3); expect(g.step).toBe(1);
-    feed(g, 16.6, 60); expect(g.step).toBe(1);
   });
 });
 

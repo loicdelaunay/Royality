@@ -77,6 +77,7 @@ class Session implements GameSession {
       netSource.onResync((snap) => {
         this.sim = createSimFromSnapshot(snap);
         this.left = 0; this.turn = null; this.acc = 0;
+        this.judge();
         this.uiTick.value++;
       });
     }
@@ -162,13 +163,16 @@ class Session implements GameSession {
     const events = this.sim.drainEvents();
     if (events.length) for (const cb of [...this.subs]) cb(events);
     if (this.left === 0 && this.turn) this.source.onTurnDone?.(this.turn, this.sim);
-    const st = this.sim.state;
-    if (this.alive.peek() && !st.players[this.localSlot]!.alive) this.alive.value = false;
-    if (st.winner !== -1 && !this.result.peek()) {
-      this.result.value = { winner: st.winner, won: st.winner === st.players[this.localSlot]!.team };
-      this.uiTick.value++;
-    }
+    this.judge();
     return true;
+  }
+  /** Vivant, éliminé, partie finie : la sim fait foi, même quand une resynchronisation dément ce que l'appareil avait cru voir. */
+  private judge(): void {
+    const { winner, players } = this.sim.state, me = players[this.localSlot]!, shown = this.result.peek();
+    this.alive.value = me.alive;
+    if ((shown?.winner ?? -1) === winner) return;
+    this.result.value = winner === -1 ? null : { winner, won: winner === me.team };
+    this.uiTick.value++;
   }
 
   save(): string {

@@ -52,30 +52,39 @@ const SCENES: readonly ((() => JSX.Element) | undefined)[] = [
   </>,
 ];
 
-export function Help(): JSX.Element {
-  const [i, setI] = useState(0);
-  const last = SCENES.length; // le dernier panneau, sans image, est celui des gestes
+const LAST = SCENES.length; // le dernier panneau, sans image, est celui des gestes
+/** Les panneaux seuls : aussi montrés en pleine partie, dans le menu Entracte. */
+export function HelpPanels({ onLast }: { onLast?: (last: boolean) => void }): JSX.Element {
+  const [i, set] = useState(0), last = LAST;
+  const setI = (n: number): void => { set(n); onLast?.(n === last); };
+  const touch = matchMedia('(pointer: coarse)').matches;
   const move = (e: KeyboardEvent): void => { if (e.key === 'ArrowRight' && i < last) setI(i + 1); if (e.key === 'ArrowLeft' && i > 0) setI(i - 1); };
   const Scene = SCENES[i];
   return (
-    <Screen title={t('help.title')} onBack={() => go('title')} tools={<Button tone={i === last ? 'gold' : 'kraft'} icon="play" onClick={() => go('solo')}>{t('help.play')}</Button>}>
-      <div class="help" onKeyDown={move}>
-        <Panel class={`help__card${Scene ? '' : ' help__card--wide'}`}>
-          {Scene && <div class="help__stage" aria-hidden="true" key={i}><Scene /></div>}
-          <div class="help__text" aria-live="polite">
-            <h2>{t(`help.${i + 1}.title`)}</h2>
-            <p>{t(`help.${i + 1}.text`)}</p>
-            {!Scene && <dl class="help__keys">{['pan', 'zoom', 'pick', 'place'].map((k) => <div key={k}><dt>{t(`help.7.${k}`)}</dt><dd>{t(`help.7.${k}How`)}</dd></div>)}</dl>}
-          </div>
-        </Panel>
-        <nav class="help__nav" aria-label={t('help.nav')}>
-          <Button icon="back" iconOnly label={t('help.prev')} disabled={i === 0} onClick={() => setI(i - 1)} />
-          <ol>{Array.from({ length: last + 1 }, (_, k) => (
-            <li key={k}><button type="button" class="pip" aria-current={k === i ? 'step' : undefined} aria-label={`${t('help.of', { n: k + 1, max: last + 1 })}${t('menu.colon')}${t(`help.${k + 1}.title`)}`} onClick={() => setI(k)}><span /></button></li>
-          ))}</ol>
-          <Button icon="back" class="flipx" iconOnly tone="gold" label={t('help.next')} disabled={i === last} onClick={() => setI(i + 1)} />
-        </nav>
-      </div>
+    <div class="help" onKeyDown={move}>
+      <Panel class={`help__card${Scene ? '' : ' help__card--wide'}`}>
+        {Scene && <div class="help__stage" aria-hidden="true" key={i}><Scene /></div>}
+        <div class="help__text" aria-live="polite">
+          <h2>{t(`help.${i + 1}.title`)}</h2>
+          <p>{t(`help.${i + 1}.text`)}</p>
+          {!Scene && <dl class="help__keys">{['pan', 'zoom', 'pick', 'place'].map((k) => <div key={k}><dt>{t(`help.7.${k}`)}</dt><dd>{t(`help.7.${k}${touch ? 'Touch' : 'How'}`)}</dd></div>)}</dl>}
+        </div>
+      </Panel>
+      <nav class="help__nav" aria-label={t('help.nav')}>
+        <Button icon="back" iconOnly label={t('help.prev')} disabled={i === 0} onClick={() => setI(i - 1)} />
+        <ol>{Array.from({ length: last + 1 }, (_, k) => (
+          <li key={k}><button type="button" class="pip" aria-current={k === i ? 'step' : undefined} aria-label={`${t('help.of', { n: k + 1, max: last + 1 })}${t('menu.colon')}${t(`help.${k + 1}.title`)}`} onClick={() => setI(k)}><span /></button></li>
+        ))}</ol>
+        <Button icon="back" class="flipx" iconOnly tone="gold" label={t('help.next')} disabled={i === last} onClick={() => setI(i + 1)} />
+      </nav>
+    </div>
+  );
+}
+export function Help(): JSX.Element {
+  const [done, setDone] = useState(false);
+  return (
+    <Screen title={t('help.title')} onBack={() => go('title')} tools={<Button tone={done ? 'gold' : 'kraft'} icon="play" onClick={() => go('solo')}>{t('help.play')}</Button>}>
+      <HelpPanels onLast={setDone} />
     </Screen>
   );
 }

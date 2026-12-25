@@ -53,6 +53,9 @@ test('privé : liaison directe, même partie partout, discussion, rechargement, 
     await b.page.goto(await a.page.evaluate(() => globalThis.royality.net.room.peek().joinUrl));
     await b.press('button:has-text("Entrer")');
     await b.page.locator('.screen--lobby').waitFor();
+    // Ceux qui étaient déjà là ne « viennent » pas d'entrer.
+    await b.page.waitForTimeout(500);
+    await expect(b.page.locator('.k-toasts')).not.toContainText('entre dans le salon');
     await expect.poll(() => links(a.page), { message: 'lien direct' }).toEqual(['direct']);
     // Lancer trop tôt s'explique au lieu d'échouer en silence.
     await a.page.locator('button.launch').click({ force: true });

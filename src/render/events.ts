@@ -22,6 +22,7 @@ export function handleEvent(c: Ctx, s: Systems, e: SimEvent): void {
     case 'attack': units.attacked(c, e.src, e.dst, e.ranged); break;
     case 'hit': {
       if (!seen(c, e.x, e.y)) break;
+      s.speech.fight();
       units.hit(e.dst);
       const u = units.views.get(e.dst), b = u ? undefined : buildings.views.get(e.dst);
       if (b) fx.hit(c, b.ax + (Math.random() - 0.5) * b.size * 0.4, b.ay + (Math.random() - 0.5) * b.size * 0.4, 0.5 + Math.random() * 0.9, e.dmg, e.dmgType, true);

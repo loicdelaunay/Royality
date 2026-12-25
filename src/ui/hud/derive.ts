@@ -1,10 +1,12 @@
 /** Fiches d'affichage tirées de la simulation : objets neufs et plats, comparables, sans référence à l'état. */
 import { t } from '../../i18n/index.ts';
 import type { ISim, Verdict } from '../../sim/api.ts';
-import { ABILITIES, BUILD_MENU, BUILDINGS, RESEARCH, RULES, SPELLS, SPELLS_BY_RACE, UNITS, XP_TABLE, buildingId } from '../../sim/content/index.ts';
-import type { Activity, Building, BuildingRole, EntityId, FlagKind, QueueItem, RaceId, RejectReason, Slot, Unit } from '../../sim/types.ts';
+import { armorOf, levelMul } from '../../sim/systems/stats.ts';
+import { ABILITIES, BUILD_MENU, BUILDINGS, RESEARCH, RULES, SHOP, SPELLS, SPELLS_BY_RACE, UNITS, XP_TABLE, buildingId } from '../../sim/content/index.ts';
+import type { Activity, Building, BuildingRole, EntityId, Flag, FlagKind, QueueItem, RaceId, RejectReason, Slot, Unit } from '../../sim/types.ts';
 import { num, ratio } from './format.ts';
-import { buildingName, entityLabel, researchName, teamHex, unitLabel, unitName } from './names.ts';
+import { incomeOf, upgradeGains } from './gains.ts';
+import { buildingName, entityLabel, researchName, sanctumNeed, teamHex, unitLabel, unitName } from './names.ts';
 
 // ───────────────────────────── Verrous ─────────────────────────────
 export interface Lock { reason: RejectReason; text: string }
@@ -14,6 +16,8 @@ const plain = (v: Verdict): string => (v.ok ? '' : v.detail === 'queued' ? t('hu
 export function buildLock(sim: ISim, slot: Slot, type: string): Lock | null {
   const v = sim.canBuild(slot, type);
   const def = BUILDINGS[type];
+  // Sans gisement libre connu, choisir le comptoir ne mènerait qu'à une visée rouge partout.
+  if (def?.role === 'post' && (v.ok || v.reason === 'gold') && !sim.map.deposits.some((d) => sim.canPlace(slot, type, d.x, d.y).ok)) return { reason: 'placement', text: t('hud.need.deposit') };
   if (v.ok || !def) return null;
   if (v.reason === 'requirement') return lock(v, t('hud.need.palace', { n: def.palace }));
   if (v.reason === 'limit') return lock(v, t('hud.need.limit', { n: def.limit }));
@@ -69,7 +73,7 @@ export function spellCards(sim: ISim, slot: Slot): SpellCard[] {
     const v = sim.canCast(slot, id);
     // Dixième de seconde près : assez fin pour l'anneau de recharge, assez grossier pour ne pas tout redessiner.
     const left = Math.max(0, (p.spellReady[id] ?? 0) - sim.state.tick);
-    const text = v.ok ? '' : v.reason === 'requirement' ? t('hud.need.sanctum', { n: def.sanctum }) : t(`hud.reject.${v.reason}`);
+    const text = v.ok ? '' : v.reason === 'requirement' ? sanctumNeed(p.race, def.sanctum) : t(`hud.reject.${v.reason}`);
     return { id, cost: def.cost, left, cooldown: def.cooldown, sanctum: def.sanctum, lock: lock(v, text) };
   });
 }
@@ -102,7 +106,8 @@ export function activityText(sim: ISim, u: Unit): string {
     if (b) return t(`${base}.at`, { place: buildingName(b.type) });
   }
   if (u.activity === 'fight' || u.activity === 'hunt' || u.activity === 'raid' || u.activity === 'defendHome') {
-    const name = entityLabel(sim, u.target);
+    const name = entityLabel(sim, u.target), foe = u.activity === 'raid' ? sim.building(u.target)?.owner ?? -1 : -1;
+    if (name && foe >= 0) return t(`${base}.of`, { target: name, owner: sim.player(foe).name });
     if (name) return t(`${base}.on`, { target: name });
   }
   return t(base);
@@ -123,7 +128,7 @@ export function deadRows(sim: ISim, slot: Slot): DeadRow[] {
     const v = sim.canResurrect(slot, d.id);
     return {
       id: d.id, type: d.type, name: d.hero.name, level: d.hero.level, cost: sim.resurrectCost(slot, d.id),
-      lock: lock(v, plain(v)), progress: queued.get(String(d.id)) ?? null,
+      lock: lock(v, !v.ok && v.reason === 'limit' && v.detail !== 'queued' ? t('hud.need.reviveFull') : plain(v)), progress: queued.get(String(d.id)) ?? null,
     };
   });
 }
@@ -137,9 +142,11 @@ export interface OwnerVM { name: string; hex: string; mine: boolean; ally: boole
 export interface BuildingVM {
   k: 'building'; id: EntityId; type: string; role: BuildingRole; name: string; owner: OwnerVM; race: RaceId | null;
   level: number; maxLevel: number; hp: number; maxHp: number; site: number | null; gold: number; income: number; attack: string | null;
-  queue: QueueVM[]; upgrade: ActionVM | null; recruit: (ActionVM & { unit: string }) | null;
+  queue: QueueVM[]; upgrade: (ActionVM & { gains: string }) | null; recruit: (ActionVM & { unit: string }) | null;
   roster: { heroes: { id: EntityId; type: string; name: string; level: number; hp: number }[]; queued: number; dead: number; capacity: number } | null;
   research: (ActionVM & { id: string; done: boolean; active: boolean })[];
+  /** Héros à ressusciter (palais), et échoppe dont aucun article n'est encore en vente. */
+  fallen: number; noStock: boolean;
   refund: number; demolish: boolean; repairing: boolean; flag: { id: EntityId; gold: number } | null;
   /** Hors de vue : la fiche montre le dernier état connu. */
   stale: boolean;
@@ -152,7 +159,7 @@ export interface UnitVM {
     greed: number; courage: number; curiosity: number; loyalty: number; abilities: { id: string; ready: boolean; minLevel: number }[]; home: EntityId;
   };
 }
-export interface FlagVM { k: 'flag'; id: EntityId; kind: FlagKind; gold: number; target: string; owner: OwnerVM; followers: { id: EntityId; type: string; name: string }[] }
+export interface FlagVM { k: 'flag'; id: EntityId; kind: FlagKind; gold: number; target: string; owner: OwnerVM; followers: { id: EntityId; type: string; name: string }[]; lonely: Lonely }
 export type SelectionVM = BuildingVM | UnitVM | FlagVM;
 
 function ownerOf(sim: ISim, me: Slot, slot: Slot): OwnerVM {
@@ -180,9 +187,9 @@ function buildingVM(sim: ISim, me: Slot, b: Building, stale: boolean): BuildingV
   return {
     k: 'building', id: b.id, type: b.type, role: def.role, name: buildingName(b.type), owner, race: def.race,
     level: b.level, maxLevel: def.hp.length, hp: Math.ceil(b.hp), maxHp, site: done ? null : Math.floor(b.progress * 100),
-    gold: owner.mine ? Math.floor(b.gold) : 0, income: def.income?.[b.level - 1] ?? 0, attack: atk ? attackText(atk.min, atk.max) : null,
+    gold: owner.mine ? Math.floor(b.gold) : 0, income: incomeOf(b.type, b.level), attack: atk ? attackText(atk.min, atk.max) : null,
     queue: owner.mine ? b.queue.map((q): QueueVM => ({ kind: q.kind, what: q.what, label: queueLabel(sim, me, b, q), done: queueRatio(q), left: Math.ceil(q.ticksLeft / 10) * 10, paid: q.paid })) : [],
-    upgrade: owner.mine && done && up ? { cost: up.cost, ticks: up.ticks, lock: upgradeLock(sim, me, b) } : null,
+    upgrade: owner.mine && done && up ? { cost: up.cost, ticks: up.ticks, lock: upgradeLock(sim, me, b), gains: upgradeGains(sim.player(me).race, b.type, b.level + 1) } : null,
     recruit: owner.mine && done && recruit ? { unit: recruit.id, cost: recruit.cost ?? 0, ticks: recruit.recruitTicks ?? 0, lock: recruitLock(sim, me, b) } : null,
     roster: roster ? {
       heroes: roster.heroes.map((u) => ({ id: u.id, type: u.type, name: unitLabel(u), level: u.hero?.level ?? 1, hp: percent(u.hp, u.maxHp) })),
@@ -192,6 +199,8 @@ function buildingVM(sim: ISim, me: Slot, b: Building, stale: boolean): BuildingV
       id, cost: RESEARCH[id]?.cost ?? 0, ticks: RESEARCH[id]?.ticks ?? 0, lock: researchLock(sim, me, b, id),
       done: sim.player(me).research.includes(id), active: b.queue.some((q) => q.kind === 'research' && q.what === id),
     })) : [],
+    fallen: owner.mine && def.role === 'palace' ? sim.player(me).dead.length : 0,
+    noStock: owner.mine && done && (def.research?.length ?? 0) > 0 && !def.research!.some((r) => sim.player(me).research.includes(r)),
     refund: Math.floor(done ? spent * RULES.demolishRefund : def.cost), demolish: owner.mine && def.playerBuilt,
     repairing: owner.mine && done && b.hp < maxHp - 1, flag: flagOn(sim, me, b.id), stale,
   };
@@ -209,10 +218,12 @@ function unitVM(sim: ISim, me: Slot, u: Unit, all: boolean): UnitVM {
   const h = u.hero;
   const next = h ? XP_TABLE[h.level] : undefined;
   const from = h ? XP_TABLE[h.level - 1] ?? 0 : 0;
+  // Niveau et arme comptent : ce sont les dégâts que le joueur a payés, pas ceux d'une recrue.
+  const force = levelMul(u.type, h) * (h ? 1 + h.weapon * SHOP.weaponBonus : 1);
   return {
     k: 'unit', id: u.id, type: u.type, name: unitLabel(u), className: unitName(u.type), role: def.role, owner, hp: Math.ceil(u.hp), maxHp: Math.round(u.maxHp),
     activity: !owner.neutral && (owner.mine || owner.ally || all) ? activityText(sim, u) : '', gold: owner.mine ? Math.floor(u.gold) : 0, bounty: def.bounty,
-    flag: flagOn(sim, me, u.id), damage: def.attack ? attackText(def.attack.min, def.attack.max) : null, armor: def.armor,
+    flag: flagOn(sim, me, u.id), damage: def.attack ? attackText(Math.round(def.attack.min * force), Math.round(def.attack.max * force)) : null, armor: armorOf(u, 'blade'),
     hero: h ? {
       level: h.level, xp: next === undefined ? 100 : percent(h.xp - from, next - from), weapon: h.weapon, gear: h.armor, potions: h.potions, trinket: h.trinket > 0, kills: h.kills,
       greed: h.greed, courage: h.courage, curiosity: h.curiosity, loyalty: h.loyalty, home: owner.mine ? u.home : 0,
@@ -232,7 +243,7 @@ export function selectionVM(sim: ISim, me: Slot, id: EntityId | null, all = fals
   if (!f) return null;
   return {
     k: 'flag', id: f.id, kind: f.kind, gold: Math.floor(f.gold), target: f.target ? entityLabel(sim, f.target) : '', owner: ownerOf(sim, me, f.owner),
-    followers: followersOf(sim, f.id, f.owner),
+    followers: followersOf(sim, f.id, f.owner), lonely: lonely(sim, f),
   };
 }
 export function followersOf(sim: ISim, flag: EntityId, owner: Slot): { id: EntityId; type: string; name: string }[] {
@@ -240,10 +251,16 @@ export function followersOf(sim: ISim, flag: EntityId, owner: Slot): { id: Entit
 }
 
 // ───────────────────────────── Primes et royaumes ─────────────────────────────
-export interface FlagRow { id: EntityId; kind: FlagKind; gold: number; target: string; followers: number }
+/** Une prime que personne ne suit : pourquoi (clé `hud.flags.*`). Le détail du calcul appartient aux héros ; le remède, lui, est toujours le même. */
+export type Lonely = 'noHero' | 'thinking' | 'nobody';
+function lonely(sim: ISim, f: Flag): Lonely {
+  if (!sim.state.units.some((u) => u.owner === f.owner && u.hero)) return 'noHero';
+  return sim.state.tick - f.bornAt < 80 ? 'thinking' : 'nobody';
+}
+export interface FlagRow { id: EntityId; kind: FlagKind; gold: number; target: string; followers: number; lonely: Lonely }
 export function flagRows(sim: ISim, me: Slot): FlagRow[] {
   return sim.state.flags.filter((f) => f.owner === me).map((f) => ({
-    id: f.id, kind: f.kind, gold: Math.floor(f.gold), target: f.target ? entityLabel(sim, f.target) : '', followers: followersOf(sim, f.id, me).length,
+    id: f.id, kind: f.kind, gold: Math.floor(f.gold), target: f.target ? entityLabel(sim, f.target) : '', followers: followersOf(sim, f.id, me).length, lonely: lonely(sim, f),
   }));
 }
 export interface KingdomRow { slot: Slot; name: string; hex: string; race: RaceId; team: number; alive: boolean; mine: boolean; ally: boolean; bot: number | null; takenOver: boolean; heroes: number; palace: number }

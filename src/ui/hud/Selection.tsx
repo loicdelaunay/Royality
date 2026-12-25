@@ -25,7 +25,7 @@ export function SelectionPanel(): JSX.Element | null {
   const fold = (): void => { setFolded(!folded); writeStore(FOLD, !folded); };
   const hidden = compact && folded;
   return (
-    <aside class={`h-sel sheet${hidden ? ' h-sel--folded' : ''}`} aria-label={title(vm)} data-testid="selection" data-kind={vm.k}>
+    <aside class={`h-sel sheet${hidden ? ' h-sel--folded' : ''}`} aria-label={title(vm)} data-testid="selection" data-kind={vm.k} data-tip={vm.k === 'building' && vm.recruit ? 'guild' : undefined}>
       <header class="h-sel__head">
         <Thumb vm={vm} />
         <div class="h-sel__id"><h2>{title(vm)}</h2><SubLine vm={vm} /></div>
@@ -135,8 +135,9 @@ function FlagBody({ f }: { f: FlagVM }): JSX.Element {
     <>
       <p class="h-flagsum"><Icon name="gold" size={2} /><strong class="num" data-testid="flag-sum">{num(f.gold)}</strong></p>
       <p class="h-desc">{t(`hud.flags.${f.kind}.desc`)}</p>
-      <section><h3>{f.followers.length ? t('hud.flags.followers', { n: f.followers.length }) : t('hud.flags.nobody')}</h3>
+      <section><h3>{f.followers.length ? t('hud.flags.followers', { n: f.followers.length }) : t(`hud.flags.${f.lonely}`)}</h3>
         {f.followers.length > 0 && <ul class="h-crew">{f.followers.map((u) => <li key={u.id}><button type="button" title={u.name} aria-label={u.name} onClick={() => hud.show(u.id)}><Portrait type={u.type} hex={f.owner.hex} /></button></li>)}</ul>}
+        {f.followers.length === 0 && f.owner.mine && f.lonely === 'nobody' && <p class="h-desc">{t('hud.flags.nobodyWhy')}</p>}
       </section>
       {f.owner.mine && (
         <div class="h-sel__acts">

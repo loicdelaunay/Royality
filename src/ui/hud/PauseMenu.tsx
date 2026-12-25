@@ -5,6 +5,7 @@ import { t } from '../../i18n/index.ts';
 import { TICKS_PER_SECOND } from '../../sim/types.ts';
 import { storeSolo } from '../store.ts';
 import { Button, Modal, Toggle } from '../kit/index.ts';
+import { HelpPanels } from '../menus/Help.tsx';
 import { OptionsForm } from '../menus/Options.tsx';
 import { HudGlyph } from './bits.tsx';
 import { clock } from './format.ts';
@@ -13,7 +14,7 @@ import { useHud } from './state.ts';
 import { speedText } from './TopBar.tsx';
 import { resetTips, tipsOff } from './Tips.tsx';
 
-type Page = 'main' | 'options' | 'surrender' | 'quit';
+type Page = 'main' | 'options' | 'help' | 'surrender' | 'quit';
 
 export function PauseMenu({ canSpeed, onClose, onExit }: { canSpeed: boolean; onClose: () => void; onExit: () => void }): JSX.Element {
   const hud = useHud();
@@ -38,6 +39,7 @@ export function PauseMenu({ canSpeed, onClose, onExit }: { canSpeed: boolean; on
   const quit = (): void => { if (over || (solo && save())) onExit(); else setPage('quit'); };
 
   if (page === 'options') return <Modal title={t('hud.menu.options')} size="l" onClose={() => setPage('main')} actions={<Button tone="gold" onClick={() => setPage('main')}>{t('hud.menu.back')}</Button>}><OptionsForm inGame /><Toggle label={t('hud.opt.tips')} checked={!tipsOff.value} onChange={(v) => { if (v) resetTips(); else tipsOff.value = true; }} /></Modal>;
+  if (page === 'help') return <Modal title={t('hud.menu.help')} size="l" onClose={() => setPage('main')}><HelpPanels /></Modal>;
   if (page === 'surrender') {
     return (
       <Modal title={t('hud.menu.surrender')} size="s" onClose={() => setPage('main')} actions={<>
@@ -66,7 +68,7 @@ export function PauseMenu({ canSpeed, onClose, onExit }: { canSpeed: boolean; on
           <div><Button block onClick={() => { session.paused.value = !session.paused.peek(); }}>{t(session.paused.value ? 'hud.menu.resumeNet' : 'hud.menu.pauseNet')}</Button>
             {hud.chat && !hud.chat.port.free && <p class="h-desc">{t('hud.menu.pausePublic')}</p>}</div>
         )}
-        <Button block icon="gear" onClick={() => setPage('options')}>{t('hud.menu.options')}</Button>
+        <div class="h-menu__pair"><Button icon="gear" onClick={() => setPage('options')}>{t('hud.menu.options')}</Button><Button icon="help" onClick={() => setPage('help')}>{t('hud.menu.help')}</Button></div>
         {solo && !over && (
           <div><button type="button" class="k-btn k-btn--block" onClick={save} data-testid="save"><HudGlyph name="save" />{t('hud.menu.save')}</button>
             <p class="h-menu__note" role="status">{failed ? t('hud.menu.saveFailed') : savedTick !== null ? t('hud.menu.savedAt', { t: clock(savedTick) }) : ''}</p></div>

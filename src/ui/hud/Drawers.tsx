@@ -1,5 +1,6 @@
 /** Tiroirs : bâtir, sorts (téléphone), primes, héros, royaumes. Une seule feuille ouverte à la fois. */
 import type { JSX } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
 import { BUILDINGS, RULES } from '../../sim/content/index.ts';
 import type { FlagKind, Slot } from '../../sim/types.ts';
@@ -33,41 +34,55 @@ export function DrawerHost(): JSX.Element | null {
 function BuildDrawer(): JSX.Element {
   const cards = useSim((sim, h) => buildCards(sim, h.slot));
   const hex = useSim((sim, h) => teamHex(sim, h.slot));
+  // Sur téléphone, toucher un bâtiment verrouillé l'explique sur place au lieu de seulement le refuser.
+  const [asked, setAsked] = useState('');
   return (
     <div class="h-build">
       {BUILD_GROUPS.map((g) => (
         <section key={g} class="h-build__group"><h3>{t(`hud.build.${g}`)}</h3>
-          <ul class="h-build__cards">{cards.filter((c) => c.group === g).map((c) => <li key={c.type}><BuildButton c={c} hex={hex} /></li>)}</ul>
+          <ul class="h-build__cards">{cards.filter((c) => c.group === g).flatMap((c) => [<li key={c.type}><BuildButton c={c} hex={hex} onAsk={(x) => setAsked(x === asked ? '' : x)} /></li>, ...(c.type === asked && c.lock ? [<Explain key="about" c={c} />] : [])])}</ul>
         </section>
       ))}
     </div>
   );
 }
-function BuildButton({ c, hex }: { c: BuildCard; hex: string }): JSX.Element {
+/** L'explication se déplie sous la rangée touchée, et se montre en entier. */
+function Explain({ c }: { c: BuildCard }): JSX.Element {
+  const box = useRef<HTMLLIElement>(null);
+  useEffect(() => { box.current?.scrollIntoView({ block: 'nearest' }); }, [c.type]);
+  return <li class="h-build__about" role="status" data-testid="build-about" ref={box}><BuildAbout c={c} /></li>;
+}
+function BuildAbout({ c }: { c: BuildCard }): JSX.Element {
+  const def = BUILDINGS[c.type]!;
+  const count = c.limit ? t('hud.build.ownedMax', { n: c.owned, max: c.limit }) : c.owned ? t('hud.build.owned', { n: c.owned }) : '';
+  return (
+    <div class="h-tipcard"><strong>{buildingName(c.type)}</strong><p>{buildingDesc(c.type)}</p>
+      <p class="h-tipcard__row"><Cost gold={c.cost} lack={c.lock?.reason === 'gold'} /><span>{t('hud.build.time', { t: wait(def.buildTicks) })}</span>
+        {def.recruits && <span>{t('hud.build.recruits', { name: unitName(def.recruits) })}</span>}{count && <span>{count}</span>}</p>
+      {c.lock && <p class="h-lack">{c.lock.text}</p>}
+    </div>
+  );
+}
+function BuildButton({ c, hex, onAsk }: { c: BuildCard; hex: string; onAsk: (type: string) => void }): JSX.Element {
   const hud = useHud();
   const compact = hud.compact.value;
   const def = BUILDINGS[c.type]!;
   const pick = (): void => {
-    if (c.lock) hud.refuse(c.lock);
-    else hud.setTool({ k: 'build', type: c.type });
+    if (!c.lock) hud.setTool({ k: 'build', type: c.type });
+    else if (compact) { onAsk(c.type); hud.play('ui.error'); }
+    else hud.refuse(c.lock);
   };
-  const count = c.limit ? t('hud.build.ownedMax', { n: c.owned, max: c.limit }) : c.owned ? t('hud.build.owned', { n: c.owned }) : '';
   const button = (
     <button type="button" class={`h-card${c.lock ? ` h-card--${c.lock.reason}` : ''}`} aria-disabled={c.lock ? 'true' : undefined} onClick={pick} data-testid={`build-${def.role}`}>
       <SpriteImg id={`b/${c.type}_1`} team={hex} class="h-card__img" />
       <span class="h-card__name">{buildingName(c.type)}</span>
       {c.lock && c.lock.reason !== 'gold' ? <small class="h-card__lock"><Glyph name="lock" />{c.lock.text}</small> : <Cost gold={c.cost} lack={c.lock?.reason === 'gold'} />}
-      {c.owned > 0 && <span class="h-card__count num" title={count}>{c.owned}</span>}
+      {c.owned > 0 && <span class="h-card__count num" title={t('hud.build.owned', { n: c.owned })}>{c.owned}</span>}
     </button>
   );
   if (compact) return button;
   return (
-    <Tooltip tip={(
-      <div class="h-tipcard"><strong>{buildingName(c.type)}</strong><p>{buildingDesc(c.type)}</p>
-        <p class="h-tipcard__row"><Cost gold={c.cost} lack={c.lock?.reason === 'gold'} /><span>{t('hud.build.time', { t: wait(def.buildTicks) })}</span></p>
-        {def.recruits && <p>{t('hud.build.recruits', { name: unitName(def.recruits) })}</p>}
-        {count && <p>{count}</p>}{c.lock && <p class="h-lack">{c.lock.text}</p>}
-      </div>)}>{button}</Tooltip>
+    <Tooltip tip={<BuildAbout c={c} />} clear=".h-drawer">{button}</Tooltip>
   );
 }
 
@@ -91,7 +106,7 @@ function FlagsDrawer(): JSX.Element {
           <ul class="h-list">{rows.map((f) => (
             <li key={f.id}><button type="button" class="h-row" onClick={() => hud.show(f.id)}>
               <Icon name={f.kind} size={1.6} /><span class="h-row__text"><strong>{f.target || t(`hud.flags.${f.kind}`)}</strong>
-                <small>{f.followers ? t('hud.flags.followers', { n: f.followers }) : t('hud.flags.nobody')}</small></span><Cost gold={f.gold} /></button></li>
+                <small>{f.followers ? t('hud.flags.followers', { n: f.followers }) : t(`hud.flags.${f.lonely}`)}</small></span><Cost gold={f.gold} /></button></li>
           ))}</ul>)}
       </section>
     </div>
@@ -159,7 +174,7 @@ function KingdomsDrawer(): JSX.Element {
 function KingdomCard({ r }: { r: KingdomRow }): JSX.Element {
   const hud = useHud();
   const status = !r.alive ? t('hud.kings.dead') : r.mine ? t('hud.kings.you') : t(r.ally ? 'hud.kings.ally' : 'hud.kings.enemy');
-  const bot = !r.takenOver && r.bot !== null ? t('hud.kings.bot', { level: t(`bot.level.${r.bot}.name`) }) : '';
+  const bot = !r.takenOver && r.bot !== null ? t(`bot.level.${r.bot}.ai`) : '';
   return (
     <div class={`h-king${r.alive ? '' : ' h-king--dead'}`}>
       <SpriteImg id={`ui/emblem_${r.race}`} team={r.hex} size={2.4} />

@@ -99,11 +99,15 @@
   .pip span { width: 14px; height: 14px; border-radius: 3px 4px 3px 5px; background: #55697f; }
   .pip[aria-current] span { background: var(--gold); width: 20px; height: 20px; }
 
+  /* En partie, dans la fenêtre Entracte : hauteur fixe (les flèches ne sautent pas d'un panneau à l'autre), une seule feuille. */
+  .k-modal__body > .help { height: min(calc(100dvh - 7.4rem - var(--safe-t) - var(--safe-b)), 31rem); }
+  .k-modal__body .help__card { padding: var(--s2) 0; border-image-source: none; }
+
   /* ───────── Races ───────── */
   .gallery { min-height: 0; display: grid; grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: var(--s5); max-width: 88rem; width: 100%; margin: 0 auto; }
   /* Le choix de la race flotte sur la nuit : ce sont des pastilles, pas les languettes d'une feuille. */
   .screen--races .screen__bar > .k-tabs { gap: var(--s1); }
-  .screen--races .screen__bar .k-tabs__tab { border-image: none; color: var(--on-night); }
+  .screen--races .screen__bar .k-tabs__tab { border-image-source: none; color: var(--on-night); }
   .screen--races .screen__bar .k-tabs__tab:hover { border-image: url('../theme/svg/chip-night.svg') 22 fill / 15px / 5px stretch; }
   .screen--races .screen__bar .k-tabs__tab[aria-selected='true'] { border-image: url('../theme/svg/tag-paper.svg') 22 fill / 15px / 5px stretch; color: var(--ink); }
   .gallery__realm { display: grid; align-content: start; gap: var(--s3); position: relative; height: 100%; }

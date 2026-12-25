@@ -41,7 +41,9 @@ export class Stage {
   private readonly undo: (() => void)[] = [];
   private readonly hud: HudState;
   private readonly desk: NewsDesk;
-  constructor(hud: HudState, desk: NewsDesk) { this.hud = hud; this.desk = desk; }
+  /** Pertes de bâtiments déjà annoncées. */
+  private losses: number;
+  constructor(hud: HudState, desk: NewsDesk) { this.hud = hud; this.desk = desk; this.losses = hud.sim.player(hud.slot).stats.buildingsLost; }
 
   async start(container: HTMLElement, load: LoadView = defaultView): Promise<void> {
     const { hud, desk } = this;
@@ -119,11 +121,20 @@ export class Stage {
     const watching = hud.session.spectating.peek();
     for (const e of list) {
       if (e.t === 'alert' && e.slot === me && !watching) hud.queue.push(e, now);
+      else if (e.t === 'buildingDestroyed' && e.owner === me && !watching && this.isLoss()) { hud.queue.push({ kind: 'buildingLost', x: e.x, y: e.y, ref: e.type }, now); hud.play('alert.bad'); }
       else if (e.t === 'rejected' && e.slot === me) hud.toast(`hud.reject.${e.reason}`, 'bad', undefined, true); // le son est déjà joué par l'audio
       else if (e.t === 'ping' && (e.slot === me || hud.sim.isAlly(me, e.slot))) { hud.pings.push({ x: e.x, y: e.y, slot: e.slot, at: now }); hud.queue.last = { x: e.x, y: e.y }; }
       else if (e.t === 'buildingPlaced' && e.owner === me && hud.sim.building(e.id)?.progress === 0) hud.placed(e.id);
     }
     desk.events(list, now);
+  }
+
+  /** Une démolition voulue fait le même bruit qu'une perte ; seules les pertes entrent dans les statistiques. */
+  private isLoss(): boolean {
+    const p = this.hud.sim.player(this.hud.slot);
+    if (!p.alive || this.losses >= p.stats.buildingsLost) return false;
+    this.losses++;
+    return true;
   }
 
   stop(): void {

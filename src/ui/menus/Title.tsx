@@ -38,7 +38,7 @@ export function Title(): JSX.Element {
             <Bill tone={save ? 'paper' : 'gold'} icon={<Glyph name="play" />} title={t('title.solo')} info={t('title.soloInfo')} onClick={() => go('solo')} />
             <Bill tone="paper" icon={<Glyph name="globe" />} title={t('title.multi')} info={t('title.multiInfo')} onClick={() => go('multi')} />
           </div>
-          <div class="title__more">
+          <div class="title__more tag">
             <Small icon="help" to="help">{t('title.help')}</Small>
             <Small icon="crown" to="races">{t('title.races')}</Small>
             <Small icon="gear" to="options">{t('title.options')}</Small>

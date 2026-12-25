@@ -1,7 +1,7 @@
 /** Le salon, commun au solo et au réseau. Large : tout à plat. Compact : onglets, bouton de lancement toujours visible. */
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
-import { mapCapacity } from '../../../game/lobby.ts';
+import { humansIn, mapCapacity } from '../../../game/lobby.ts';
 import type { LobbyState } from '../../../net/protocol.ts';
 import { t } from '../../../i18n/index.ts';
 import { Button, Glyph, Modal, Panel, TabPanel, Tabs, toast, type TabDef } from '../../kit/index.ts';
@@ -78,10 +78,10 @@ export function Lobby({ ctl, onLeave }: { ctl: LobbyControl; onLeave: () => void
       </div>
     </div>
   );
-  const random = l.map.kind === 'random' && <RandomFields map={l.map} disabled={!host} onChange={(m) => ctl.setMap(m)} />;
+  const random = l.map.kind === 'random' && <RandomFields map={l.map} humans={humansIn(l)} disabled={!host} onChange={(m) => ctl.setMap(m)} />;
   const modals = (
     <>
-      {picking && <MapPicker value={l.map} players={l.slots.filter((s) => s.kind === 'human' || s.kind === 'bot').length} onPick={(m) => ctl.setMap(m)} onClose={() => setPicking(false)} />}
+      {picking && <MapPicker value={l.map} players={l.slots.filter((s) => s.kind === 'human' || s.kind === 'bot').length} humans={humansIn(l)} onPick={(m) => ctl.setMap(m)} onClose={() => setPicking(false)} />}
       {kicking >= 0 && l.slots[kicking]?.kind === 'human' && (
         <Modal size="s" title={t('lobby.kickTitle', { name: slotLabel(l.slots[kicking]!) })} onClose={() => setKicking(-1)}
           actions={<><Button onClick={() => setKicking(-1)}>{t('menu.cancel')}</Button><Button tone="seal" onClick={() => { ctl.kick(kicking); setKicking(-1); }}>{t('lobby.kickGo')}</Button></>}>

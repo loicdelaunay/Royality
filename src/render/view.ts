@@ -30,7 +30,7 @@ import { Labels } from './labels.ts';
 import { ORDER } from './order.ts';
 import { pickAt } from './pick.ts';
 import { Pointer } from './pointer.ts';
-import { Governor, guessLevel, LEVELS, type Level, type Quality } from './quality.ts';
+import { Governor, guessLevel, LEVELS, pixelRatio, smoothEdges, type Level, type Quality } from './quality.ts';
 import { readAlpha, Shapes } from './shapes.ts';
 import { Speech } from './speech.ts';
 import { Units } from './units.ts';
@@ -43,6 +43,11 @@ const pageTexture = (image: PageImage, anisotropy: number): Texture => {
   t.needsUpdate = true;
   return t;
 };
+
+/** Délai laissé au navigateur pour rendre un contexte graphique perdu, en ms d'images affichées. */
+const LOST_MS = 6000;
+/** Laisse passer une image ; un onglet caché n'en a pas, le minuteur prend le relais. */
+const nextFrame = (): Promise<void> => new Promise((ok) => { const id = setTimeout(ok, 120); requestAnimationFrame(() => { clearTimeout(id); ok(); }); });
 
 export interface RenderStats { calls: number; decor: number; cards: number; particles: number; step: number; cpuMs: number }
 
@@ -72,14 +77,17 @@ class View implements GameView {
   private fpsAvg = 60;
   private cpu = 0;
   private lost = false;
+  private lostFor = 0;
+  /** La partie solo a été mise en pause par la perte de l'image. */
+  private held = false;
   private dead = false;
   private lastSim: ISim;
 
   constructor(container: HTMLElement, session: GameSession, lib: SpriteLibrary, quality: Quality, level: Level) {
     this.container = container; this.session = session; this.quality = quality; this.level = level;
     const sim = this.lastSim = session.sim, map = sim.map, me = sim.state.players[session.localSlot]!;
-    const smoothEdges = level !== 'low';
-    const r = this.renderer = new WebGLRenderer({ antialias: smoothEdges, alpha: false, stencil: true, powerPreference: 'high-performance' });
+    const smooth = smoothEdges(level);
+    const r = this.renderer = new WebGLRenderer({ antialias: smooth, alpha: false, stencil: true, powerPreference: 'high-performance' });
     r.outputColorSpace = LinearSRGBColorSpace;      // on compose directement en couleurs d'image
     r.autoClear = false;
     r.setClearColor(new Color(0.12, 0.08, 0.05), 1);
@@ -109,10 +117,10 @@ class View implements GameView {
     this.ground = new Ground(map, lib, noise, shared, level === 'low' ? 256 : 512, aniso, fine);
     scene.add(this.ground.mesh);
     const decals = new Decals(scene, shared);
-    this.decorLayer = new CutoutLayer(scene, cards, shared, { order: ORDER.decor, shadows: true, behind: false, stencil: 2, capacity: 1024, focus: true }, smoothEdges, fine);
-    const stand = new CutoutLayer(scene, cards, shared, { order: ORDER.buildings, shadows: true, behind: false, stencil: 2, capacity: 128, focus: false }, smoothEdges, fine);
-    const people = new CutoutLayer(scene, pages, shared, { order: ORDER.units, shadows: true, behind: true, stencil: 0, capacity: 256, focus: false }, smoothEdges, fine);
-    const world = new FxBatch(scene, shared, ORDER.fx, 1800, true, smoothEdges), over = new FxBatch(scene, shared, ORDER.overFx, 700, false, smoothEdges);
+    this.decorLayer = new CutoutLayer(scene, cards, shared, { order: ORDER.decor, shadows: true, behind: false, stencil: 2, capacity: 1024, focus: true }, smooth, fine);
+    const stand = new CutoutLayer(scene, cards, shared, { order: ORDER.buildings, shadows: true, behind: false, stencil: 2, capacity: 128, focus: false }, smooth, fine);
+    const people = new CutoutLayer(scene, pages, shared, { order: ORDER.units, shadows: true, behind: true, stencil: 0, capacity: 256, focus: false }, smooth, fine);
+    const world = new FxBatch(scene, shared, ORDER.fx, 1800, true, smooth), over = new FxBatch(scene, shared, ORDER.overFx, 700, false, smooth);
     const bars = new Bars(scene, shared.uFxPage, atlas);
     const decor = new DecorField(map, { w: this.ground.masks.w, forest: this.ground.masks.forest, rock: this.ground.masks.rock, water: this.ground.masks.water }, lib, atlas.details, this.decorLayer);
     this.c = {
@@ -129,11 +137,33 @@ class View implements GameView {
   }
 
   // ───────────── Image ─────────────
+  /** Envoie images et programmes à la carte graphique derrière l'écran de chargement : sinon la partie se fige au premier ennemi aperçu. */
+  async prime(step: (part: number) => void): Promise<void> {
+    const r = this.renderer, all = [...this.textures, ...this.ground.textures];
+    for (const [i, t] of all.entries()) {
+      await nextFrame();
+      if (this.dead || this.lost) return;
+      r.initTexture(t);
+      step((i + 1) / (all.length + 1));
+    }
+    // Certains pilotes n'annoncent jamais la fin : on n'attend pas au-delà.
+    await Promise.race([r.compileAsync(this.scene, this.camera.cam), new Promise((ok) => setTimeout(ok, 4000))]);
+    await nextFrame();
+    // La première image est la plus longue : décor, silhouettes, tampons.
+    this.frame(0, 1);
+  }
+
   frame(dtMs: number, alpha: number): void {
-    if (this.dead || this.lost) return;
+    if (this.dead) return;
+    if (this.lost) {
+      // L'écran d'erreur propose de quitter en sauvegardant : mieux qu'un fond vide pour toujours.
+      this.lostFor += Math.min(dtMs, 250);
+      if (this.lostFor > LOST_MS) throw new Error('contexte graphique perdu');
+      return;
+    }
     const t0 = performance.now(), c = this.c;
     if (dtMs > 0 && dtMs < 1000) this.fpsAvg += (1000 / dtMs - this.fpsAvg) * 0.05;
-    if (this.quality === 'auto' && this.governor.tick(dtMs)) this.applySettings();
+    if (dtMs > 0 && this.quality === 'auto' && this.governor.tick(dtMs)) this.applySettings();
     const dt = clamp(dtMs, 0, 100) / 1000;
     c.dt = dt; c.time += dt; c.alpha = alpha;
     if (this.session.sim !== this.lastSim) this.onNewSim();
@@ -241,12 +271,26 @@ class View implements GameView {
     this.units.resync();
     this.fx.clear(); this.speech.clear(); this.c.parts.clear();
   }
-  private readonly onLost = (e: Event): void => { e.preventDefault(); this.lost = true; };
-  private readonly onRestored = (): void => { this.lost = false; this.c.decor.invalidate(); };
+  /** Carte graphique reprise par le système (veille, mémoire) : le navigateur la rend presque toujours. En solo, le temps s'arrête. */
+  private readonly onLost = (e: Event): void => {
+    e.preventDefault();
+    const { net, paused } = this.session;
+    this.lost = true; this.lostFor = 0;
+    this.renderer.domElement.style.visibility = 'hidden'; // sinon le navigateur montre une image cassée
+    this.held = net.peek() === 'solo' && !paused.peek();
+    if (this.held) paused.value = true;
+  };
+  private readonly onRestored = (): void => {
+    this.lost = false;
+    this.renderer.domElement.style.visibility = '';
+    this.c.decor.invalidate();
+    if (this.held) this.session.paused.value = false;
+    this.held = false;
+  };
 
   private applySettings(): void {
     const s = this.quality === 'auto' ? this.governor.settings(LEVELS[this.level]) : LEVELS[this.level];
-    this.renderer.setPixelRatio(Math.max(0.5, Math.min(window.devicePixelRatio || 1, s.dpr)));
+    this.renderer.setPixelRatio(pixelRatio(s.dpr));
     this.c.decor.setDensity(s.density);
     this.c.parts.density = s.particles;
     this.ground.setFine(s.fine);
@@ -264,6 +308,7 @@ export async function createGameView(container: HTMLElement, session: GameSessio
   await Promise.race([font, new Promise((r) => setTimeout(r, 400))]);
   let view: View;
   try { view = new View(container, session, lib, opts.quality, level); } catch (e) { lib.dispose(); throw e; }
+  try { await view.prime((part) => opts.onProgress?.(0.92 + part * 0.08)); } catch (e) { view.dispose(); throw e; }
   opts.onProgress?.(1);
   void font.then(() => view.fontsReady());
   return view;

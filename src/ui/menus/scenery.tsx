@@ -1,10 +1,8 @@
-/** Décors découpés : le petit théâtre de l'écran titre, le fond des autres écrans, et le rideau. Rien que des aplats et leurs ombres. */
+/** Décors découpés : la scène de l'écran titre, le fond des autres écrans, et le rideau. Rien que des aplats et leurs ombres. */
 import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { fetchAtlas } from '../../assets/placeholder/remote.ts';
 import { spriteUrl } from '../../assets/url.ts';
-import { PLAYER_COLORS } from '../../sim/content/colors.ts';
-import { SpriteImg } from '../kit/index.ts';
 import { settings } from '../store.ts';
 import type { Curtain } from './flow.ts';
 
@@ -14,6 +12,8 @@ function Piece({ d, fill, dx = 3, dy = 5, shade = 0.24 }: { d: string; fill: str
   return <><path d={d} fill={SHADE} fill-opacity={shade} transform={`translate(${dx} ${dy})`} /><path d={d} fill={fill} /></>;
 }
 
+/** Le ciel de l'illustration : ce qui la prolonge doit avoir sa couleur. */
+const SKY = '#c6dae1';
 const BRICK = { deep: '#6f261c', mid: '#853023', front: '#9b3a2c' };
 
 /** Un pan de rideau tombant, en trois feuilles : la plus sombre dépasse vers la scène. */
@@ -32,21 +32,14 @@ export function CurtainCall({ state }: { state: Curtain }): JSX.Element | null {
   return <div class={`callcurtain callcurtain--${state}`} aria-hidden="true"><div><Drape /></div><div><Drape flip /></div></div>;
 }
 
-const PUPPETS: readonly { id: string; x: number; h: number; lift: number; team: string; delay: number }[] = [
-  { id: 'u/human_knight', x: 30, h: 26, lift: 7, team: PLAYER_COLORS[1]!.hex, delay: 0 },
-  { id: 'u/elf_archer', x: 45.5, h: 25.5, lift: 10, team: PLAYER_COLORS[2]!.hex, delay: -1.3 },
-  { id: 'u/dwarf_breaker', x: 61.5, h: 24, lift: 8, team: PLAYER_COLORS[4]!.hex, delay: -2.1 },
-  { id: 'u/undead_necromancer', x: 77, h: 26, lift: 6, team: PLAYER_COLORS[5]!.hex, delay: -0.6 },
-];
-
-/** L'image définitive de la scène, dès qu'elle est livrée dans l'atlas ; d'ici là, null et la scène est dessinée. */
-function useTitleArt(): string | null {
-  const [src, setSrc] = useState<string | null>(null);
+/** Illustration du titre : undefined tant qu'on la cherche (ciel nu), null si elle manque (la scène est alors dessinée). */
+function useTitleArt(): string | null | undefined {
+  const [src, setSrc] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
     void fetchAtlas()
       .then((a) => (a && (a.files['s/title'] || a.sprites['s/title']) ? spriteUrl('s/title') : null))
-      .then((u) => { if (live) setSrc(u); }, () => { /* image illisible : la scène dessinée reste */ });
+      .then((u) => { if (live) setSrc(u); }, () => { if (live) setSrc(null); });
     return () => { live = false; };
   }, []);
   return src;
@@ -64,7 +57,7 @@ const CASTLE: readonly [d: string, fill: string][] = [
 const SLITS = 'M-7-182v-24a7 7 0 0 1 14 0v24zM-126-116v-22a6 6 0 0 1 12 0v22zM114-116v-22a6 6 0 0 1 12 0v22z';
 const FLAGS = 'M0-292v-58l54 15-54 17zM-120-266v-44l-40 12 40 13zM120-266v-44l40 12-40 13z';
 const Castle = (): JSX.Element => (
-  <g transform="translate(640 640) scale(1.18)">
+  <g transform="translate(980 590) scale(0.98)">
     <g fill="#fbf5e8" stroke="#fbf5e8" stroke-width="15" stroke-linejoin="round">{CASTLE.map(([d]) => <path key={d} d={d} />)}<path d={FLAGS} /></g>
     <path d={FLAGS} fill="#b3372b" />
     {CASTLE.map(([d, fill]) => <Piece key={d} d={d} fill={fill} shade={0.2} dx={3} dy={4} />)}
@@ -72,14 +65,14 @@ const Castle = (): JSX.Element => (
   </g>
 );
 
-/** Théâtre de papier en quatre plans : la toile de fond, la colline des marionnettes, le rideau, et le menu posé devant. Suit doucement la souris. */
+/** La scène du titre emplit l'écran : à droite les quatre royaumes, à gauche le calme où se pose le menu. Suit très doucement la souris. */
 export function TitleScene(): JSX.Element {
   const root = useRef<HTMLDivElement>(null);
   const still = settings.reducedMotion.value;
   const art = useTitleArt();
   useEffect(() => {
     if (still) return;
-    // Posé sur l'écran entier : le menu, hors du théâtre, suit aussi.
+    // Posé sur l'écran entier : le menu, au premier plan, glisse à contresens.
     const host = root.current?.parentElement;
     let raf = 0, tx = 0, ty = 0, x = 0, y = 0;
     const step = (): void => {
@@ -98,44 +91,22 @@ export function TitleScene(): JSX.Element {
   }, [still]);
   return (
     <div class="theatre" ref={root} aria-hidden="true">
-      <div class="theatre__stage">
-        <div class="theatre__plane theatre__back">
-          {art ? <img src={art} alt="" class="theatre__art" draggable={false} /> : (
-            <svg class="theatre__art" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMax slice">
-              <path d="M0 0H1200V900H0z" fill="#f3e6c8" />
-              <Piece d="M640 90a370 370 0 1 0 .1 0z" fill="#efd79b" shade={0.1} />
-              <Piece d="M640 190a270 270 0 1 0 .1 0z" fill="#e6b550" shade={0.14} />
-              <Piece d="M910 214c10-34 58-40 74-10 34-20 74 4 70 38 30 4 34 44 2 48H894c-36-2-34-62 16-76z" fill="#fdf8ec" shade={0.16} />
-              <Piece d="M0 640C150 540 300 560 440 610S760 640 900 580s220-30 300-10V900H0z" fill="#b9be83" dx={0} dy={-5} shade={0.16} />
-              <Castle />
-              <Piece d="M0 720C180 650 380 630 560 670S900 720 1200 640V900H0z" fill="#8ca35c" dx={0} dy={-6} shade={0.2} />
-            </svg>
-          )}
-        </div>
-        <svg class="theatre__plane theatre__near" viewBox="0 0 1200 240" preserveAspectRatio="none">
-          <Piece d="M0 92C190 30 400 40 610 82S1000 110 1200 40V240H0z" fill="#56733d" dx={0} dy={-6} shade={0.24} />
-        </svg>
-        <div class="theatre__plane theatre__cast">
-          {PUPPETS.map((p) => (
-            <div key={p.id} class="puppet" style={{ left: `${p.x}%`, height: `${p.h}%`, bottom: `${p.lift}%`, animationDelay: `${p.delay}s` }}><i /><SpriteImg id={p.id} team={p.team} /></div>
-          ))}
-        </div>
-        <svg class="theatre__plane theatre__front" viewBox="0 0 1200 160" preserveAspectRatio="none">
-          <Piece d="M0 70C240 110 420 60 660 74S1010 40 1200 84V160H0z" fill="#3f5a2f" dx={0} dy={-6} shade={0.24} />
-        </svg>
+      <div class="theatre__scene">
+        {art && <img src={art} alt="" class="theatre__art" draggable={false} />}
+        {art === null && (
+          <svg class="theatre__art" viewBox="0 0 1344 756" preserveAspectRatio="xMaxYMid slice">
+            <path d="M0 0H1344V756H0z" fill={SKY} />
+            <Piece d="M1040 78a93 93 0 1 0 .1 0z" fill="#ecc96f" shade={0.14} />
+            <Piece d="M0 330C140 290 250 400 390 408S620 300 780 320 1160 330 1344 300V756H0z" fill="#f1e6cd" dx={0} dy={-5} shade={0.14} />
+            <Castle />
+            <Piece d="M0 512C150 480 330 560 520 590S900 520 1344 560V756H0z" fill="#8ca35c" dx={0} dy={-6} shade={0.2} />
+            <Piece d="M0 700C220 610 500 620 760 660S1160 620 1344 640V756H0z" fill="#56733d" dx={0} dy={-6} shade={0.24} />
+          </svg>
+        )}
       </div>
-      {/* Écran couché : un pan drapé à gauche, où se pose le menu, et une chute à droite. Téléphone debout : le rideau est à demi levé. */}
-      <svg class="theatre__curtain theatre__curtain--l" viewBox="0 0 1000 900" preserveAspectRatio="none">
-        <Piece d="M0 0H1000C930 130 800 210 735 330S716 560 742 690 716 830 730 900H0z" fill={BRICK.deep} dx={7} dy={6} shade={0.3} />
-        <Piece d="M0 0H850C800 120 722 210 684 330S664 560 690 690 662 830 676 900H0z" fill={BRICK.front} dx={6} dy={6} shade={0.3} />
-      </svg>
-      <svg class="theatre__curtain theatre__curtain--r" viewBox="0 0 300 900" preserveAspectRatio="none">
-        <Piece d="M300 0H0C60 130 170 190 214 320S236 560 212 690 232 830 222 900H300z" fill={BRICK.deep} dx={-7} dy={6} shade={0.3} />
-        <Piece d="M300 0H110C150 120 232 210 256 330S276 560 252 690 272 830 262 900H300z" fill={BRICK.front} dx={-5} dy={6} shade={0.3} />
-      </svg>
-      <svg class="theatre__curtain theatre__curtain--top" viewBox="0 0 600 900" preserveAspectRatio="none">
-        <Piece d="M0 0H600V846Q525 920 450 850 375 920 300 852 225 920 150 850 75 920 0 846z" fill={BRICK.deep} dx={0} dy={10} shade={0.3} />
-        <Piece d="M0 0H600V800Q500 880 400 806 300 884 200 806 100 880 0 800z" fill={BRICK.front} dx={0} dy={9} shade={0.3} />
+      {/* Téléphone debout : une feuille de ciel porte le menu, la scène entière pend dessous. */}
+      <svg class="theatre__sky" viewBox="0 0 600 600" preserveAspectRatio="none">
+        <Piece d="M0 0H600V560C500 592 410 596 300 578S110 560 0 588z" fill={SKY} dx={0} dy={7} shade={0.22} />
       </svg>
     </div>
   );

@@ -4,6 +4,8 @@ import type { CameraRig } from './camera.ts';
 import { clamp } from './util.ts';
 
 const POOL = 14;
+/** Hauteur gardée libre en haut de l'écran : l'interface y pose ses étiquettes (or, héros, horloge). */
+export const TOP = 62;
 
 interface Label { el: HTMLDivElement; used: number; kind: 'name' | 'say'; key: string; sx: number; sy: number; scale: number; w: number; h: number }
 
@@ -47,7 +49,7 @@ export class Labels {
     slot.used = this.frame;
     const p = cam.groundToScreen(x, y, h, this.p);
     // Une languette près du bord reste entière à l'écran.
-    const mx = slot.w / 2 + 6, sx = Math.round(clamp(p.x, mx, cam.width - mx) * 2) / 2, sy = Math.round(clamp(p.y + dy, slot.h + 6, cam.height - 6) * 2) / 2;
+    const mx = slot.w / 2 + 6, sx = Math.round(clamp(p.x, mx, cam.width - mx) * 2) / 2, sy = Math.round(clamp(p.y + dy, slot.h + TOP, cam.height - 6) * 2) / 2;
     if (sx === slot.sx && sy === slot.sy && scale === slot.scale) return;
     slot.sx = sx; slot.sy = sy; slot.scale = scale;
     slot.el.style.transform = `translate(${sx}px,${sy}px) translate(-50%,-100%) scale(${scale.toFixed(3)})`;

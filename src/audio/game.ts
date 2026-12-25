@@ -155,7 +155,12 @@ export function createGameAudio(session: GameSession, view: GameView): { dispose
     if (audio.currentMusic !== want) audio.playMusic(want, want === battle ? 1.2 : 4);
   }));
   undo.push(session.result.subscribe((r) => {
-    if (!r || over) return;
+    if (!r) {
+      // Fausse fin, démentie par l'hôte : la partie reprend, sa musique et son ambiance aussi.
+      if (over) { over = false; audio.effects.startAmbience(session.sim.map.biome); audio.playMusic(calm, 2); }
+      return;
+    }
+    if (over) return;
     over = true;
     audio.effects.stopAmbience();
     audio.stopMusic(0.6);

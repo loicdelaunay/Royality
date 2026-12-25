@@ -24,12 +24,17 @@ export function cleanAtlas(raw: unknown): AtlasFile | null {
   return { version: num(raw.version) ? raw.version : 0, pages, sprites, files };
 }
 
+/** Au-delà, on fait sans l'atlas : le jeu sait tout dessiner lui-même. */
+const ATLAS_MS = 10_000;
 /** Lit un fichier d'atlas. Lève une erreur si le réseau est coupé, rend null si le fichier n'existe pas ou ne vaut rien. */
 async function readAtlas(name: string): Promise<AtlasFile | null> {
-  const r = await fetch(`${ROOT}${name}`, { cache: 'no-cache' });
-  // Certains serveurs répondent la page d'accueil à toute adresse inconnue.
-  if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return null;
-  return cleanAtlas(await r.json());
+  const stop = new AbortController(), late = setTimeout(() => stop.abort(), ATLAS_MS);
+  try {
+    const r = await fetch(`${ROOT}${name}`, { cache: 'no-cache', signal: stop.signal });
+    // Certains serveurs répondent la page d'accueil à toute adresse inconnue.
+    if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return null;
+    return cleanAtlas(await r.json());
+  } finally { clearTimeout(late); }
 }
 let atlas: Promise<AtlasFile | null> | null = null;
 export function fetchAtlas(): Promise<AtlasFile | null> {
@@ -58,18 +63,77 @@ export async function pageUrl(a: AtlasFile, n: number): Promise<string> {
 }
 export const fileUrl = (a: AtlasFile, file: string): string => `${ROOT}${file}${file.includes('?') ? '&' : '?'}v=${a.version}`;
 
+/** Silence du réseau, en secondes, après lequel un téléchargement est abandonné. */
+const SILENCE_S = 10;
+const running = new Set<AbortController>();
+let silence = 0, clock: ReturnType<typeof setInterval> | undefined;
+/**
+ * Veille commune : un fichier peut attendre son tour tant que les autres avancent. On compte des secondes éveillées, pour
+ * qu'un téléphone sorti de veille ne perde pas son chargement.
+ */
+function watch(c: AbortController): () => void {
+  running.add(c); silence = 0;
+  clock ??= setInterval(() => { if (++silence >= SILENCE_S) for (const r of running) r.abort(); }, 1000);
+  return () => { running.delete(c); if (!running.size) { clearInterval(clock); clock = undefined; } };
+}
+/** Une tentative. Null si le fichier n'existe pas ; lève une erreur si le réseau lâche ou se tait. */
+async function attempt(url: string, onPart: (part: number) => void): Promise<Blob | null> {
+  const stop = new AbortController(), done = watch(stop);
+  try {
+    const r = await fetch(url, { signal: stop.signal }), type = r.headers.get('content-type') ?? '';
+    if (!r.ok || !r.body || !type.startsWith('image/')) { void r.body?.cancel(); return null; }
+    const size = Number(r.headers.get('content-length')) || 0, reader = r.body.getReader(), parts: BlobPart[] = [];
+    for (let got = 0; ;) {
+      const { done: end, value } = await reader.read();
+      silence = 0;
+      if (end) return new Blob(parts, { type });
+      parts.push(value); got += value.length;
+      if (size) onPart(Math.min(1, got / size));
+    }
+  } finally { done(); }
+}
+/** Télécharge une image en suivant sa progression (0..1). Un second essai rattrape une antenne changée en route ; ensuite, null. */
+export async function download(url: string, onPart: (part: number) => void): Promise<Blob | null> {
+  for (let tries = 0; tries < 2; tries++) try { return await attempt(url, onPart); } catch { /* coupure ou silence */ }
+  return null;
+}
+
 const images = new Map<string, Promise<HTMLImageElement | null>>();
-/** Image chargée et décodée, ou null. Les succès sont partagés tant que quelqu'un les garde en vie. */
-export function loadImage(url: string): Promise<HTMLImageElement | null> {
+/**
+ * Image chargée et décodée, ou null. Les succès sont partagés tant que quelqu'un les garde en vie.
+ * Avec `onPart` (chargement d'une partie), la progression est suivie et l'attente bornée.
+ */
+export function loadImage(url: string, onPart?: (part: number) => void): Promise<HTMLImageElement | null> {
   let p = images.get(url);
   if (!p) {
     p = (async () => {
-      const im = new Image();
-      im.decoding = 'async'; im.src = url;
-      try { await im.decode(); return im.naturalWidth > 0 ? im : null; } catch { images.delete(url); return null; }
+      const blob = onPart ? await download(url, onPart) : null;
+      if (onPart && !blob) { images.delete(url); return null; }
+      const im = new Image(), src = blob ? URL.createObjectURL(blob) : url;
+      im.decoding = 'async'; im.src = src;
+      try { await im.decode(); return im.naturalWidth > 0 ? im : null; } catch { images.delete(url); return null; } finally { if (blob) URL.revokeObjectURL(src); }
     })();
     images.set(url, p);
   }
   return p;
 }
 export function forgetImage(url: string): void { images.delete(url); }
+
+/** Pages dont la génération a été vérifiée, avec l'atlas à utiliser. */
+const checked = new WeakMap<HTMLImageElement, Promise<AtlasFile>>();
+/**
+ * Le serveur ignore ?v= et rend toujours sa version du jour : une page demandée avec un ancien atlas (onglet resté ouvert
+ * pendant une mise à jour) aurait ses images à d'autres places. À appeler une fois les pages reçues : rend l'atlas en
+ * vigueur, `a` lui-même s'il l'est encore ; sinon tout est à redemander avec le nouveau.
+ */
+export async function confirmAtlas(a: AtlasFile, pages: readonly HTMLImageElement[]): Promise<AtlasFile> {
+  const known = pages.map((im) => checked.get(im));
+  if (known.every((k) => k !== undefined)) return (await Promise.all(known)).find((k) => k !== a) ?? a;
+  const p = readAtlas('atlas.json').catch(() => null).then((now) => {
+    if (!now || now.version === a.version) return a;
+    atlas = Promise.resolve(now); fine = null;
+    return now;
+  });
+  for (const im of pages) checked.set(im, p);
+  return p;
+}

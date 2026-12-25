@@ -41,6 +41,8 @@
 .h-speed { min-height: var(--tap); min-width: 44px; margin-inline-end: -0.6rem; font-weight: 800; color: var(--ink-2); font-variant-numeric: lining-nums; }
 .h-speed:hover { color: var(--ink); }
 .h-speed--fixed { display: inline-grid; place-items: center; min-height: 0; min-width: 0; }
+/* Ferveur de siège : une petite étiquette rouge contre le chronomètre, ou accrochée dessous sur téléphone. */
+.h-siege { align-self: center; margin-inline-end: calc(var(--s3) * -0.6); padding: 0.4rem 0.8rem; font-size: var(--fs-s); font-weight: 800; line-height: 1.1; white-space: nowrap; pointer-events: auto; cursor: help; animation: h-swing 0.5s var(--ease-out); transform-origin: 50% -1rem; }
 .h-kings { gap: 6px; }
 /* Fanions : un par royaume, abattu quand le palais tombe. */
 .h-pennant { width: 0.85rem; height: 1.45rem; clip-path: polygon(0 0, 100% 3%, 97% 100%, 50% 78%, 4% 98%); transition: transform var(--t-med) var(--ease-out); }
@@ -65,6 +67,8 @@
 .h-line { position: relative; display: flex; align-items: stretch; pointer-events: auto; border: 0 solid transparent; border-image: url('../theme/svg/tag-paper.svg') 22 fill / 15px / 5px stretch; animation: h-say var(--t-med) var(--ease-set); transform-origin: 0 80%; }
 .h-line--urgent { border-image-source: url('../theme/svg/tag-seal.svg'); color: var(--paper-hi); }
 .h-line__go { flex: 1; min-width: 0; padding: 0.55rem 0 0.55rem 1rem; min-height: var(--tap); display: flex; align-items: center; gap: 0.4rem; text-align: start; font-family: var(--font-speech); font-size: var(--fs-m); line-height: 1.2; }
+/* Qui, quoi : une ligne sobre sous la réplique. */
+.h-line__who { display: block; margin-top: 0.12rem; font-family: var(--font-text); font-size: var(--fs-s); font-weight: 700; opacity: 0.85; }
 .h-line__x { flex: none; width: 44px; min-height: var(--tap); display: grid; place-items: center; opacity: 0.65; }
 .h-line__x:hover { opacity: 1; }
 .h-line__x .k-glyph { width: 0.9rem; height: 0.9rem; }
@@ -107,12 +111,16 @@
 .h-aim__text strong { display: flex; align-items: center; gap: 0.5rem; font-size: var(--fs-m); }
 .h-aim__text small { font-size: var(--fs-s); color: var(--ink-2); }
 .h-aim--bad .h-aim__text small { color: var(--seal-text); font-weight: 700; }
+.h-aim--warn .h-aim__text > small[role] { color: var(--gold-text); font-weight: 700; }
+.h-aim__text .h-aim__about { max-width: 25rem; font-size: var(--fs-xs); line-height: 1.2; color: var(--ink-2); font-weight: 500; }
 .h-aim__ok { min-width: 6.5rem; }
 @keyframes h-rise { from { transform: translateY(12px); opacity: 0; } }
 
 /* ───────── Messages ───────── */
 .h-toasts { position: absolute; left: 50%; bottom: 27%; translate: -50% 0; display: grid; justify-items: center; gap: 0.4rem; pointer-events: none !important; z-index: 6; }
-.h-toast { padding: 0.55rem 1.1rem; font-weight: 700; font-size: var(--fs-m); line-height: 1.1; white-space: nowrap; animation: h-stamp 0.22s var(--ease-set); }
+.h-toast { max-width: min(30rem, 80vw); padding: 0.55rem 1.1rem; font-weight: 700; font-size: var(--fs-m); line-height: 1.1; text-align: center; text-wrap: balance; animation: h-stamp 0.22s var(--ease-set); }
+/* En partie, le bas de l'écran porte les ordres : les annonces générales montent. */
+body:has(.h-root) .k-toasts { bottom: auto; top: calc(var(--safe-t) + 7.5rem); }
 @keyframes h-stamp { from { transform: scale(1.35) rotate(-3deg); opacity: 0; } }
 .h-banners { position: absolute; top: calc(var(--gt) + 4.6rem); left: 50%; translate: -50% 0; display: grid; justify-items: center; gap: 0.4rem; pointer-events: none !important; z-index: 5; max-width: calc(100vw - 2rem); }
 .h-banner { display: flex; align-items: center; gap: 0.8rem; min-height: 2.4rem; padding: 0.35rem 1.1rem; font-weight: 700; line-height: 1.15; pointer-events: auto; animation: h-drop var(--t-med) var(--ease-out); }
@@ -129,6 +137,8 @@
 .h-tip__main { flex: 1; min-width: 0; }
 .h-tip p { font-family: var(--font-speech); font-size: var(--fs-l); line-height: 1.2; text-wrap: pretty; }
 .h-tip__acts { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
+/* Conseil replié : le portrait du conseiller, à la même place, qui se rouvre au toucher. */
+.h-tip--chip { width: auto; min-width: 44px; min-height: 44px; padding: 0.2rem 0.45rem; justify-content: center; }
 /* Le même conseiller ne se montre pas deux fois côte à côte. */
 .h-root:has(.h-advisor--up) .h-tip__who { display: none; }
 .h-root--wide .h-tip:not(.h-tip--goal) { translate: 0 -0.8rem; }
@@ -145,7 +155,7 @@
 .h-root--compact .h-kings { gap: 4px; }
 .h-root--compact .h-pennant { width: 0.65rem; height: 1.15rem; }
 /* La barre devient une colonne de pièces libres, sans feuille dessous : la carte se voit entre elles. */
-.h-root--compact .h-actions { left: auto; right: var(--gr); bottom: var(--gb); translate: none; flex-direction: column; gap: 0.5rem; padding: 0; border-image: none; }
+.h-root--compact .h-actions { left: auto; right: var(--gr); bottom: var(--gb); translate: none; flex-direction: column; gap: 0.5rem; padding: 0; border-image-source: none; }
 .h-root--compact .h-act { min-width: var(--col); width: var(--col); height: clamp(44px, 14.5dvh, 3.8rem); padding: 0; gap: 0.12rem; font-size: var(--fs-xs); }
 .h-root--compact .h-act .k-sprite { width: 1.65rem !important; height: 1.65rem !important; }
 .h-root--compact .h-act[aria-expanded='true'] { transform: translateX(-0.3rem); }
@@ -159,6 +169,12 @@
 .h-root--compact .h-aim__text { min-width: 8rem; }
 .h-root--compact .h-aim__ok { min-width: 0; }
 .h-root--compact .h-toasts { bottom: auto; top: calc(var(--gt) + 4rem); }
+/* Feuille ouverte à droite : le message se lit sur la carte, pas sur le titre de la feuille. */
+.h-root--compact:is(.h-root--drawer, .h-root--sel) .h-toasts { top: 46%; left: calc((100% - 18.5rem - var(--col)) / 2); }
+.h-root--compact:is(.h-root--drawer, .h-root--sel) .h-toast { max-width: min(17rem, 40vw); }
+/* Une feuille ouverte occupe la place sous le chronomètre. */
+.h-root--compact:is(.h-root--drawer, .h-root--sel) .h-siege { display: none; }
+.h-root--compact .h-siege { position: absolute; z-index: 1; top: calc(100% + 0.1rem); right: calc(44px + 0.4rem); margin: 0; padding: 0.15rem 0.6rem; font-size: var(--fs-xs); }
 /* Colonne de gauche : conseiller puis bandeaux l'un sous l'autre. Elle s'arrête avant le palais, au centre de l'écran au départ. */
 .h-root--compact .h-left { position: absolute; top: calc(var(--gt) + var(--edge) + 44px + 0.5rem); left: var(--gl); width: min(18rem, calc(50vw - 8.6rem)); display: grid; gap: 0.4rem; justify-items: start; pointer-events: none; }
 .h-root--compact .h-banners { position: static; translate: none; justify-items: start; max-width: 100%; }
@@ -172,8 +188,7 @@
 .h-root--compact .h-tip__main { display: flex; align-items: center; gap: 0.7rem; }
 .h-root--compact .h-tip p { flex: 1; font-size: var(--fs-s); line-height: 1.15; }
 .h-root--compact .h-tip__acts { margin: 0; gap: 0.2rem; flex: none; }
-/* Pendant l'aide, seules les urgences passent : une voix à la fois. */
-.h-root--compact:has(.h-tip) .h-line:not(.h-line--urgent) { display: none; }
+.h-root--compact .h-tip--chip { right: auto; margin: 0; padding: 0.1rem 0.4rem; }
 
 /* Écran vraiment étroit (ou interface agrandie) : la vitesse reste dans le menu, le revenu s'efface en dernier. */
 @container (max-width: 47rem) { .h-root--compact .h-speed { display: none; } }

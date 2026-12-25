@@ -9,6 +9,7 @@ import { PLAYER_COLORS } from '../../../sim/content/colors.ts';
 import { FIXED_MAPS } from '../../../sim/map/index.ts';
 import { BIOMES, MAX_PLAYERS, RACES, type BotConfig, type MapSpec, type MatchConfig, type MatchOptions } from '../../../sim/types.ts';
 import { readStore, writeStore } from '../../store.ts';
+import { t } from '../../../i18n/index.ts';
 import { newSeed } from '../flow.ts';
 
 export type SlotKind = 'open' | 'closed' | 'bot';
@@ -49,6 +50,12 @@ export const defaultMap = (): MapSpec => {
   const first = FIXED_MAPS.find((m) => m.players === 4) ?? FIXED_MAPS[0];
   return first ? { kind: 'fixed', id: first.id } : { kind: 'random', seed: newSeed() % 1_000_000, biome: 'meadow', size: 'medium', players: 4 };
 };
+/** Toute première escarmouche : un seul rival, paisible, sur une carte à deux royaumes. La suite reprend le dernier salon. */
+function firstLobby(name: string): LobbyState {
+  const duel = FIXED_MAPS.find((m) => m.players === 2);
+  const l = createLobby(name, ME, duel ? { kind: 'fixed', id: duel.id } : defaultMap(), true);
+  return l.slots.reduce((o, s, i) => (s.kind === 'bot' ? patchSlot(o, i, { bot: { ...DEFAULT_BOT, level: 0 } }) : o), l);
+}
 /** Rend la carte si elle est jouable, sinon null (données d'une ancienne version, stockage abîmé). */
 export function validMap(raw: unknown): MapSpec | null {
   const m = raw as Partial<Record<string, unknown>> | null;
@@ -61,10 +68,11 @@ export function validMap(raw: unknown): MapSpec | null {
 }
 /** Relit le dernier salon solo en vérifiant chaque champ : rien d'incohérent ne peut en sortir. */
 export function reviveLobby(raw: unknown, name: string): LobbyState {
-  const r = raw as Partial<LobbyState> | null;
-  const map = validMap(r?.map) ?? defaultMap();
+  if (raw === null || raw === undefined) return firstLobby(name);
+  const r = raw as Partial<LobbyState>;
+  const map = validMap(r.map) ?? defaultMap();
   const base = createLobby(name, ME, map, true);
-  if (!r || typeof r !== 'object' || !Array.isArray(r.slots)) return base;
+  if (typeof r !== 'object' || !Array.isArray(r.slots)) return base;
   const cap = mapCapacity(map);
   const saved = r.slots as (Partial<LobbySlot> | null)[];
   const me = saved.slice(0, cap).findIndex((s) => s?.kind === 'human');
@@ -106,7 +114,8 @@ export function soloControl(name: string, launch: (c: MatchConfig) => void): Lob
     patch: (i, p) => edit((l) => patchSlot(l, i, p)),
     sit: (i) => edit((l) => moveHuman(l.slots[i]?.kind === 'open' ? l : setSlotKind(l, i, 'open'), ME, i)),
     kick: () => undefined, say: () => undefined, phrase: () => undefined,
-    start: () => { if (!lobbyProblem(lobby.peek())) launch(lobbyToMatch(lobby.peek(), newSeed()).config); },
+    // Sans nom choisi, le joueur garde en partie celui que le salon affiche.
+    start: () => { if (!lobbyProblem(lobby.peek())) launch(lobbyToMatch(patchSlot(lobby.peek(), mine.peek(), { name: lobby.peek().slots[mine.peek()]?.name || t('options.namePlaceholder') }), newSeed()).config); },
   };
 }
 

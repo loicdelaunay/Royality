@@ -1,5 +1,5 @@
 /** Contexte audio unique, bus de volume et compresseur. Rien n'est créé avant le premier geste du joueur. */
-import { effect } from '@preact/signals';
+import { effect, untracked } from '@preact/signals';
 import { settings } from '../ui/store.ts';
 import { RATE } from './dsp.ts';
 
@@ -11,6 +11,7 @@ export interface Buses { ctx: AudioContext; music: GainNode; duck: GainNode; sfx
 export class Engine {
   private buses: Buses | null = null;
   private readonly ready = new Set<(b: Buses) => void>();
+  private readonly gestures: (() => void)[] = [];
   private installed = false;
 
   /** Écoute les gestes : les navigateurs (et surtout iOS) n'autorisent le son qu'à partir de là, et le recoupent parfois. */
@@ -31,7 +32,10 @@ export class Engine {
     if (!this.buses) this.create();
     const ctx = this.buses?.ctx;
     if (ctx && ctx.state !== 'running' && !document.hidden) void ctx.resume().catch(() => undefined);
+    for (const cb of this.gestures) cb();
   }
+  /** Appelle `cb` à chaque geste, pendant le geste lui-même. */
+  onGesture(cb: () => void): void { this.gestures.push(cb); }
 
   private create(): void {
     if (typeof AudioContext === 'undefined') return;
@@ -57,6 +61,13 @@ export class Engine {
   get current(): Buses | null { return this.buses; }
   /** Appelle `cb` dès que le son est permis (tout de suite s'il l'est déjà). */
   whenReady(cb: (b: Buses) => void): void { if (this.buses) cb(this.buses); else this.ready.add(cb); }
+  /** Pareil, mais attend aussi que ce volume ne soit plus à zéro : rien n'est fabriqué pour qui a coupé le son. */
+  whenHeard(volume: 'music' | 'sfx' | 'voice', cb: (b: Buses) => void): void {
+    this.whenReady((bus) => {
+      let done = false;
+      effect(() => { if (done || settings[volume].value <= 0) return; done = true; untracked(() => { cb(bus); }); });
+    });
+  }
 
   buffer(data: Float32Array<ArrayBuffer>): AudioBuffer | null {
     if (!this.buses) return null;

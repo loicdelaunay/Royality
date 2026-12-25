@@ -24,8 +24,8 @@ const races: Entries = {
     'Lents, solides, chers. Rien ne les arrête, sauf un escalier trop haut ou un devis trop bas.',
     'Slow, sturdy, expensive. Nothing stops them, except tall stairs or a cheap quote.'],
   'dwarf.trait': [
-    `Comptoirs ×${RULES.dwarfPostMultiplier}, murs plus épais mais plus coûteux, héros redoutables contre les bâtiments, et un Grand Canon.`,
-    `Posts earn ×${RULES.dwarfPostMultiplier}, thicker but pricier walls, heroes who flatten buildings, and a Great Cannon.`],
+    `Comptoirs ×${RULES.dwarfPostMultiplier}, murs plus épais mais plus longs à bâtir, héros redoutables contre les bâtiments, et un Grand Canon.`,
+    `Posts earn ×${RULES.dwarfPostMultiplier}, thicker walls that take longer to build, heroes who flatten buildings, and a Great Cannon.`],
   'undead.name': ['Morts-vivants', 'Undead'],
   'undead.desc': [
     'Ils ont tout leur temps, peu de peau et beaucoup d\'amis au cimetière. Chaque bataille les enrichit.',
@@ -42,7 +42,7 @@ const misc: Entries = {
   'biome.swamp.name': ['Marais maudit', 'Cursed swamp'],
 
   'bot.level.0.name': ['Paisible', 'Peaceful'],
-  'bot.level.0.desc': ['Bâtit, jardine, et n\'attaque que si on lui marche sur le pied.', 'Builds, gardens, and only attacks if you step on its toes.'],
+  'bot.level.0.desc': ['Bâtit peu et jardine beaucoup. Ses rares héros, eux, vont parfois piller sans lui demander.', 'Builds little and gardens a lot. Its few heroes, though, sometimes go raiding without asking.'],
   'bot.level.1.name': ['Facile', 'Easy'],
   'bot.level.1.desc': ['Débutant sincère. Oublie parfois où il a rangé son armée.', 'An honest beginner. Sometimes forgets where it left its army.'],
   'bot.level.2.name': ['Normal', 'Normal'],
@@ -53,6 +53,12 @@ const misc: Entries = {
   'bot.level.4.desc': [
     `Joue très bien ET triche : +${RULES.tyrantGoldPerMinute} or par minute, sans le moindre remords.`,
     `Plays very well AND cheats: +${RULES.tyrantGoldPerMinute} gold per minute, without a hint of remorse.`],
+  // « IA » est féminin : le niveau s'accorde.
+  'bot.level.0.ai': ['IA paisible', 'Peaceful AI'],
+  'bot.level.1.ai': ['IA facile', 'Easy AI'],
+  'bot.level.2.ai': ['IA normale', 'Normal AI'],
+  'bot.level.3.ai': ['IA difficile', 'Hard AI'],
+  'bot.level.4.ai': ['Tyran (triche)', 'Tyrant (cheats)'],
   'bot.temperament.aggressive.name': ['Agressif', 'Aggressive'],
   'bot.temperament.balanced.name': ['Équilibré', 'Balanced'],
   'bot.temperament.economic.name': ['Économe', 'Thrifty'],

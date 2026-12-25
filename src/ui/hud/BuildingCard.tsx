@@ -38,15 +38,20 @@ export function BuildingBody({ b }: { b: BuildingVM }): JSX.Element {
     <OrderButton id="recruit" tone="gold" label={t('hud.sel.recruitOne', { name: unitName(b.recruit.unit) })} icon={<Icon name="heroes" size={1.5} />} cost={b.recruit.cost} lock={b.recruit.lock}
       onClick={() => tryOrder(b.recruit!.lock, () => hud.send({ t: 'recruit', id: b.id }))} />
   ) : null;
+  const upgrade = orders && b.upgrade ? (
+    <div class="h-up"><OrderButton id="upgrade" label={t('hud.sel.upgradeTo', { n: b.level + 1 })} icon={<HudGlyph name="up" />} cost={b.upgrade.cost} lock={b.upgrade.lock} onClick={() => tryOrder(b.upgrade!.lock, () => hud.send({ t: 'upgrade', id: b.id }))} />
+      <p class="h-gain" data-testid="gains">{b.upgrade.gains} {t('hud.gain.time', { t: wait(b.upgrade.ticks) })}.</p></div>
+  ) : null;
   const roster = orders && b.roster ? <Roster r={b.roster} hex={b.owner.hex} /> : null;
+  const research = orders && b.research.length > 0 ? <Research b={b} tryOrder={tryOrder} /> : null;
   return (
     <>
       {compact ? <>{recruit}{queue}{roster}</> : <>{queue}{recruit}{roster}</>}
-      {orders && (b.role === 'graveyard' || b.role === 'palace') && <DeadList title={b.role === 'palace'} empty={b.role === 'graveyard'} />}
-      {orders && b.upgrade && (
-        <OrderButton id="upgrade" label={t('hud.sel.upgradeTo', { n: b.level + 1 })} icon={<HudGlyph name="up" />} cost={b.upgrade.cost} lock={b.upgrade.lock} onClick={() => tryOrder(b.upgrade!.lock, () => hud.send({ t: 'upgrade', id: b.id }))} />
-      )}
-      {orders && b.research.length > 0 && <Research b={b} tryOrder={tryOrder} />}
+      {orders && b.noStock && <p class="h-note h-note--warn" data-testid="nostock"><Glyph name="warn" /><span>{t('hud.sel.noStock')}</span></p>}
+      {b.noStock ? <>{research}{upgrade}</> : <>{upgrade}{research}</>}
+      {/* Au palais, la liste des morts cacherait l'amélioration : une ligne suffit, elle mène au tiroir des héros. */}
+      {orders && b.fallen > 0 && <button type="button" class="h-row h-fallen" onClick={() => { if (hud.drawer.peek() !== 'heroes') hud.openDrawer('heroes'); }} data-testid="fallen"><Icon name="skull" size={1.5} /><span class="h-row__text"><strong>{t('hud.sel.fallen', { n: b.fallen })}</strong></span><span class="h-fallen__see">{t('hud.sel.seeFlag')}</span></button>}
+      {orders && b.role === 'graveyard' && <DeadList empty />}
       {orders && b.income > 0 && b.role !== 'palace' && (
         <Tooltip tip={t('hud.sel.till.tip')}><p class="h-note" tabIndex={0}><Icon name="gold" size={1.2} /><span>{t('hud.sel.till', { gold: num(b.gold) })}</span><span class="h-note__side num">{t('hud.sel.rate', { n: b.income })}</span></p></Tooltip>
       )}
@@ -96,6 +101,7 @@ function Queue({ b }: { b: BuildingVM }): JSX.Element {
 
 function Research({ b, tryOrder }: { b: BuildingVM; tryOrder: (l: Lock | null, run: () => void) => void }): JSX.Element {
   const hud = useHud();
+  const compact = hud.compact.value;
   return (
     <section class="h-research"><h3>{t('hud.sel.research')}</h3>
       <ul>{b.research.map((r) => (
@@ -105,6 +111,8 @@ function Research({ b, tryOrder }: { b: BuildingVM; tryOrder: (l: Lock | null, r
               onClick={() => { if (!r.done && !r.active) tryOrder(r.lock, () => hud.send({ t: 'research', id: b.id, what: r.id })); }}>
               <SpriteImg id={`i/research_${r.id}`} size={2.2} />
               <span class="h-tech__name">{researchName(r.id)}</span>
+              {/* Au doigt, rien ne survole : l'effet s'écrit dans la fiche. */}
+              {compact && <span class="h-tech__desc">{researchDesc(r.id)}</span>}
               {r.done ? <span class="h-tech__done"><Glyph name="check" /><span class="sr-only">{t('hud.sel.researchDone')}</span></span> : r.lock && r.lock.reason !== 'gold' && !r.active ? <small>{r.lock.text}</small> : <Cost gold={r.cost} lack={r.lock?.reason === 'gold' && !r.active} />}
             </button>
           </Tooltip>

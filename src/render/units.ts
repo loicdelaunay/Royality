@@ -1,0 +1,258 @@
+/** Marionnettes : chaque unité est une carte qui sautille, bascule, frappe et tombe. */
+import { SPRITES } from '../assets/catalog.ts';
+import type { SpriteRef } from '../assets/library.ts';
+import { UNITS } from '../sim/content/index.ts';
+import { Terrain, type EffectKind, type EntityId, type Slot, type Unit, type UnitDef, type UnitTypeId } from '../sim/types.ts';
+import { RIGHT } from './camera.ts';
+import { cardPoint, colorOf, isMine, type Ctx } from './ctx.ts';
+import { FOCUS_MAX } from './cutouts.ts';
+import { BAR } from './fx/bars.ts';
+import { DECAL } from './fx/decals.ts';
+import { clamp01, damp, easeOutBack, easeOutBounce, hash2, lerp, TAU, wobble, type RGB } from './util.ts';
+
+export interface UnitView {
+  id: EntityId; type: UnitTypeId; owner: Slot; def: UnitDef;
+  ref: SpriteRef; atk: SpriteRef; w: number; tall: number;
+  /** Hauteur du sommet du dessin au-dessus de l'ancrage, en tuiles. */
+  top: number;
+  hover: number;                  // hauteur de vol
+  weight: number;                 // 1 = léger, 0.4 = géant
+  x: number; y: number; h: number; // position affichée
+  phase: number; speed: number; flip: number;
+  attack: number; dirX: number; dirY: number; ranged: boolean;
+  cast: number; hit: number; born: number;
+  vis: number;                    // fondu d'apparition dans le brouillard
+  mark: number; onScreen: boolean;
+}
+interface Fallen { v: UnitView; t: number; face: number; puffed: boolean }
+
+const FLYING: Record<UnitTypeId, number> = { mon_dragon: 1.1, undead_banshee: 0.28 };
+/** Au plus deux états affichés au-dessus d'une tête, les plus importants d'abord. */
+const STATUS_ORDER: readonly EffectKind[] = ['stun', 'fear', 'rage', 'bless', 'curse', 'shield', 'haste', 'slow', 'dot', 'regen'];
+
+export class Units {
+  readonly views = new Map<EntityId, UnitView>();
+  private readonly fallen: Fallen[] = [];
+  private readonly bones: SpriteRef;
+  private stamp = 0;
+  private started = false;
+  private readonly p = { x: 0, y: 0, h: 0 };
+  /** Points à dégager derrière les arbres, lus par le shader du décor. */
+  readonly focus = new Float32Array(FOCUS_MAX * 4);
+  private focusN = 0;
+
+  constructor(c: Ctx) { this.bones = c.lib.get('d/bones'); }
+
+  attacked(c: Ctx, src: EntityId, dst: EntityId, ranged: boolean): void {
+    const v = this.views.get(src);
+    if (!v) return;
+    const t = c.sim.unit(dst), b = t ? undefined : c.sim.building(dst);
+    const size = b ? c.sim.buildingDef(b).size / 2 : 0;
+    const dx = (t ? t.x : b ? b.x + size : v.x) - v.x, dy = (t ? t.y : b ? b.y + size : v.y) - v.y, l = Math.hypot(dx, dy) || 1;
+    v.attack = 0; v.dirX = dx / l; v.dirY = dy / l; v.ranged = ranged;
+  }
+  casting(id: EntityId): void { const v = this.views.get(id); if (v) v.cast = 0; }
+  hit(id: EntityId): void { const v = this.views.get(id); if (v) v.hit = 0; }
+
+  died(c: Ctx, id: EntityId, face: number): UnitView | null {
+    const v = this.views.get(id);
+    if (!v) return null;
+    this.views.delete(id);
+    if (v.vis < 0.2 || !(c.reveal || isMine(c, v.owner) || c.fog.visible(v.x, v.y))) return null;
+    if (this.fallen.length >= 40) this.fallen.shift();
+    this.fallen.push({ v, t: 0, face, puffed: false });
+    return v;
+  }
+
+  draw(c: Ctx): void {
+    const s = c.sim.state, a = c.alpha, dt = c.dt, L = c.people, d = L.d;
+    this.stamp++;
+    this.focusN = 0;
+    for (let i = 0; i < s.units.length; i++) {
+      const u = s.units[i]!;
+      let v = this.views.get(u.id);
+      if (u.inside > 0) { if (v) { v.mark = this.stamp; v.born = 0; v.vis = 0; v.x = u.x; v.y = u.y; } continue; }
+      const mine = isMine(c, u.owner);
+      const seen = c.reveal || mine || c.fog.visible(u.x, u.y);
+      if (!v) {
+        if (!seen) continue;
+        v = this.create(c, u);
+        if (!this.started) v.born = 9;
+        this.views.set(u.id, v);
+      }
+      v.mark = this.stamp;
+      v.vis = clamp01(v.vis + (seen ? dt : -dt) * 5);
+      if (v.vis <= 0) { v.onScreen = false; v.x = u.x; v.y = u.y; continue; }
+      // Interpolation entre deux ticks ; un grand saut est une téléportation, pas une course.
+      const dx = u.x - u.px, dy = u.y - u.py, jump = dx * dx + dy * dy > 4;
+      v.x = jump ? u.x : u.px + dx * a; v.y = jump ? u.y : u.py + dy * a;
+      const speed = jump ? 0 : Math.sqrt(dx * dx + dy * dy) * 10;
+      v.speed = lerp(v.speed, speed, damp(12, dt));
+      v.phase += dt * v.speed * 5.4 * (0.55 + 0.45 * v.weight);
+      v.flip = lerp(v.flip, u.face < 0 ? -1 : 1, damp(18, dt));
+      v.attack += dt; v.cast += dt; v.hit += dt; v.born += dt;
+      const k = c.unitScale, w = v.w * k, tall = v.tall * k;
+      v.onScreen = c.cam.sees(v.x, v.y, w, tall + v.hover + 0.5);
+      if (!v.onScreen) continue;
+      this.pose(c, v, u, w, tall);
+      L.put(v.attack > 0.05 && v.attack < 0.42 ? v.atk : v.ref);
+      this.extras(c, v, u, w, tall, mine);
+    }
+    this.started = true;
+    for (const v of this.views.values()) if (v.mark !== this.stamp) this.views.delete(v.id);
+    this.drawFallen(c);
+    for (const b of s.corpses) {
+      if (s.tick - b.at < 16 || !(c.reveal || c.fog.visible(b.x, b.y)) || !c.cam.sees(b.x, b.y, 0.6, 0.6)) continue;
+      const age = (s.tick - b.at) / 10;
+      d.reset();
+      d.x = b.x; d.y = b.y; d.w = 0.62; d.tall = 0.62 / this.bones.aspect; d.sy = clamp01((age - 1.6) * 3) * clamp01((30 - age) / 2); d.mirror = hash2(b.at, Math.floor(b.x * 8), 2) < 0.5;
+      if (d.sy > 0.02) L.put(this.bones);
+    }
+    const f = this.focus;
+    for (let i = this.focusN; i < FOCUS_MAX; i++) f[i * 4 + 3] = 0;
+  }
+
+  /** Remplit la découpe courante : position, saut, bascule, élan. */
+  private pose(c: Ctx, v: UnitView, u: Unit, w: number, tall: number): void {
+    const d = c.people.d.reset(), col = colorOf(c, v.owner);
+    const run = clamp01(v.speed / 1.6), size = Math.min(1.6, w / 1.25);
+    const side = v.flip < 0 ? -1 : 1;
+    let hop = Math.abs(Math.sin(v.phase)) * 0.15 * run * size * (0.4 + 0.6 * v.weight);
+    let roll = Math.sin(v.phase) * 0.12 * run * (0.45 + 0.55 * v.weight) + side * 0.05 * run;
+    let sy = 1 + 0.018 * Math.sin(c.time * 2.3 + v.id), ox = 0, oy = 0;
+    if (v.type === 'mon_slime') { sy = 1 + 0.17 * Math.sin(v.phase * 1.2 + c.time * 2.5); hop *= 1.7; roll *= 0.3; }
+    if (v.hover > 0) { hop = Math.sin(c.time * 2.1 + v.id) * 0.09; roll = Math.sin(c.time * 1.7 + v.id) * 0.05 + side * run * 0.09; }
+    if (v.attack < 0.46) {
+      const t = v.attack;
+      // Élan en arrière, coup, puis retour ; pour un tir, le recul suit le départ.
+      const p = v.ranged
+        ? (t < 0.08 ? (t / 0.08) * 0.25 : -0.5 * Math.exp(-(t - 0.08) * 11))
+        : t < 0.09 ? -0.45 * (t / 0.09) : t < 0.17 ? lerp(-0.45, 1, (t - 0.09) / 0.08) : 1 - clamp01((t - 0.17) / 0.29);
+      const reach = (v.ranged ? 0.2 : 0.36) * size;
+      ox = v.dirX * p * reach; oy = v.dirY * p * reach;
+      const screen = v.dirX * RIGHT.x + v.dirY * RIGHT.y;
+      roll += p * 0.3 * (Math.abs(screen) > 0.2 ? Math.sign(screen) : side);
+      hop += Math.max(0, p) * 0.05;
+    }
+    if (v.cast < 0.5) { const s = Math.sin(clamp01(v.cast / 0.5) * Math.PI); sy *= 1 + 0.24 * s; hop += 0.12 * s; }
+    if (v.hit < 0.35) roll += wobble(v.hit, 40, 10) * 0.16 * -side;
+    const born = clamp01(v.born / 0.42);
+    d.x = v.x + ox; d.y = v.y + oy; d.h = v.hover + hop;
+    v.h = d.h;
+    d.w = w; d.tall = tall;
+    d.bias = (v.id % 29) * 0.0035;
+    d.mirror = v.flip < 0;
+    // Demi-tour : la carte pivote sur son axe.
+    d.sx = Math.max(0.12, Math.abs(v.flip)) * (2 - sy > 0.6 ? 2 - sy : 0.6);
+    d.sy = sy * (born < 1 ? 0.12 + 0.88 * easeOutBack(born) : 1);
+    d.roll = roll; d.lean = born < 1 ? (1 - easeOutBack(born)) * 0.8 : 0;
+    d.r = col[0]; d.g = col[1]; d.b = col[2];
+    d.flash = v.hit < 0.15 ? 1 - v.hit / 0.15 : v.cast < 0.3 ? 0.3 * (1 - v.cast / 0.3) : c.selection === v.id || c.hover === v.id ? 0.06 : 0;
+    d.opacity = v.vis;
+    d.fog = isMine(c, v.owner) ? 2 : 0;
+    for (const e of u.effects) if (e.kind === 'cloak') d.opacity = Math.min(d.opacity, 0.5);
+  }
+
+  /** Socle de pion, barre de vie, états, sacoche. */
+  private extras(c: Ctx, v: UnitView, u: Unit, w: number, tall: number, mine: boolean): void {
+    const col = colorOf(c, v.owner), sel = c.selection === v.id, hov = c.hover === v.id, focus = sel || hov;
+    const r = Math.min(1, 0.1 + w * 0.185) * v.vis;
+    if (v.owner >= 0) c.decals.put(DECAL.pawn, v.x, v.y, r, r, 0, 0, 0, col[0], col[1], col[2], 0.92);
+    if (v.vis < 0.6) return;
+    const px = 1 / c.cam.worldPerPxAt(v.x, v.y);
+    const topH = v.top * c.unitScale;
+    cardPoint(c, v.x, v.y, 0, topH, this.p);
+    this.p.h += v.hover + (v.h - v.hover) * 0.4;
+    const hurt = u.hp < u.maxHp - 0.5, hero = u.hero;
+    if (hurt || focus) {
+      const bw = Math.max(20, Math.min(74, w * px * 0.52)), bh = Math.max(3.6, Math.min(6.5, bw * 0.13));
+      c.bars.put(this.p.x, this.p.y, this.p.h, -5, bw, bh, clamp01(u.hp / u.maxHp), BAR.life, col[0], col[1], col[2], hero && (focus || px > 26) ? hero.level : 0);
+    } else if (hero && hero.level > 1 && px > 34) {
+      c.bars.put(this.p.x, this.p.y, this.p.h, -6, 0, 5, 0, BAR.none, col[0], col[1], col[2], hero.level);
+    }
+    if (v.def.role === 'collector' && u.gold > 0) {
+      const s = 0.3 + Math.min(0.2, u.gold / 900);
+      c.world.put(c.atlas.get('coin'), this.p.x, this.p.y, this.p.h + 0.22 + Math.sin(c.time * 4 + v.id) * 0.04, s * Math.cos(c.time * 2.2 + v.id), s, 0, 0.1, 1, 1, 1, 1);
+    }
+    if (u.effects.length) this.status(c, v, u, w, tall);
+    if ((sel || hov || (mine && hero)) && this.focusN < FOCUS_MAX && (focus || this.hidden(c, v))) {
+      const o = this.focusN++ * 4, f = this.focus;
+      f[o] = v.x; f[o + 1] = v.y; f[o + 2] = w * 0.3; f[o + 3] = 1;
+    }
+  }
+  private hidden(c: Ctx, v: UnitView): boolean {
+    const m = c.map, x = Math.floor(v.x), y = Math.floor(v.y);
+    for (let k = 1; k <= 2; k++) if (x + k < m.w && y + k < m.h && m.terrain[(y + k) * m.w + x + k] === Terrain.Forest) return true;
+    return false;
+  }
+
+  private status(c: Ctx, v: UnitView, u: Unit, w: number, tall: number): void {
+    const A = c.atlas, W = c.world, t = c.time, { x, y, h } = this.p;
+    let shown = 0;
+    for (const e of u.effects) if (e.kind === 'root' && e.until > c.now) {
+      W.put(A.get('bramble'), v.x + RIGHT.x * -w * 0.2 + 0.06, v.y - RIGHT.y * w * 0.2 + 0.06, 0.24, 0.55, 0.62, 0, 0.35, 1, 1, 1, 1);
+      W.put(A.get('bramble2'), v.x + RIGHT.x * w * 0.2 + 0.06, v.y + RIGHT.y * w * 0.2 + 0.06, 0.24, 0.55, 0.62, 0, 0.35, 1, 1, 1, 1);
+      break;
+    }
+    for (const kind of STATUS_ORDER) {
+      let on = false;
+      for (const e of u.effects) if (e.kind === kind && e.until > c.now) { on = true; break; }
+      if (!on) continue;
+      const side = shown === 0 ? 0 : 0.3;
+      switch (kind) {
+        case 'stun': for (let i = 0; i < 3; i++) { const a = t * 4 + (i * TAU) / 3; W.put(A.get('star'), x + RIGHT.x * Math.cos(a) * 0.3, y + RIGHT.y * Math.cos(a) * 0.3, h + 0.06 + Math.sin(a) * 0.09, 0.22, 0.22, a, Math.sin(a) < 0 ? 0.4 : -0.2, 1, 1, 1, 1); } break;
+        case 'fear': W.put(A.get('bang'), x, y, h + 0.2, 0.32, 0.36, Math.sin(t * 30) * 0.2, 0.2, 1, 1, 1, 1); break;
+        case 'rage': W.put(A.get('anger'), x + RIGHT.x * w * 0.2, y + RIGHT.y * w * 0.2, h - 0.04, 0.3 + 0.05 * Math.sin(t * 9), 0.3 + 0.05 * Math.sin(t * 9), 0, 0.3, 1, 1, 1, 1); break;
+        case 'bless': W.put(A.get('halo'), x, y, h + 0.03 + Math.sin(t * 3) * 0.03, 0.5, 0.42, 0, 0.2, 1, 1, 1, 1); break;
+        case 'curse': W.put(A.get('rune1'), x + RIGHT.x * side, y + RIGHT.y * side, h + 0.2, 0.32, 0.32, Math.sin(t * 2) * 0.3, 0.2, 0.75, 0.9, 0.78, 1); break;
+        case 'shield': { const a = t * 2.4; W.put(A.get('shield'), v.x + RIGHT.x * Math.cos(a) * w * 0.42, v.y + RIGHT.y * Math.cos(a) * w * 0.42, v.h + tall * 0.42, 0.3, 0.34, 0, Math.sin(a) > 0 ? 0.6 : -0.6, 1, 1, 1, 1); break; }
+        case 'haste': if (v.speed > 0.6 && Math.random() < c.dt * 9) { const q = c.parts.e.reset(); q.x = v.x; q.y = v.y; q.h = 0.25; q.size = 0.24; q.life = 0.45; q.up = 0.2; q.spin = 4; c.parts.emit('curl', 1); } break;
+        case 'slow': W.put(A.get('flake'), x + RIGHT.x * side, y + RIGHT.y * side, h + 0.16, 0.26, 0.26, t, 0.2, 1, 1, 1, 1); break;
+        case 'dot': W.put(A.get('drop'), x + RIGHT.x * side, y + RIGHT.y * side, h + 0.14 - (t * 0.6 % 0.2), 0.22, 0.24, 0, 0.2, 1, 1, 1, 1); break;
+        case 'regen': if (Math.random() < c.dt * 2.2) { const q = c.parts.e.reset(); q.x = v.x; q.y = v.y; q.h = 0.5; q.spread = 0.2; q.up = 0.7; q.size = 0.2; q.life = 0.9; q.rotVar = 0.5; q.floor = false; c.parts.emit('plus', 1); } break;
+        default: break;
+      }
+      if (++shown >= 2) break;
+    }
+  }
+
+  private drawFallen(c: Ctx): void {
+    const d = c.people.d;
+    for (let i = 0; i < this.fallen.length; i++) {
+      const f = this.fallen[i]!, v = f.v;
+      f.t += c.dt;
+      if (f.t > 2.3) { this.fallen.splice(i--, 1); continue; }
+      if (f.t > 0.3 && !f.puffed) {
+        f.puffed = true;
+        const e = c.parts.e.reset();
+        e.x = v.x; e.y = v.y; e.h = 0.08; e.spread = 0.3; e.speed = 0.8; e.up = 0.4; e.drag = 2; e.size = 0.24; e.grow = 1.6; e.life = 0.6;
+        c.parts.emit('puffWhite', v.w > 2 ? 9 : 4);
+      }
+      if (!c.cam.sees(v.x, v.y, v.w, v.tall)) continue;
+      const col: RGB = colorOf(c, v.owner), drop = easeOutBounce(clamp01(f.t / 0.42)), side = f.face < 0 ? 1 : -1;
+      d.reset();
+      d.x = v.x; d.y = v.y; d.h = v.hover * (1 - clamp01(f.t / 0.35)); d.w = v.w * c.unitScale; d.tall = v.tall * c.unitScale;
+      d.mirror = f.face < 0;
+      // Raide comme une carte : bascule de côté puis repose à plat.
+      d.roll = side * drop * 1.38; d.lean = drop * 0.92;
+      d.flash = f.t < 0.12 ? 1 - f.t / 0.12 : 0;
+      d.r = col[0]; d.g = col[1]; d.b = col[2];
+      d.dissolve = clamp01((f.t - 1.15) / 1.1);
+      d.bias = -0.05; d.sway = -1;
+      c.people.put(v.ref);
+    }
+  }
+
+  /** Après une resynchronisation, on garde les poses mais plus rien d'autre n'est supposé vrai. */
+  resync(): void { for (const v of this.views.values()) { v.attack = v.cast = v.hit = 9; } }
+
+  private create(c: Ctx, u: Unit): UnitView {
+    const id = `u/${u.type}`, def = UNITS[u.type]!, ref = c.lib.get(id), w = SPRITES[id]?.width ?? 1;
+    return {
+      id: u.id, type: u.type, owner: u.owner, def, ref, atk: def.attack ? c.lib.get(`${id}_atk`) : ref, w, tall: w / ref.aspect, top: (w / ref.aspect) * (ref.ay - c.shapes.bounds(ref).top),
+      hover: FLYING[u.type] ?? 0, weight: def.radius >= 0.6 ? 0.25 : def.radius >= 0.4 ? 0.7 : 1,
+      x: u.x, y: u.y, h: 0, phase: hash2(u.id, 1, 4) * TAU, speed: 0, flip: u.face < 0 ? -1 : 1,
+      attack: 9, dirX: 0, dirY: 0, ranged: false, cast: 9, hit: 9, born: 0, vis: 0.01, mark: 0, onScreen: false,
+    };
+  }
+}

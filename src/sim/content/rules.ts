@@ -4,25 +4,25 @@ export const RULES = {
   /** Part de l'or gagné par un héros reversée à sa guilde quand il y repasse. */
   guildTax: 0.25,
   /** Les humains prélèvent plus. */
-  humanTaxBonus: 1.25,
+  humanTaxBonus: 1.2,
   /** Revenu elfe : or par minute et par tuile de forêt à moins de forestRadius d'un bâtiment, plafonné. */
-  elfForestGold: 0.55, elfForestRadius: 5, elfForestCap: 190,
+  elfForestGold: 0.48, elfForestRadius: 5, elfForestCap: 170,
   /** Bâtiments elfes : régénération (PV/s) et amélioration spontanée possible. */
   elfRegen: 1.5,
   /** Les bâtiments elfes améliorés seuls : gratuit après ce délai si le palais le permet. */
   elfGrowTicks: 240 * S,
   dwarfPostMultiplier: 2,
   /** Morts-vivants : or par mort à moins de soulRadius d'un héros ou bâtiment à eux ; le puits l'augmente. */
-  soulGold: 7, soulRadius: 9, soulWellBonus: 1.6,
+  soulGold: 6, soulRadius: 9, soulWellBonus: 1.6,
   /** Chance qu'un ennemi tué par un mort-vivant se relève en squelette. */
-  undeadRaiseChance: 0.18, undeadRaiseTicks: 35 * S,
+  undeadRaiseChance: 0.15, undeadRaiseTicks: 35 * S,
   undeadLifesteal: 0.12,
   /** Collecteurs : par niveau de palais, seuil d'or pour déclencher un passage, capacité. */
   collectors: [2, 3, 4], collectorMinGold: 25, collectorCapacity: 260,
   builders: [2, 3, 4], guards: [2, 3, 5], guardRespawnTicks: 45 * S,
   /** Maisons : nombre par niveau de palais (+1 par tranche de 4 bâtiments), délai entre deux. */
   houses: [3, 6, 9], houseEveryTicks: 45 * S,
-  caravanEveryTicks: 30 * S, caravanGoldPerTile: 2.2, caravanMinGold: 25,
+  caravanEveryTicks: 30 * S, caravanGoldPerTile: 1.8, caravanMinGold: 25,
   /** Résurrection : coût et durée. */
   resurrectCost: 0.5, resurrectPerLevel: 25, resurrectTicks: 25 * S,
   demolishRefund: 0.25,
@@ -33,7 +33,7 @@ export const RULES = {
   /** Distance d'un bâtiment à soi (bord à bord) pour construire, sauf comptoirs. */
   buildRange: 9,
   /** Raids de monstres vers le royaume le plus proche. */
-  raidFirstTick: 240 * S, raidEveryTicks: 150 * S,
+  raidFirstTick: 270 * S, raidEveryTicks: 180 * S,
   monsterMul: { low: 0.6, normal: 1, high: 1.6 },
   /** Mort subite : au-delà, tous les palais perdent des PV pour garantir une fin. */
   suddenDeathTick: 45 * 60 * S, suddenDeathDps: 4,

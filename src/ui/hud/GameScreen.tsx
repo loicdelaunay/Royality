@@ -1,0 +1,159 @@
+/** Écran de partie : la vue 3D dessous, l'interface de papier dessus. */
+import type { ReadonlySignal } from '@preact/signals';
+import type { JSX } from 'preact';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { t, tn } from '../../i18n/index.ts';
+import type { GameSession } from '../../game/contracts.ts';
+import { Button, SpriteImg } from '../kit/index.ts';
+import { COMPACT, useMedia } from '../menus/useMedia.ts';
+import { ActionBar } from './ActionBar.tsx';
+import { Advisor } from './Advisor.tsx';
+import { Banners, NewsDesk } from './Banners.tsx';
+import { DrawerHost } from './Drawers.tsx';
+import { EndScreen } from './EndScreen.tsx';
+import { bindKeyboard, bindPointer, guardPage, type KeyAction } from './input.ts';
+import { Stage, type LoadView } from './loop.ts';
+import { Minimap } from './Minimap.tsx';
+import { PauseMenu } from './PauseMenu.tsx';
+import { PlacementBar, Toasts } from './Placement.tsx';
+import { SelectionPanel } from './Selection.tsx';
+import { HudContext, HudState } from './state.ts';
+import { Tips } from './Tips.tsx';
+import { ClockTags, ResourceTags, nextSpeed } from './TopBar.tsx';
+import './hud.css';
+import './panels.css';
+import './end.css';
+
+export interface GameScreenProps {
+  session: GameSession;
+  onExit: () => void;
+  /** Absent : pas de bouton Revanche (réseau). */
+  onRestart?: () => void;
+  /** En réseau seul l'hôte règle la vitesse. Défaut : oui en solo, non en réseau. */
+  isHost?: ReadonlySignal<boolean>;
+  /** Réservé aux démonstrations et aux tests : une autre vue que le rendu 3D. */
+  loadView?: LoadView;
+}
+
+export function GameScreen({ session, onExit, onRestart, isHost, loadView }: GameScreenProps): JSX.Element {
+  const compact = useMedia(COMPACT);
+  const [hud, desk] = useMemo(() => {
+    const h = new HudState(session);
+    h.compact.value = compact;
+    return [h, new NewsDesk(session)] as const;
+  }, [session]);
+  const root = useRef<HTMLDivElement>(null);
+  const stageBox = useRef<HTMLDivElement>(null);
+  const [attempt, setAttempt] = useState(0);
+  const stage = useMemo(() => new Stage(hud, desk), [hud, desk, attempt]);
+  const [watching, setWatching] = useState(false);
+  const canSpeed = session.net.value === 'solo' || isHost?.value === true;
+  const phase = stage.phase.value;
+  const ready = phase === 'ready';
+
+  useLayoutEffect(() => { hud.compact.value = compact; }, [hud, compact]);
+  useEffect(() => {
+    if (matchMedia('(pointer: coarse)').matches) hud.touch.value = true;
+  }, [hud]);
+  useEffect(() => {
+    const el = stageBox.current;
+    if (!el) return;
+    void stage.start(el, loadView);
+    return () => stage.stop();
+  }, [stage]);
+
+  // Entracte : en solo le temps s'arrête avec le menu, et repart comme il était.
+  const wasPaused = useRef(false);
+  const openMenu = (): void => {
+    if (hud.menu.peek()) return;
+    wasPaused.current = session.paused.peek();
+    if (session.net.peek() === 'solo') session.paused.value = true;
+    hud.menu.value = true;
+  };
+  const closeMenu = (): void => {
+    hud.menu.value = false;
+    if (session.net.peek() === 'solo') session.paused.value = wasPaused.current;
+  };
+
+  useEffect(() => {
+    const el = stageBox.current, all = root.current;
+    if (!el || !all || !ready) return;
+    const act = (a: KeyAction): void => {
+      if (session.result.peek() && !watching) return;
+      switch (a.k) {
+        case 'build': case 'flags': case 'heroes': if (!session.spectating.peek()) hud.openDrawer(a.k); return;
+        case 'spell': if (!session.spectating.peek()) hud.spellByIndex(a.index); return;
+        case 'alert': hud.lastAlert(); return;
+        case 'confirm': hud.confirm(); return;
+        case 'pause': session.paused.value = !session.paused.peek(); return;
+        case 'speed': if (canSpeed) session.speed.value = nextSpeed(session.speed.peek(), a.step, false); return;
+        case 'cancel': if (hud.menu.peek()) closeMenu(); else if (!hud.cancel()) openMenu(); return;
+      }
+    };
+    const undo = [bindPointer(el, hud), guardPage(all, hud), bindKeyboard(hud, act)];
+    return () => { for (const u of undo) u(); };
+  }, [hud, ready, canSpeed, watching]);
+
+  const over = session.result.value !== null;
+  const spectating = session.spectating.value;
+  const playing = ready && !over && !spectating;
+  const aiming = hud.aiming.value;
+  return (
+    <HudContext.Provider value={hud}>
+      <div class={`h-root${compact ? ' h-root--compact' : ' h-root--wide'}${aiming ? ' h-root--aiming' : ''}${hud.drawer.value ? ' h-root--drawer' : ''}${hud.selection.value !== null ? ' h-root--sel' : ''}`} ref={root} data-phase={phase}
+        onPointerUp={releaseFocus} onClick={(e) => { if (e.target instanceof Element && e.target.closest('button:not(.h-act, [aria-disabled=true])')) hud.play('ui.click'); }}>
+        <div class="h-stage" ref={stageBox} data-testid="stage" />
+        {ready && (
+          <div class="h-hud">
+            {!over && !spectating && <ResourceTags />}
+            {!over && <ClockTags canSpeed={canSpeed} onMenu={openMenu} />}
+            <Minimap />
+            <div class="h-left">
+              {playing && <Advisor />}
+              <Banners desk={desk} onResults={over && watching ? () => setWatching(false) : null} onLeave={onExit} />
+            </div>
+            {playing && !(compact && aiming) && <ActionBar />}
+            {!over && <DrawerHost />}
+            {!(compact && (aiming || hud.drawer.value)) && (!over || watching) && <SelectionPanel />}
+            <PlacementBar />
+            <Toasts />
+            {playing && <Tips />}
+          </div>
+        )}
+        {phase === 'loading' && <Loading stage={stage} hud={hud} />}
+        {(phase === 'viewError' || phase === 'loopError') && (
+          <div class="h-fail"><div class="h-fail__sheet sheet" role="alert"><h1>{t('hud.error.title')}</h1><p>{t(phase === 'viewError' ? 'hud.error.view' : 'hud.error.loop')}</p>
+            <div class="h-sel__acts"><Button onClick={onExit} icon="door">{t('hud.end.quit')}</Button>{phase === 'viewError' && <Button tone="gold" onClick={() => setAttempt(attempt + 1)} icon="refresh">{t('hud.error.retry')}</Button>}</div></div></div>
+        )}
+        {ready && hud.menu.value && !over && <PauseMenu canSpeed={canSpeed} onClose={closeMenu} onExit={onExit} />}
+        {ready && over && !watching && <EndScreen onWatch={() => { hud.menu.value = false; setWatching(true); }} onExit={onExit} {...(onRestart ? { onRestart } : {})} />}
+      </div>
+    </HudContext.Provider>
+  );
+}
+
+/** Un bouton cliqué garde le focus : Espace le relancerait au lieu d'aller à la dernière alerte. */
+function releaseFocus(e: PointerEvent): void {
+  const b = e.target instanceof Element ? e.target.closest('button') : null;
+  if (b instanceof HTMLElement) setTimeout(() => { if (document.activeElement === b && !b.matches(':focus-visible')) b.blur(); }, 0);
+}
+
+function Loading({ stage, hud }: { stage: Stage; hud: HudState }): JSX.Element {
+  const p = stage.progress.value;
+  const race = hud.sim.player(hud.slot).race;
+  const [tip] = useState(() => Math.floor(Math.random() * 97));
+  const pct = Math.round(p * 100);
+  return (
+    <div class="h-load" data-testid="loading">
+      <SpriteImg id={`s/${race}`} class="h-load__scene" />
+      <div class="h-load__sheet sheet" role="status">
+        <h1>{t('hud.loading.title')}</h1><p>{t(p < 0.95 ? 'hud.loading.step.view' : 'hud.loading.step.ready')}</p>
+        {/* Tant que le rendu n'annonce rien, la jauge va et vient au lieu d'afficher un faux pourcentage. */}
+        {p > 0 ? <div class="h-load__bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{ transform: `scaleX(${Math.max(0.03, p)})` }} /></div>
+          : <div class="h-load__bar h-load__bar--idle" role="progressbar"><i /></div>}
+        <p class="h-load__tip">{tn('hud.loading.tip', tip)}</p>
+      </div>
+    </div>
+  );
+}
+export default GameScreen;

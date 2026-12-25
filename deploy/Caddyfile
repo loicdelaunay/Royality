@@ -1,0 +1,8 @@
+# Royality derrière Caddy : ajoutez ce bloc à votre Caddyfile, puis « sudo systemctl reload caddy ».
+# Caddy obtient le certificat HTTPS et gère le WebSocket et les en-têtes X-Forwarded-* tout seul.
+jeu.exemple.fr {
+	reverse_proxy 127.0.0.1:8787 {
+		# Transmet sans attendre : important quand une partie passe par le relais.
+		flush_interval -1
+	}
+}

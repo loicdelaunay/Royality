@@ -1,0 +1,55 @@
+/** Ce qu'une partie doit charger : identifiants par groupe, tailles en pixels par qualité. Fonctions pures. */
+import { CATALOG, SPRITES, type SpriteSpec } from '../catalog.ts';
+import type { LoadOptions } from '../library.ts';
+import type { PackItem } from './pack.ts';
+
+export type Quality = LoadOptions['quality'];
+export interface Group { key: string; ids: string[] }
+
+export const MAX_PAGES = 8;
+export const PAGE_MAX: Record<Quality, number> = { low: 2048, medium: 2048, high: 4096 };
+export const TEXTURE_SIZE: Record<Quality, number> = { low: 256, medium: 512, high: 1024 };
+const SCALE: Record<Quality, number> = { low: 0.64, medium: 1, high: 1.35 };
+/** Sol des dessins : 186 sur 200 unités. */
+export const ANCHOR_Y = 0.935;
+
+/** Hauteur en pixels à la qualité moyenne. */
+function baseHeight(s: SpriteSpec): number {
+  if (s.kind === 'building') return s.aspect < 0.8 ? 320 : s.width >= 4.5 ? 480 : s.width > 3 ? 300 : 230;
+  if (s.kind === 'unit') return s.width > 3 ? 420 : s.width > 2 ? 280 : s.width > 1.5 ? 200 : s.width > 1.1 ? 176 : 150;
+  if (s.kind === 'decor') return Math.round(Math.min(250, Math.max(110, (s.width * 112) / s.aspect)));
+  if (s.id.startsWith('ui/emblem')) return 128;
+  return 72;
+}
+export function sizeOf(id: string, q: Quality): PackItem {
+  const s = SPRITES[id]!, h = Math.round(baseHeight(s) * SCALE[q]);
+  return { id, w: Math.round(h * s.aspect), h };
+}
+
+/** Groupes de découpes utiles à la partie : une race = une page, neutres et petites icônes, décors du biome. */
+export function groupsFor(opts: Pick<LoadOptions, 'races' | 'biome'>): Group[] {
+  const races = [...new Set(opts.races)], out: Group[] = [];
+  const pick = (f: (s: SpriteSpec) => boolean): string[] => CATALOG.filter(f).map((s) => s.id);
+  for (const r of races) out.push({ key: r, ids: pick((s) => s.race === r && (s.kind === 'building' || s.kind === 'unit' || s.id.startsWith('ui/emblem'))) });
+  out.push({ key: 'neutral', ids: pick((s) => !s.race && !s.biome && (s.kind === 'building' || s.kind === 'unit' || s.kind === 'decor' || (s.kind === 'icon' && s.cutout))) });
+  out.push({ key: `decor_${opts.biome}`, ids: pick((s) => s.kind === 'decor' && s.biome === opts.biome) });
+  return out;
+}
+export function texturesFor(opts: Pick<LoadOptions, 'biome'>): string[] {
+  return CATALOG.filter((s) => s.kind === 'texture' && (!s.biome || s.biome === opts.biome)).map((s) => s.id);
+}
+/** Retire des groupes ce que l'atlas fournit déjà. Les restes de groupes entamés sont réunis pour ne pas multiplier les pages. */
+export function missingGroups(groups: readonly Group[], have: ReadonlySet<string>): Group[] {
+  const out: Group[] = [], rest: string[] = [];
+  for (const g of groups) {
+    const ids = g.ids.filter((id) => !have.has(id));
+    if (ids.length === g.ids.length) out.push(g); else rest.push(...ids);
+  }
+  if (rest.length) out.push({ key: 'rest', ids: rest });
+  return out;
+}
+/** Taille en pixels d'une image isolée demandée par l'interface. */
+export function urlSize(s: SpriteSpec): { w: number; h: number } {
+  const h = s.kind === 'scene' ? 720 : s.kind === 'portrait' ? 320 : s.kind === 'icon' ? 144 : s.kind === 'texture' ? 512 : s.id === 'ui/logo' ? 420 : s.kind === 'ui' ? 240 : s.kind === 'building' ? 340 : 260;
+  return { w: Math.round(h * s.aspect), h };
+}

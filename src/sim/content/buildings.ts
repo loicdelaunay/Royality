@@ -8,7 +8,7 @@ type Shape = Omit<BuildingDef, 'id' | 'race' | 'role'>;
 const BASE: Record<Exclude<BuildingRole, 'lair' | 'unique'>, Shape> = {
   palace: { size: 4, cost: 0, buildTicks: 0, hp: [2400, 3300, 4400], armor: 6, sight: 10, palace: 0, limit: 1, playerBuilt: false,
     upgrades: [{ cost: 900, ticks: 50 * S, palace: 1 }, { cost: 2200, ticks: 80 * S, palace: 2 }],
-    income: [110, 170, 240],
+    income: [140, 220, 310],
     attack: [
       { min: 10, max: 16, type: 'pierce', range: 6.5, cooldown: 12, projectile: 'arrow' },
       { min: 14, max: 22, type: 'pierce', range: 7, cooldown: 11, projectile: 'arrow' },
@@ -18,15 +18,15 @@ const BASE: Record<Exclude<BuildingRole, 'lair' | 'unique'>, Shape> = {
     upgrades: [{ cost: 400, ticks: 28 * S, palace: 2 }] },
   guild2: { size: 3, cost: 420, buildTicks: 24 * S, hp: [650, 900], armor: 2, sight: 8, palace: 1, limit: 3, playerBuilt: true, capacity: [3, 4],
     upgrades: [{ cost: 380, ticks: 28 * S, palace: 2 }] },
-  guild3: { size: 3, cost: 600, buildTicks: 32 * S, hp: [700, 950], armor: 2, sight: 7, palace: 1, limit: 2, playerBuilt: true, capacity: [3, 4],
-    upgrades: [{ cost: 500, ticks: 32 * S, palace: 2 }] },
-  guild4: { size: 3, cost: 800, buildTicks: 38 * S, hp: [650, 900], armor: 2, sight: 8, palace: 2, limit: 2, playerBuilt: true, capacity: [3, 4],
-    upgrades: [{ cost: 650, ticks: 36 * S, palace: 3 }] },
-  market: { size: 3, cost: 500, buildTicks: 26 * S, hp: [600, 800], armor: 1, sight: 6, palace: 1, limit: 2, playerBuilt: true, income: [55, 95],
+  guild3: { size: 3, cost: 520, buildTicks: 32 * S, hp: [700, 950], armor: 2, sight: 7, palace: 1, limit: 2, playerBuilt: true, capacity: [3, 4],
+    upgrades: [{ cost: 450, ticks: 32 * S, palace: 2 }] },
+  guild4: { size: 3, cost: 650, buildTicks: 38 * S, hp: [650, 900], armor: 2, sight: 8, palace: 2, limit: 2, playerBuilt: true, capacity: [3, 4],
+    upgrades: [{ cost: 550, ticks: 36 * S, palace: 3 }] },
+  market: { size: 3, cost: 500, buildTicks: 26 * S, hp: [600, 800], armor: 1, sight: 6, palace: 1, limit: 2, playerBuilt: true, income: [70, 120],
     upgrades: [{ cost: 450, ticks: 28 * S, palace: 2 }], research: ['potions', 'trinkets'] },
   forge: { size: 3, cost: 450, buildTicks: 26 * S, hp: [700, 950], armor: 3, sight: 6, palace: 1, limit: 1, playerBuilt: true, income: [10, 20],
     upgrades: [{ cost: 500, ticks: 30 * S, palace: 2 }], research: ['weapon1', 'armor1', 'weapon2', 'armor2', 'weapon3', 'armor3'] },
-  inn: { size: 2, cost: 300, buildTicks: 18 * S, hp: [500], armor: 1, sight: 6, palace: 1, limit: 2, playerBuilt: true, income: [35], upgrades: [] },
+  inn: { size: 2, cost: 300, buildTicks: 18 * S, hp: [500], armor: 1, sight: 6, palace: 1, limit: 2, playerBuilt: true, income: [45], upgrades: [] },
   tower: { size: 2, cost: 280, buildTicks: 18 * S, hp: [700, 1000], armor: 5, sight: 9, palace: 1, limit: 0, playerBuilt: true,
     upgrades: [{ cost: 260, ticks: 20 * S, palace: 2 }],
     attack: [
@@ -35,9 +35,9 @@ const BASE: Record<Exclude<BuildingRole, 'lair' | 'unique'>, Shape> = {
     ] },
   sanctum: { size: 3, cost: 700, buildTicks: 34 * S, hp: [600, 850], armor: 1, sight: 7, palace: 2, limit: 1, playerBuilt: true,
     upgrades: [{ cost: 900, ticks: 40 * S, palace: 3 }] },
-  post: { size: 2, cost: 350, buildTicks: 20 * S, hp: [480, 700], armor: 2, sight: 8, palace: 1, limit: 0, playerBuilt: true, income: [90, 150],
+  post: { size: 2, cost: 350, buildTicks: 20 * S, hp: [480, 700], armor: 2, sight: 8, palace: 1, limit: 0, playerBuilt: true, income: [100, 170],
     upgrades: [{ cost: 350, ticks: 24 * S, palace: 2 }] },
-  house: { size: 2, cost: 0, buildTicks: 14 * S, hp: [260], armor: 0, sight: 4, palace: 1, limit: 0, playerBuilt: false, income: [18], upgrades: [] },
+  house: { size: 2, cost: 0, buildTicks: 14 * S, hp: [260], armor: 0, sight: 4, palace: 1, limit: 0, playerBuilt: false, income: [22], upgrades: [] },
   graveyard: { size: 2, cost: 0, buildTicks: 6 * S, hp: [420], armor: 2, sight: 5, palace: 1, limit: 1, playerBuilt: false, upgrades: [] },
 };
 
@@ -46,7 +46,7 @@ const PROJ: Record<RaceId, 'arrow' | 'leaf' | 'bolt' | 'bone'> = { human: 'arrow
 const MOD: Record<RaceId, { hp: number; cost: number; time: number }> = {
   human: { hp: 1, cost: 1, time: 1 },
   elf: { hp: 0.85, cost: 0.95, time: 1 },
-  dwarf: { hp: 1.4, cost: 1.12, time: 1.15 },
+  dwarf: { hp: 1.4, cost: 1, time: 1.1 },
   undead: { hp: 0.95, cost: 0.95, time: 0.9 },
 };
 const r10 = (n: number): number => Math.round(n / 10) * 10;

@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import type { ISim } from '../../src/sim/api.ts';
+import { ABILITIES, UNITS } from '../../src/sim/content/index.ts';
+import type { SimEvent, Unit } from '../../src/sim/types.ts';
+import { putBuilding, putHeroType, putUnit, setup, world } from './helpers.ts';
+
+const users = Object.values(UNITS).flatMap((u) => u.abilities.map((a) => ({ unit: u.id, ability: a })));
+const kinds = (u: Unit): string[] => u.effects.map((e) => e.kind);
+
+function spawn(s: ISim, type: string, x: number, y: number): Unit {
+  const d = UNITS[type]!;
+  return d.role === 'hero' ? putHeroType(s, 0, type, x, y, { level: 5, courage: 100 }) : putUnit(s, d.role === 'monster' ? -1 : 0, type, x, y);
+}
+
+describe('chaque capacité se déclenche et agit', () => {
+  it('toutes les capacités ont un porteur', () => {
+    expect(new Set(users.map((u) => u.ability))).toEqual(new Set(Object.keys(ABILITIES)));
+  });
+  for (const { unit, ability } of users) {
+    it(`${unit} : ${ability}`, () => {
+      const a = ABILITIES[ability]!, s = setup(), w = world(s), range = UNITS[unit]!.attack!.range;
+      const me = spawn(s, unit, 24, 24);
+      const far = a.trigger === 'engage' ? 4.5 : Math.min(range, a.range) > 2 ? Math.min(range, a.range) - 0.6 : 1.1;
+      // Deux cibles solides, sans attaque capable de tuer le porteur avant qu'il n'agisse.
+      const foes = [0, 1].map((i) => { const u = putHeroType(s, 1, 'human_knight', 24 + far, 24 + i * 0.6, { level: 10 }); u.hp = u.maxHp = 5000; u.thinkAt = 1e6; return u; });
+      const friend = UNITS[unit]!.role === 'hero' ? putHeroType(s, 0, 'human_ranger', 23.2, 24.8) : undefined;
+      if (friend) { friend.thinkAt = 1e6; friend.activity = 'idle'; friend.hp = a.trigger === 'allyHurt' ? 20 : friend.maxHp; }
+      if (a.trigger === 'selfHurt') me.hp = Math.floor(me.maxHp * 0.45);
+      const wall = a.trigger === 'enemyBuilding' ? putBuilding(s, 1, 'tower', 25, 23) : undefined;
+      if (wall) for (const f of foes) f.hp = 0;
+      if (a.trigger === 'corpseNear') w.s.corpses.push({ x: 23, y: 23, at: 0, type: 'mon_wolf' });
+      me.activity = 'fight'; me.target = wall ? wall.id : foes[0]!.id; me.thinkAt = 1e6;
+      let fired: Extract<SimEvent, { t: 'ability' }> | undefined;
+      const hpBefore = foes.map((f) => f.hp), log: SimEvent[] = [];
+      let x0 = me.x;
+      for (let i = 0; i < 400 && !fired; i++) {
+        x0 = me.x;
+        // Seule la capacité étudiée est disponible.
+        if (me.hero) me.hero.abilityCd = UNITS[unit]!.abilities.map((id) => (id === ability ? 0 : 999));
+        if (a.trigger !== 'selfHurt') me.hp = Math.max(me.hp, Math.floor(me.maxHp * 0.9));
+        s.step([]);
+        for (const e of s.drainEvents()) { log.push(e); if (e.t === 'ability' && e.src === me.id && e.ability === ability) fired = e; }
+      }
+      expect(fired, 'jamais déclenchée').toBeDefined();
+      const e = a.effect;
+      if (e.k === 'heal') expect(log.some((o) => o.t === 'heal' && friend && o.dst === friend.id) || friend!.hp > 20).toBe(true);
+      if (e.k === 'status') expect(kinds(e.on === 'self' ? me : e.on === 'enemy' ? foes[0]! : a.trigger === 'allyHurt' ? friend! : me)).toContain(e.status);
+      if (e.k === 'summon') expect(s.state.units.filter((u) => u.type === e.unit && u.owner === 0)).toHaveLength(e.count);
+      if (e.k === 'charge') { expect(Math.abs(me.x - x0)).toBeGreaterThan(1); expect(kinds(foes[0]!)).toContain('stun'); expect(foes[0]!.hp).toBeLessThan(hpBefore[0]!); }
+      if (e.k === 'damage' || e.k === 'drain') {
+        for (let i = 0; i < 12; i++) s.step([]);
+        if (wall) expect(wall.hp).toBeLessThan(700 - 20); else expect(foes[0]!.hp).toBeLessThan(hpBefore[0]!);
+        if (e.k === 'damage' && e.radius > 0) expect(foes[1]!.hp).toBeLessThan(hpBefore[1]!);
+      }
+      if (me.hero) expect(me.hero.abilityCd[UNITS[unit]!.abilities.indexOf(ability)]).toBeGreaterThan(0);
+    });
+  }
+  it('un héros trop novice n’a pas encore sa capacité', () => {
+    const s = setup(), me = putHeroType(s, 0, 'human_knight', 24, 24, { level: 1, courage: 100 });
+    const f = putHeroType(s, 1, 'human_knight', 28, 24); f.hp = f.maxHp = 5000; f.thinkAt = 1e6;
+    me.activity = 'fight'; me.target = f.id;
+    let used = false;
+    for (let i = 0; i < 200; i++) { me.hp = 60; s.step([]); used ||= s.drainEvents().some((e) => e.t === 'ability' && e.src === me.id); }
+    expect(used).toBe(false);
+  });
+});

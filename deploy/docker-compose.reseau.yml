@@ -1,0 +1,13 @@
+# Reverse proxy en conteneur sans labels (Nginx Proxy Manager, Caddy, Nginx…) : Royality rejoint son réseau Docker.
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.reseau.yml up -d --build
+# Dans .env, ajoutez PROXY_NETWORK=nom_du_réseau (docker network ls), puis visez « http://royality:8787 » depuis le proxy.
+services:
+  royality:
+    networks: [proxy]
+    ports: !override
+      - "0.0.0.0:${STUN_PORT:-3478}:${STUN_PORT:-3478}/udp"
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?renseignez PROXY_NETWORK dans .env}

@@ -27,6 +27,10 @@ export interface NetTurnSource extends TurnSource {
   setPaused(paused: boolean): void;          // hôte : immédiat ; joueur : demande
   /** Appelé par la source quand elle a dû recharger un instantané (désync, retour) : la session remplace sa sim. */
   onResync(cb: (snapshot: string, turn: number) => void): void;
+  /** Pseudos des joueurs attendus (pause automatique avant que l'IA ne prenne le relais). Toujours fourni par le client réel. */
+  readonly waitingFor?: ReadonlySignal<readonly string[]>;
+  /** Pseudo de l'auteur de la pause en cours, '' si pause automatique. Toujours fourni par le client réel. */
+  readonly pausedBy?: ReadonlySignal<string>;
 }
 export type NetError = ServerErrorCode | 'offline' | 'lost';
 

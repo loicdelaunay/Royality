@@ -1,0 +1,37 @@
+# Royality derrière un reverse proxy déjà installé sur la machine (Nginx, Caddy, Apache…).
+# Proxy lui-même en conteneur ? Ajoutez deploy/docker-compose.traefik.yml ou deploy/docker-compose.reseau.yml :
+# voir docs/DEPLOIEMENT.md.
+services:
+  royality:
+    build: .
+    image: royality:latest
+    container_name: royality
+    restart: unless-stopped
+    init: true
+    environment:
+      PORT: "8787"
+      # Un proxy est devant : sans cela, tous les joueurs sembleraient avoir la même adresse IP.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      STUN: ${STUN:-on}
+      STUN_PORT: ${STUN_PORT:-3478}
+      STUN_HOST: ${STUN_HOST:-}
+      MAX_CONNECTIONS: ${MAX_CONNECTIONS:-2000}
+      MAX_CONNECTIONS_PER_IP: ${MAX_CONNECTIONS_PER_IP:-24}
+      MAX_ROOMS: ${MAX_ROOMS:-500}
+      MAX_ROOMS_PER_IP: ${MAX_ROOMS_PER_IP:-6}
+    ports:
+      # HTTP réservé à la machine : seul le proxy doit y accéder.
+      - "127.0.0.1:${HTTP_PORT:-8787}:8787"
+      # STUN, joint directement par les joueurs. En IPv4 explicite : en IPv6, Docker masquerait leur adresse.
+      - "0.0.0.0:${STUN_PORT:-3478}:${STUN_PORT:-3478}/udp"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }

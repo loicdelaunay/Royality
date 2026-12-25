@@ -1,0 +1,28 @@
+# Royality derrière un Traefik déjà en place (en conteneur). À empiler sur le fichier principal :
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.traefik.yml up -d --build
+#
+# Dans .env, ajoutez :
+#   DOMAIN=jeu.exemple.fr
+#   TRAEFIK_NETWORK=proxy              # réseau Docker partagé avec Traefik  (docker network ls)
+#   TRAEFIK_ENTRYPOINT=websecure       # nom de votre point d'entrée HTTPS
+#   TRAEFIK_CERTRESOLVER=letsencrypt   # nom de votre certificatesResolver
+services:
+  royality:
+    networks: [proxy]
+    # Traefik passe par le réseau Docker : plus besoin d'exposer le port HTTP. Seul STUN reste publié.
+    ports: !override
+      - "0.0.0.0:${STUN_PORT:-3478}:${STUN_PORT:-3478}/udp"
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-proxy}
+      traefik.http.routers.royality.rule: Host(`${DOMAIN:?renseignez DOMAIN dans .env}`)
+      traefik.http.routers.royality.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.royality.tls: "true"
+      traefik.http.routers.royality.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.services.royality.loadbalancer.server.port: "8787"
+      # WebSocket, X-Forwarded-For et X-Forwarded-Proto : Traefik s'en charge sans réglage.
+
+networks:
+  proxy:
+    external: true
+    name: ${TRAEFIK_NETWORK:-proxy}

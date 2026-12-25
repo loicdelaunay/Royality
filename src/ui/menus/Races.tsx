@@ -1,0 +1,106 @@
+/** Galerie des races : héros, bâtiments, sorts et particularités, lus dans les données du jeu. */
+import type { JSX } from 'preact';
+import { useState } from 'preact/hooks';
+import { t } from '../../i18n/index.ts';
+import { ABILITIES, BUILD_MENU, BUILDINGS, HEROES_BY_RACE, SPELLS, SPELLS_BY_RACE, UNITS } from '../../sim/content/index.ts';
+import { RACES, TICKS_PER_SECOND, type RaceId } from '../../sim/types.ts';
+import { Button, Icon, Panel, SpriteImg, TabPanel, Tabs } from '../kit/index.ts';
+import { readStore, writeStore } from '../store.ts';
+import { go } from './route.ts';
+import { Screen } from './Screen.tsx';
+
+const SECTIONS = ['heroes', 'buildings', 'spells'] as const;
+type Section = (typeof SECTIONS)[number];
+const TRAITS = ['courage', 'loyalty', 'greed', 'curiosity'] as const;
+export const RACE_HEX: Record<RaceId, string> = { human: '#2f6fd1', elf: '#3f9b46', dwarf: '#e5762a', undead: '#23a7a0' };
+
+const Cost = ({ n }: { n: number }): JSX.Element => <span class="cost"><Icon name="gold" size={1.15} />{n > 0 ? t('races.cost', { n }) : t('races.free')}</span>;
+
+function HeroCard({ id }: { id: string }): JSX.Element {
+  const u = UNITS[id]!, a = u.attack;
+  return (
+    <li class="gcard">
+      <SpriteImg id={`p/${id}`} class="gcard__face" />
+      <div class="gcard__main">
+        <h3>{t(`unit.${id}.name`)}</h3><Cost n={u.cost ?? 0} />
+        <p>{t(`unit.${id}.desc`)}</p>
+        <p class="gcard__facts">
+          <span>{t('races.hp')} <b>{u.hp}</b></span>
+          {a && <span>{t('races.damage')} <b>{a.min}–{a.max}</b></span>}
+          {a && <span>{a.range > 2 ? <>{t('races.range')} <b>{a.range}</b></> : <b>{t('races.melee')}</b>}</span>}
+        </p>
+        <dl class="temper" aria-label={t('races.temper')}>
+          {TRAITS.map((k) => { const v = u.traits?.[k] ?? 0; return <div key={k}><dt>{t(`races.${k}`)}</dt><dd aria-label={`${v} / 100`}><i style={{ width: `${v}%` }} /></dd></div>; })}
+        </dl>
+        <ul class="gcard__skills">{u.abilities.map((k) => <li key={k}><b>{t(`ability.${k}.name`)}</b>{ABILITIES[k]!.minLevel > 1 && <small> ({t('races.level', { n: ABILITIES[k]!.minLevel })})</small>}{t('menu.colon')}{t(`ability.${k}.desc`)}</li>)}</ul>
+      </div>
+    </li>
+  );
+}
+function BuildingCard({ id }: { id: string }): JSX.Element {
+  const b = BUILDINGS[id]!;
+  return (
+    <li class="gcard">
+      <SpriteImg id={`b/${id}_1`} team={RACE_HEX[b.race ?? 'human']} class="gcard__face gcard__face--cut" />
+      <div class="gcard__main">
+        <h3>{t(`building.${id}.name`)}</h3><Cost n={b.cost} />
+        <p>{t(`building.${id}.desc`)}</p>
+        <p class="gcard__facts">{b.palace > 0 && <span>{t('races.palaceNeed', { n: b.palace })}</span>}<span>{t('races.hp')} <b>{b.hp[0]}</b></span></p>
+      </div>
+    </li>
+  );
+}
+function SpellCard({ id }: { id: string }): JSX.Element {
+  const s = SPELLS[id]!;
+  return (
+    <li class="gcard">
+      <SpriteImg id={`i/spell_${id}`} class="gcard__face" />
+      <div class="gcard__main">
+        <h3>{t(`spell.${id}.name`)}</h3><Cost n={s.cost} />
+        <p>{t(`spell.${id}.desc`)}</p>
+        <p class="gcard__facts"><span>{s.sanctum === 0 ? t('races.sanctum0') : t('races.sanctum', { n: s.sanctum })}</span><span>{t('races.cooldown', { n: s.cooldown / TICKS_PER_SECOND })}</span></p>
+      </div>
+    </li>
+  );
+}
+
+/** Ouvre le salon solo avec cette race déjà choisie. */
+function playAs(race: RaceId): void {
+  const l = readStore('royality.lobby.v1') as { slots?: { kind?: string; race?: string }[] } | null;
+  const mine = Array.isArray(l?.slots) ? l.slots.find((s) => s?.kind === 'human') : undefined;
+  if (l && mine) { mine.race = race; writeStore('royality.lobby.v1', l); }
+  go('solo', mine ? '' : race);
+}
+
+export function Races({ race: arg }: { race: string }): JSX.Element {
+  const race: RaceId = RACES.find((r) => r === arg) ?? 'human';
+  const [section, setSection] = useState<Section>('heroes');
+  return (
+    <Screen title={t('races.title')} onBack={() => go('title')} class="screen--races"
+      middle={<Tabs<RaceId> idBase="race" label={t('races.title')} value={race} onChange={(r) => go('races', r, { replace: true })} tabs={RACES.map((r) => ({ id: r, label: t(`race.${r}.name`) }))} />}>
+      <TabPanel idBase="race" value={race} class="gallery">
+        <Panel tight tone="kraft" class={`gallery__realm gallery__realm--${race} scroll`} key={race}>
+          <SpriteImg id={`s/${race}`} class="gallery__scene" />
+          <SpriteImg id={`p/${race}_advisor`} class="gallery__advisor" />
+          <h2>{t(`race.${race}.name`)}</h2>
+          <p>{t(`race.${race}.desc`)}</p>
+          <h3>{t('races.trait')}</h3>
+          <p>{t(`race.${race}.trait`)}</p>
+          <Button tone="gold" icon="play" onClick={() => playAs(race)}>{t('races.play')}</Button>
+        </Panel>
+        <div class="tabbed gallery__list">
+          <Tabs<Section> idBase="sec" label={t('races.sections')} value={section} onChange={setSection} tabs={SECTIONS.map((s) => ({ id: s, label: t(`races.tab.${s}`) }))} />
+          <TabPanel idBase="sec" value={section} class="tabbed__body">
+            <Panel tight class="scroll gallery__cards" key={`${race}${section}`}>
+              <ul>
+                {section === 'heroes' && HEROES_BY_RACE[race].map((id) => <HeroCard key={id} id={id} />)}
+                {section === 'buildings' && ['palace' as const, ...BUILD_MENU].map((r) => <BuildingCard key={r} id={`${race}_${r}`} />)}
+                {section === 'spells' && SPELLS_BY_RACE[race].map((id) => <SpellCard key={id} id={id} />)}
+              </ul>
+            </Panel>
+          </TabPanel>
+        </div>
+      </TabPanel>
+    </Screen>
+  );
+}

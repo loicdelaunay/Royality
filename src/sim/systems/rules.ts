@@ -1,0 +1,205 @@
+/** Verdicts : mêmes fonctions pour l'interface, les bots et la validation des ordres. */
+import type { Verdict } from '../api.ts';
+import { BUILDINGS, RESEARCH, RULES, UNITS } from '../content/index.ts';
+import type { Building, BuildingTypeId, Command, DeadHero, EntityId, RejectReason, ResearchId, Slot, SpellId, Unit } from '../types.ts';
+import { buildingIncome, forestIncome } from './kingdom.ts';
+import { corpsesNear, spellDef } from './spells.ts';
+import { bDef, bMaxHp, buildingStrength, done, strength } from './stats.ts';
+import type { World } from './world.ts';
+
+const OK: Verdict = { ok: true };
+export const no = (reason: RejectReason, detail?: string): Verdict => (detail === undefined ? { ok: false, reason } : { ok: false, reason, detail });
+const own = <T>(o: Record<string, T>, k: string): T | undefined => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
+
+export const palaceLevel = (w: World, slot: Slot): number => w.palace(slot)?.level ?? 0;
+export function sanctumLevel(w: World, slot: Slot): number {
+  let lv = 0;
+  for (const b of w.s.buildings) if (b.owner === slot && done(b) && bDef(b).role === 'sanctum') lv = Math.max(lv, b.level);
+  return lv;
+}
+
+export function canBuild(w: World, slot: Slot, type: BuildingTypeId): Verdict {
+  const p = w.player(slot), d = own(BUILDINGS, type);
+  if (!p.alive || !d || !d.playerBuilt || d.race !== p.race) return no('invalid');
+  if (palaceLevel(w, slot) < d.palace) return no('requirement', `palace${d.palace}`);
+  if (d.limit > 0) {
+    let n = 0;
+    for (const b of w.s.buildings) if (b.owner === slot && b.type === type && b.hp > 0) n++;
+    if (n >= d.limit) return no('limit');
+  }
+  return p.gold < d.cost ? no('gold') : OK;
+}
+
+function mine(w: World, slot: Slot, id: EntityId): Building | null {
+  const b = w.buildings.get(id);
+  return b && b.owner === slot && w.player(slot).alive ? b : null;
+}
+
+export function canUpgrade(w: World, slot: Slot, id: EntityId): Verdict {
+  const b = mine(w, slot, id);
+  if (!b) return no('invalid');
+  if (!done(b)) return no('requirement', 'unfinished');
+  const up = bDef(b).upgrades[b.level - 1];
+  if (!up) return no('limit');
+  if (b.queue.some((q) => q.kind === 'upgrade')) return no('limit', 'queued');
+  if (palaceLevel(w, slot) < up.palace) return no('requirement', `palace${up.palace}`);
+  if (b.queue.length >= RULES.queueMax) return no('queueFull');
+  return w.player(slot).gold < up.cost ? no('gold') : OK;
+}
+
+export function guildRoster(w: World, id: EntityId): { heroes: Unit[]; queued: number; dead: number; capacity: number } {
+  const b = w.buildings.get(id), d = b && bDef(b);
+  if (!b || !d?.recruits) return { heroes: [], queued: 0, dead: 0, capacity: 0 };
+  const heroes = w.s.units.filter((u) => u.home === id && u.hp > 0 && u.hero !== null);
+  const queued = b.queue.filter((q) => q.kind === 'recruit').length;
+  const dead = b.owner >= 0 ? w.player(b.owner).dead.filter((o) => o.type === d.recruits).length : 0;
+  return { heroes, queued, dead, capacity: done(b) ? d.capacity?.[b.level - 1] ?? 0 : 0 };
+}
+
+export function canRecruit(w: World, slot: Slot, id: EntityId): Verdict {
+  const b = mine(w, slot, id);
+  if (!b || !bDef(b).recruits) return no('invalid');
+  if (!done(b)) return no('requirement', 'unfinished');
+  const r = guildRoster(w, id);
+  if (r.heroes.length + r.queued >= r.capacity) return no('limit');
+  if (b.queue.length >= RULES.queueMax) return no('queueFull');
+  return w.player(slot).gold < (UNITS[bDef(b).recruits!]!.cost ?? 0) ? no('gold') : OK;
+}
+
+export function canResearch(w: World, slot: Slot, id: EntityId, what: ResearchId): Verdict {
+  const b = mine(w, slot, id), r = own(RESEARCH, what);
+  if (!b || !r || bDef(b).role !== r.role) return no('invalid');
+  const p = w.player(slot);
+  if (!done(b)) return no('requirement', 'unfinished');
+  if (p.research.includes(what)) return no('limit');
+  for (const o of w.s.buildings) if (o.owner === slot && o.queue.some((q) => q.kind === 'research' && q.what === what)) return no('limit', 'queued');
+  if (b.level < r.level) return no('requirement', `level${r.level}`);
+  if (r.requires && !p.research.includes(r.requires)) return no('requirement', r.requires);
+  if (b.queue.length >= RULES.queueMax) return no('queueFull');
+  return p.gold < r.cost ? no('gold') : OK;
+}
+
+export function canCast(w: World, slot: Slot, spell: SpellId): Verdict {
+  const sp = spellDef(spell), p = w.player(slot);
+  if (!sp || !p.alive || sp.race !== p.race) return no('invalid');
+  if (sanctumLevel(w, slot) < sp.sanctum) return no('requirement', `sanctum${sp.sanctum}`);
+  if ((p.spellReady[spell] ?? 0) > w.tick) return no('cooldown');
+  return p.gold < sp.cost ? no('gold') : OK;
+}
+
+export function canCastAt(w: World, slot: Slot, spell: SpellId, x: number, y: number, target: EntityId): Verdict {
+  const v = canCast(w, slot, spell);
+  if (!v.ok) return v;
+  const sp = spellDef(spell)!, team = w.team(slot);
+  if (sp.aim === 'none') return OK;
+  if (sp.aim === 'area') {
+    if (!inMap(w, x, y)) return no('target');
+    if (sp.effect.k !== 'reveal' && w.sight(team, x, y) !== 2) return no('fog');
+    return sp.effect.k === 'raise' && corpsesNear(w, x, y, sp.radius) === 0 ? no('target', 'corpses') : OK;
+  }
+  const u = sp.aim === 'unit' ? w.units.get(target) : undefined;
+  // Un sort « unité » qui sait frapper les murs accepte aussi un bâtiment.
+  const b = u ? undefined : sp.aim === 'building' || sp.effect.k === 'damage' ? w.buildings.get(target) : undefined;
+  if (!u && !b) return no('target');
+  if (u && u.inside !== 0) return no('target');
+  if ((u ? w.sight(team, u.x, u.y) : w.sightOf(team, b!)) !== 2) return no('fog');
+  const friend = w.ally((u ?? b)!.owner, slot);
+  if (sp.side !== 'any' && friend !== (sp.side === 'ally')) return no('target');
+  if (sp.effect.k === 'repair' && (!b || !done(b) || b.hp >= bMaxHp(b))) return no('target', 'intact');
+  return OK;
+}
+
+export const resurrectCost = (w: World, slot: Slot, hero: EntityId): number => {
+  const d = w.player(slot).dead.find((o) => o.id === hero);
+  return d ? costOf(d) : 0;
+};
+const costOf = (d: DeadHero): number => Math.round((UNITS[d.type]!.cost ?? 0) * RULES.resurrectCost) + (d.hero.level - 1) * RULES.resurrectPerLevel;
+
+/** Bâtiment qui relèvera les héros : le cimetière s'il est prêt et libre, sinon le palais. */
+export function resurrectSite(w: World, slot: Slot): Building | undefined {
+  const g = w.s.buildings.find((b) => b.owner === slot && done(b) && bDef(b).role === 'graveyard');
+  return g && g.queue.length < RULES.queueMax ? g : w.palace(slot);
+}
+export function canResurrect(w: World, slot: Slot, hero: EntityId): Verdict {
+  const p = w.player(slot), d = p.dead.find((o) => o.id === hero);
+  if (!p.alive || !d) return no('invalid');
+  let alive = 0, room = 0;
+  for (const u of w.s.units) if (u.owner === slot && u.type === d.type && u.hp > 0) alive++;
+  for (const b of w.s.buildings) {
+    if (b.owner !== slot) continue;
+    if (bDef(b).recruits === d.type && done(b)) room += bDef(b).capacity?.[b.level - 1] ?? 0;
+    for (const q of b.queue) {
+      if (q.kind === 'resurrect' && q.what === String(hero)) return no('limit', 'queued');
+      if ((q.kind === 'recruit' && q.what === d.type) || (q.kind === 'resurrect' && p.dead.some((o) => String(o.id) === q.what && o.type === d.type))) alive++;
+    }
+  }
+  // Même sans guilde debout, un souverain peut relever quelques anciens.
+  if (alive >= Math.max(3, room)) return no('limit');
+  const site = resurrectSite(w, slot);
+  if (!site || site.queue.length >= RULES.queueMax) return no('queueFull');
+  return p.gold < costOf(d) ? no('gold') : OK;
+}
+
+const inMap = (w: World, x: number, y: number): boolean => Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x < w.map.w && y < w.map.h;
+
+export function canFlag(w: World, slot: Slot, c: Extract<Command, { t: 'flag' }>): Verdict {
+  const p = w.player(slot), team = w.team(slot);
+  if (!p.alive || (c.kind !== 'attack' && c.kind !== 'explore' && c.kind !== 'defend') || !Number.isInteger(c.gold)) return no('invalid');
+  if (c.gold < RULES.flagMin || c.gold > RULES.flagMax) return no('invalid', 'amount');
+  if (c.kind === 'explore') {
+    if (!inMap(w, c.x, c.y)) return no('target');
+    if (!flagTile(w, slot, c.x, c.y)) return no('target', 'unreachable');
+  } else {
+    const u = w.units.get(c.target), b = u ? undefined : w.buildings.get(c.target);
+    if (c.kind === 'attack') {
+      if (!u && !b) return no('target');
+      if (w.ally((u ?? b)!.owner, slot)) return no('target');
+      if (u ? u.inside !== 0 || w.sight(team, u.x, u.y) !== 2 : w.sightOf(team, b!) === 0) return no('fog');
+    } else if (c.target !== 0) {
+      if (!u && !b) return no('target');
+      if (!w.ally((u ?? b)!.owner, slot)) return no('target');
+    } else {
+      if (!inMap(w, c.x, c.y)) return no('target');
+      if (w.sight(team, c.x, c.y) === 0) return no('fog');
+      if (!flagTile(w, slot, c.x, c.y)) return no('target', 'unreachable');
+    }
+  }
+  const same = c.target !== 0 && w.s.flags.some((f) => f.owner === slot && f.kind === c.kind && f.target === c.target);
+  if (!same && w.s.flags.reduce((n, f) => n + (f.owner === slot ? 1 : 0), 0) >= RULES.flagsPerPlayer) return no('limit');
+  return p.gold < c.gold ? no('gold') : OK;
+}
+/** Tuile praticable la plus proche d'une prime posée au sol, si les héros peuvent y aller depuis le palais. */
+export function flagTile(w: World, slot: Slot, x: number, y: number): { x: number; y: number } | null {
+  const f = w.grid.nearestFree(x, y, RULES.exploreRadius - 1), palace = w.palace(slot);
+  if (!f || !palace) return null;
+  const d = w.door(palace, 0);
+  return w.grid.connected(f.x, f.y, Math.floor(d.x), Math.floor(d.y)) ? f : null;
+}
+
+export function incomePerMinute(w: World, slot: Slot): number {
+  const p = w.player(slot);
+  if (!p.alive) return 0;
+  let direct = forestIncome(w, slot) + (p.bot?.level === 4 ? RULES.tyrantGoldPerMinute : 0), taxed = 0;
+  let caravans = 0, stops = 0, route = 0;
+  for (const b of w.s.buildings) {
+    if (!done(b) || b.owner < 0) continue;
+    const r = bDef(b).role;
+    if ((r === 'post' || r === 'market') && w.ally(b.owner, slot)) {
+      stops++;
+      const c = w.palace(slot);
+      if (c) route += Math.abs(c.x - b.x) + Math.abs(c.y - b.y);
+    }
+    if (b.owner !== slot) continue;
+    if (r === 'palace') direct += buildingIncome(w, b); else taxed += buildingIncome(w, b);
+    if (r === 'unique' && p.race === 'human') caravans = 1;
+  }
+  if (caravans && stops) direct += (600 / RULES.caravanEveryTicks) * Math.max(RULES.caravanMinGold, (route / stops) * 0.8 * RULES.caravanGoldPerTile);
+  return Math.round(direct + taxed * (p.race === 'human' ? RULES.humanTaxBonus : 1));
+}
+
+export function power(w: World, slot: Slot): number {
+  let n = 0;
+  for (const u of w.s.units) if (u.owner === slot && u.hp > 0) n += strength(u);
+  for (const b of w.s.buildings) if (b.owner === slot && b.hp > 0) n += buildingStrength(b) * 0.5;
+  return Math.round(n);
+}

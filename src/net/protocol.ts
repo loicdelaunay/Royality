@@ -43,7 +43,7 @@ export type ServerErrorCode =
   | 'version' | 'badName' | 'noRoom' | 'roomFull' | 'started' | 'kicked' | 'rate' | 'tooManyRooms' | 'notHost' | 'badMessage';
 export type ServerMsg =
   | { t: 'welcome'; peer: PeerId; token: string; ice: { urls: string[] }[]; name: string }
-  | { t: 'joined'; code: string; visibility: RoomVisibility; host: PeerId; peers: { peer: PeerId; name: string }[]; joinUrl: string }
+  | { t: 'joined'; code: string; visibility: RoomVisibility; host: PeerId; peers: { peer: PeerId; name: string; lost?: boolean }[]; joinUrl: string; started?: boolean } // renvoyé tel quel après une reprise
   | { t: 'peerJoined'; peer: PeerId; name: string }
   | { t: 'peerLeft'; peer: PeerId; reason: 'left' | 'lost' | 'kicked' }  // 'lost' = coupure ; il peut revenir avec resume
   | { t: 'peerBack'; peer: PeerId }
@@ -89,15 +89,17 @@ export type PeerMsg =
   | { t: 'chat'; msg: ChatMsg }
   | { t: 'start'; config: MatchConfig; peers: (PeerId | null)[]; matchId: string } // peers[slot]
   // Partie : ordonnancement par l'hôte. Tout est numéroté et idempotent, donc on peut changer de transport en route.
-  | { t: 'cmd'; id: number; cmd: Command }                    // joueur → hôte (id croissant par joueur, dédoublonné)
-  | { t: 'turns'; turns: Turn[] }                             // hôte → tous
-  | { t: 'need'; from: number }                               // « il me manque les tours à partir de… »
-  | { t: 'status'; turn: number; hash: [tick: number, hash: number] | null; hidden: boolean } // joueur → hôte, 1/s
-  | { t: 'speed'; speed: number; paused: boolean; by: string } // hôte → tous
+  // `m` = matchId : écarte les messages attardés d'une partie précédente.
+  | { t: 'cmd'; id: number; cmd: Command; m?: string }                    // joueur → hôte (id croissant par joueur, dédoublonné)
+  | { t: 'turns'; turns: Turn[]; m?: string; acks?: number[] } // hôte → tous ; acks[slot] = dernier `cmd.id` pris en compte
+  | { t: 'need'; from: number; m?: string }                               // « il me manque les tours à partir de… »
+  | { t: 'status'; turn: number; hash: [tick: number, hash: number] | null; hidden: boolean; m?: string; ready?: boolean } // 1/s ; envoyé par l'hôte : `turn` = dernier tour fermé
+  | { t: 'speed'; speed: number; paused: boolean; by: string; wait?: string[] } // hôte → tous ; wait = pseudos attendus (pause automatique)
   | { t: 'askPause'; paused: boolean }
   // Reprise : migration d'hôte, retour d'un joueur, désynchronisation
-  | { t: 'hostTurn'; last: number }                           // chacun annonce son dernier tour au nouvel hôte
-  | { t: 'snapBegin'; turn: number; bytes: number; chunks: number; config: MatchConfig; peers: (PeerId | null)[]; matchId: string }
+  | { t: 'claim'; m: string; epoch: number; last: number }    // nouvel hôte → tous : « je reprends l'ordonnancement »
+  | { t: 'hostTurn'; last: number; m?: string; epoch?: number } // chacun annonce son dernier tour au nouvel hôte
+  | { t: 'snapBegin'; turn: number; bytes: number; chunks: number; config: MatchConfig; peers: (PeerId | null)[]; matchId: string; acks?: number[]; epoch?: number }
   | { t: 'snapChunk'; i: number; data: string }               // base64 de JSON gzip, morceaux ≤ 12 Ko
   | { t: 'rejoin'; matchId: string; slot: Slot }
   | { t: 'ping'; at: number }

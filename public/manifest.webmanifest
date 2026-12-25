@@ -1,0 +1,22 @@
+{
+  "name": "Royality",
+  "short_name": "Royality",
+  "description": "Escarmouches de royaumes en papier découpé : bâtissez, payez, et laissez faire les héros.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "lang": "fr",
+  "dir": "ltr",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#182536",
+  "theme_color": "#182536",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

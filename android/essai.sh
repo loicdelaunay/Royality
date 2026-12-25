@@ -14,16 +14,41 @@ timeout 300 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)
 "$adb" shell input keyevent 82
 "$adb" install "$apk"
 "$adb" logcat -c
-shot() { "$adb" exec-out screencap -p > "$out/$1.png"; }
+# Une miniature part aussi dans le journal, lisible sans télécharger les fichiers.
+shot() {
+  "$adb" exec-out screencap -p > "$out/$1.png"
+  echo "MINIATURE $1 $(convert "$out/$1.png" -resize 760x -quality 62 jpg:- | base64 -w0)"
+}
+# Appuie sur le premier élément de la page dont le texte commence par $1, comme le ferait un lecteur d'écran.
+press() {
+  local n xy
+  for n in 1 2 3 4 5 6; do
+    "$adb" shell uiautomator dump /sdcard/ecran.xml > /dev/null 2>&1 || true
+    xy=$("$adb" exec-out cat /sdcard/ecran.xml | python3 -c '
+import re, sys, xml.etree.ElementTree as t
+try: root = t.fromstring(sys.stdin.buffer.read())
+except t.ParseError: sys.exit()
+for e in root.iter("node"):
+    if (e.get("text") or e.get("content-desc") or "").strip().startswith(sys.argv[1]):
+        a, b, c, d = map(int, re.findall(r"-?\d+", e.get("bounds")))
+        if c > a and d > b: print((a + c) // 2, (b + d) // 2); break
+' "$1")
+    if [[ -n $xy ]]; then echo "Appui sur « $1 » : $xy"; "$adb" shell input tap $xy; return 0; fi
+    sleep 4
+  done
+  echo "Introuvable : « $1 »" >&2; return 1
+}
 "$adb" shell am start -W -n $app/.MainActivity
-sleep 35; shot 1-accueil
+sleep 25; shot 1-accueil
 "$adb" shell dumpsys package com.google.android.webview | grep -m1 versionName || true
-# Lien d'invitation périmé : l'application doit le recevoir et rester debout.
-"$adb" shell am start -W -a android.intent.action.VIEW -d 'https://loicdelaunay.com/royality/' $app
-sleep 8; shot 2-lien
-"$adb" shell input keyevent HOME; sleep 2
-"$adb" shell am start -W -n $app/.MainActivity; sleep 6; shot 3-retour
+press 'Continue on this device' || press 'Continuer sur cet appareil'
+sleep 3; press 'Skirmish'; sleep 5; shot 2-salon
+press 'Start the game'
+sleep 45; shot 3-partie
+# Mise de côté puis retour : la partie doit être là.
+"$adb" shell input keyevent HOME; sleep 3
+"$adb" shell am start -W -n $app/.MainActivity; sleep 8; shot 4-retour
 "$adb" logcat -d > "$out/journal.txt"
-grep -E 'chromium|AndroidRuntime' "$out/journal.txt" | tail -30 || true
+grep -E 'chromium|AndroidRuntime' "$out/journal.txt" | grep -v StrictMode | tail -12 || true
 if grep -q "FATAL EXCEPTION" "$out/journal.txt"; then echo 'L’application s’est arrêtée.' >&2; exit 1; fi
 "$adb" shell pidof $app

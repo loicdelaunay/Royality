@@ -1,5 +1,8 @@
-/** Réglages du joueur (persistés) et sauvegardes solo. Chaque réglage est un signal : `settings.music.value`. */
+/** Réglages de l'appareil, nom et parties du profil en service. Chaque réglage est un signal : `settings.music.value`. */
 import { effect, signal, type ReadonlySignal, type Signal } from '@preact/signals';
+import { disk, readJson, writeJson } from '../account/disk.ts';
+import type { Stamped } from '../account/merge.ts';
+import { keyOf, LOCAL, noteChange, noteEnded, profile, shelfOf } from '../account/profile.ts';
 import type { GameSession } from '../game/contracts.ts';
 import { lang, type Lang } from '../i18n/index.ts';
 import { TICKS_PER_SECOND } from '../sim/types.ts';
@@ -27,18 +30,10 @@ export type Settings = { readonly [K in keyof SettingsValues]: Signal<SettingsVa
 const KEY = 'royality.settings.v1';
 
 /** localStorage peut être absent (navigation privée, stockage plein) : le jeu doit marcher quand même. */
-export function readStore(key: string): unknown {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw === null ? null : JSON.parse(raw) as unknown;
-  } catch { return null; }
-}
-export function writeStore(key: string, value: unknown): boolean {
-  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
-}
-export function dropStore(key: string): void {
-  try { localStorage.removeItem(key); } catch { /* rien à retirer */ }
-}
+export const readStore: (key: string) => unknown = readJson;
+/** Rend false si la valeur ne vivra que le temps de la page. */
+export const writeStore: (key: string, value: unknown) => boolean = writeJson;
+export const dropStore = (key: string): void => disk.drop(key);
 
 const media = (q: string): boolean => typeof matchMedia === 'function' && matchMedia(q).matches;
 const browserLang = (): Lang => (typeof navigator !== 'undefined' && !/^fr/i.test(navigator.language ?? 'fr') ? 'en' : 'fr');
@@ -95,12 +90,14 @@ export function resetSettings(): void {
 
 // Immédiat : tout composant déjà monté lit la bonne langue dès le premier rendu.
 effect(() => { lang.value = settings.lang.value; });
+/** Nom de souverain du profil local, seul rangé avec les réglages de l'appareil : celui d'un compte le suit d'un appareil à l'autre. */
+let localName = init.name;
 /** Le réglage de mouvement n'est gardé que s'il s'écarte de celui du système : sinon il continue de le suivre. */
 let systemMotion = media(REDUCE);
 effect(() => {
-  const s = settingsSnapshot();
-  const { reducedMotion, ...rest } = s;
-  writeStore(KEY, reducedMotion === systemMotion ? rest : s);
+  const { reducedMotion, ...rest } = settingsSnapshot();
+  if (profile.peek().id === LOCAL) localName = rest.name;
+  writeStore(KEY, { ...rest, name: localName, ...(reducedMotion === systemMotion ? {} : { reducedMotion }) });
 });
 if (typeof matchMedia === 'function') {
   matchMedia(REDUCE).addEventListener?.('change', (e) => {
@@ -118,46 +115,118 @@ if (typeof document !== 'undefined') {
   });
 }
 
-// ───────────────────────────── Sauvegardes solo ─────────────────────────────
+// ───────────────────────────── Nom du compte ─────────────────────────────
+/** À défaut, le pseudo du compte ; daté de 0, il cède devant tout nom choisi. */
+function loadName(): Stamped<string> {
+  const p = profile.peek(), r = p.id === LOCAL ? null : readStore(keyOf('name')) as Partial<Stamped<unknown>> | null;
+  if (p.id === LOCAL) return { value: localName, at: 0 };
+  return typeof r?.value === 'string' && typeof r.at === 'number' ? { value: cleanName(r.value), at: r.at } : { value: cleanName(p.account?.name ?? ''), at: 0 };
+}
+let named = loadName();
+export const playerName = (): Stamped<string> => named;
+function showName(n: Stamped<string>): void {
+  named = n;
+  settings.name.value = n.value;
+}
+/** Nom choisi sur un autre appareil. */
+export function adoptName(n: Stamped<string>): void {
+  if (n.at === named.at && n.value === named.value) return;
+  writeStore(keyOf('name'), n);
+  showName(n);
+}
+effect(() => { void profile.value; showName(loadName()); });
+effect(() => {
+  const value = settings.name.value;
+  if (profile.peek().id === LOCAL || value === named.value) return;
+  named = { value, at: Math.max(Date.now(), named.at + 1) };
+  writeStore(keyOf('name'), named);
+  noteChange('progress');
+});
+
+// ───────────────────────────── Parties en cours ─────────────────────────────
 export interface SoloSave {
   /** Chaîne rendue par GameSession.save(), à donner à resumeSolo. */
   data: string;
-  /** Fiche affichée dans les menus. `mission` : partie de campagne. */
-  info: { at: number; minutes: number; race: string; map: string; players: number; mission?: string };
+  /** Fiche affichée dans les menus. `mission` : partie de campagne. `game` : la même d'une sauvegarde à l'autre, pour reconnaître une partie finie ailleurs. */
+  info: { at: number; minutes: number; race: string; map: string; players: number; mission?: string; game?: string };
 }
 const isSave = (v: unknown): v is SoloSave => {
-  const s = v as Partial<SoloSave> | null;
-  return s !== null && typeof s === 'object' && typeof s.data === 'string' && typeof s.info === 'object' && s.info !== null && typeof s.info.minutes === 'number'
-    && (s.info.mission === undefined || typeof s.info.mission === 'string');
+  const s = v as Partial<SoloSave> | null, i = s !== null && typeof s === 'object' ? s.info : null;
+  return i !== null && typeof i === 'object' && typeof s?.data === 'string' && typeof i.minutes === 'number' && typeof i.at === 'number' && typeof i.race === 'string'
+    && (i.mission === undefined || typeof i.mission === 'string') && (i.game === undefined || typeof i.game === 'string');
 };
 /** L'escarmouche et la campagne ont chacune leur place : lancer l'une n'efface pas l'autre. */
 export type SaveKind = 'skirmish' | 'campaign';
-const SAVE_KEYS: Record<SaveKind, string> = { skirmish: 'royality.save.v1', campaign: 'royality.save.campaign.v1' };
+export const SAVE_KINDS: readonly SaveKind[] = ['skirmish', 'campaign'];
+export const saveKey = (kind: SaveKind, id?: string): string => keyOf(shelfOf(kind), id);
 const kindOf = (s: SoloSave): SaveKind => (s.info.mission === undefined ? 'skirmish' : 'campaign');
-const loadSave = (kind: SaveKind): Signal<SoloSave | null> => {
-  const raw = readStore(SAVE_KEYS[kind]);
-  return signal(isSave(raw) && kindOf(raw) === kind ? raw : null);
-};
-const saves: Record<SaveKind, Signal<SoloSave | null>> = { skirmish: loadSave('skirmish'), campaign: loadSave('campaign') };
+/** Relit une partie rangée sur le disque ou dans le compte ; null si elle est abîmée ou n'est pas à sa place. */
+export function readSave(raw: string | null, kind: SaveKind): SoloSave | null {
+  try {
+    const v = JSON.parse(raw ?? 'null') as unknown;
+    return isSave(v) && kindOf(v) === kind ? v : null;
+  } catch { return null; }
+}
+/** Le texte rangé, sans l'écrire une seconde fois : une longue partie pèse lourd. */
+export const rawSave = (kind: SaveKind): string | null => (saves[kind].peek() ? disk.get(saveKey(kind)) ?? JSON.stringify(saves[kind].peek()) : null);
+const loadSave = (kind: SaveKind): SoloSave | null => readSave(disk.get(saveKey(kind)), kind);
+const saves: Record<SaveKind, Signal<SoloSave | null>> = { skirmish: signal(loadSave('skirmish')), campaign: signal(loadSave('campaign')) };
 export const soloSave: ReadonlySignal<SoloSave | null> = saves.skirmish;
 export const campaignSave: ReadonlySignal<SoloSave | null> = saves.campaign;
+let shown = profile.peek();
+effect(() => {
+  if (profile.value === shown) return;
+  shown = profile.value;
+  for (const k of SAVE_KINDS) saves[k].value = loadSave(k);
+});
+if (typeof addEventListener === 'function') addEventListener('storage', (e) => {
+  for (const k of SAVE_KINDS) if (e.key === saveKey(k)) saves[k].value = loadSave(k);
+  if (profile.peek().id !== LOCAL && e.key === keyOf('name')) showName(loadName());
+});
+
+/** Partie venue du compte (null : finie ailleurs) : à garder, pas à renvoyer. */
+export function putSave(kind: SaveKind, raw: string | null): boolean {
+  saves[kind].value = readSave(raw, kind);
+  if (raw !== null && saves[kind].peek()) return disk.set(saveKey(kind), raw);
+  dropStore(saveKey(kind));
+  return true;
+}
 /** Rend false si l'appareil n'a pas pu écrire (stockage plein ou interdit) ; la reprise reste possible tant que la page vit. */
 export function storeSolo(save: SoloSave): boolean {
-  const kind = kindOf(save);
+  const kind = kindOf(save), same = saves[kind].peek()?.data === save.data;
   saves[kind].value = save;
-  return writeStore(SAVE_KEYS[kind], save);
+  const ok = writeStore(saveKey(kind), save);
+  if (!same) noteChange(kind);
+  return ok;
 }
-export function clearSolo(kind: SaveKind = 'skirmish'): void {
-  saves[kind].value = null;
-  dropStore(SAVE_KEYS[kind]);
+/** La partie qui s'arrête, et où elle en est. */
+export type Gone = Pick<SoloSave['info'], 'at' | 'minutes'> & { game?: string | undefined };
+/**
+ * Partie finie ou remplacée : `gone` la désigne, par défaut celle qui est rangée. Une autre partie arrivée entre-temps à cette place
+ * (autre onglet, compte) n'est ni retirée ni déclarée finie.
+ */
+export function clearSolo(kind: SaveKind = 'skirmish', gone: Gone | null = saves[kind].peek()?.info ?? null): void {
+  const now = saves[kind].peek()?.info;
+  if (!gone) return;
+  if (now && (now.game === undefined || now.game === gone.game)) {
+    saves[kind].value = null;
+    dropStore(saveKey(kind));
+    noteChange(kind);
+  }
+  if (gone.game !== undefined) noteEnded(gone.game, { at: gone.at, min: gone.minutes });
+}
+type Live = Pick<GameSession, 'sim' | 'localSlot' | 'save'>;
+/** La partie ouverte, à cet instant. */
+export function goneOf({ sim: { state: { config, tick } } }: Pick<Live, 'sim'>): Gone & { game: string } {
+  return { at: Date.now(), minutes: Math.floor(tick / TICKS_PER_SECOND / 60), game: `${config.scenario?.id ?? 'solo'}-${config.seed.toString(36)}` };
 }
 /** Sauvegarde la partie solo en cours, escarmouche ou mission, à la bonne place. */
-export function saveSession(session: Pick<GameSession, 'sim' | 'localSlot' | 'save'>): boolean {
-  const { config, tick } = session.sim.state, { map, scenario, players } = config;
+export function saveSession(session: Live): boolean {
+  const { map, scenario, players } = session.sim.state.config;
   return storeSolo({
     data: session.save(),
     info: {
-      at: Date.now(), minutes: Math.floor(tick / TICKS_PER_SECOND / 60), players: players.length, map: map.kind === 'fixed' ? map.id : 'random',
+      ...goneOf(session), players: players.length, map: map.kind === 'fixed' ? map.id : 'random',
       race: session.sim.player(session.localSlot).race, ...(scenario ? { mission: scenario.id } : {}),
     },
   });

@@ -177,7 +177,8 @@
     .k-modal { padding: var(--s1) 0 var(--s3); }
     .k-modal__title { font-size: var(--fs-l); }
     .k-modal__body { padding: 0 var(--s4) var(--s2); }
-    .k-modal__head { padding: 0 var(--s2) 0 var(--s4); }
+    /* Même bandeau avec ou sans croix. */
+    .k-modal__head { min-height: var(--tap); padding: 0 var(--s2) 0 var(--s4); }
     .k-modal__foot { padding: var(--s2) var(--s4) 0; }
   }
   @keyframes k-fade { from { opacity: 0; } }

@@ -1,0 +1,177 @@
+/* Compte : cachets de cire, étiquette pendue de l'accueil, premier lancement, formulaires, billet du code de secours. */
+@layer menus {
+  /* ───────── Cachet : une pastille de cire, le même signe partout ───────── */
+  .seal { --wax: var(--moss-text); flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; color: var(--paper-hi); background: var(--wax); border-radius: 52% 48% 55% 45% / 47% 54% 46% 53%; box-shadow: 1px 2.5px 0 rgb(35 23 10 / 0.3); }
+  .seal .k-glyph { width: 1.25rem; height: 1.25rem; }
+  .seal--local, .seal--expired { --wax: var(--seal); }
+  .seal--local .k-glyph { translate: 0 -1px; }
+  .seal--busy, .seal--offline { --wax: var(--night); }
+  .seal--choice { --wax: var(--gold); color: var(--ink); }
+  .seal--busy .k-glyph { animation: a-turn 1.6s linear infinite; }
+  @keyframes a-turn { to { rotate: 1turn; } }
+
+  /* ───────── Accueil : l'étiquette pend du ciel, comme les nuages ───────── */
+  .hangtag {
+    --drop-len: 3.1rem;
+    position: absolute; z-index: 3; top: calc(var(--drop-len) + var(--safe-t)); left: calc(max(5vw, 2.4rem) + var(--safe-l)); display: flex; align-items: center; gap: 0.7rem; min-height: 3.1rem; max-width: min(24rem, 42vw); padding: 0.35rem 1.3rem 0.35rem 0.75rem; text-align: start; line-height: 1.15; color: var(--ink);
+    border: 0 solid transparent; border-image: url('../../theme/svg/tag-paper.svg') 22 fill / 15px / 5px stretch;
+    transform: translate3d(calc(var(--px) * 6px), calc(var(--py) * 2px), 0); transform-origin: 50% calc(var(--drop-len) * -1);
+  }
+  /* Deux fils, noués dans la feuille. */
+  .hangtag::before, .hangtag::after { content: ''; position: absolute; bottom: calc(100% - 5px); width: 2px; height: 14rem; background: #f3ecdd; box-shadow: 2px 1px 0 rgb(35 23 10 / 0.16); }
+  .hangtag::before { left: 1.7rem; } .hangtag::after { right: 1.7rem; }
+  .hangtag__text { display: grid; min-width: 0; }
+  .hangtag b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hangtag small { font-size: var(--fs-s); font-weight: 500; color: var(--ink-2); }
+  .hangtag:focus-visible { outline-color: var(--night); }
+  @media (hover: hover) { .hangtag:hover { rotate: -1.2deg; } .hangtag { transition: rotate var(--t-med) var(--ease-set); } }
+  /* Fenêtre basse ou étroite : le logo occupe déjà ce coin du ciel. */
+  @media (max-height: 780px) and (min-width: 641px) { .hangtag { --drop-len: 1.1rem; left: auto; right: calc(1.2rem + var(--safe-r)); max-width: 20rem; } }
+  @media (max-height: 520px) and (min-width: 641px) { .hangtag { --drop-len: 0.8rem; min-height: var(--tap); max-width: 17rem; padding: 0.15rem 1rem 0.15rem 0.55rem; gap: 0.5rem; font-size: var(--fs-s); } .hangtag small { font-size: var(--fs-xs); } .hangtag .seal { width: 1.8rem; height: 1.8rem; } }
+  @media (max-width: 640px) {
+    .hangtag { --drop-len: 0.55rem; left: calc(1.8rem + var(--safe-l)); max-width: calc(100vw - 3.6rem); min-height: var(--tap); padding: 0.1rem 1rem 0.1rem 0.5rem; gap: 0.6rem; }
+    .hangtag .seal { width: 1.8rem; height: 1.8rem; }
+    .hangtag__text { display: flex; align-items: baseline; gap: 0.6em; }
+    .title:has(.hangtag) .title__front { padding-top: calc(4.6rem + var(--safe-t)); }
+    .title:has(.hangtag) .theatre__scene { top: 51%; } .title:has(.hangtag) .theatre__sky { height: 58%; }
+    .title:has(.hangtag):has(.title__bills--save) .theatre__scene { top: 59%; } .title:has(.hangtag):has(.title__bills--save) .theatre__sky { height: 68%; }
+  }
+  .camp__local { color: #ffcf8a; font-size: var(--fs-s); gap: 0.4em; padding-inline: 0.6em; }
+  .screen__tools .camp__local:hover { border-image-source: url('../../theme/svg/chip-night.svg'); }
+
+  /* ───────── Premier lancement ───────── */
+  .welcome { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: var(--s5); padding: var(--s2) 0 var(--s3); }
+  .welcome__with { display: grid; grid-template-rows: 1fr auto; gap: var(--s4); }
+  /* La fenêtre reçoit le focus pour être lue ; seuls ses boutons ont besoin d'un cadre. */
+  .k-modal:has(.welcome, .clash, .offer):focus-visible { outline: none; box-shadow: none; }
+  .welcome .choice { padding: 0.9rem 1.2rem; gap: 1rem; }
+  .welcome .choice b { font-family: var(--font-title); font-size: 1.7rem; line-height: 1.05; margin-bottom: 0.2rem; }
+  .welcome__main { min-height: 8.2rem; }
+  .welcome__main small { font-size: var(--fs-m); line-height: 1.35; }
+  .welcome__without { display: grid; gap: var(--s2); align-content: start; line-height: 1.35; }
+  .welcome__without h3 { display: flex; align-items: center; gap: 0.4em; font-size: var(--fs-xl); }
+  .welcome__without h3 .k-glyph { width: 1em; height: 1em; color: var(--seal); }
+  .welcome__without .k-btn { margin-top: var(--s2); }
+  .risks { display: grid; gap: 0.35rem; }
+  .risks li { position: relative; padding-inline-start: 1.1em; line-height: 1.3; }
+  .risks li::before { content: ''; position: absolute; left: 0.1em; top: 0.45em; width: 8px; height: 8px; background: var(--seal); border-radius: 1px 2px 1px 2px; rotate: 8deg; }
+
+  /* ───────── Pages ───────── */
+  /* La marge du bas suit le clavier du téléphone (helpers.ts). */
+  .acct { --kb: 0px; transition-property: none; min-height: 0; display: grid; justify-items: center; align-content: safe center; gap: var(--s5); padding: 6px 8px calc(14px + var(--kb)); }
+  .acct__card { width: min(100%, 33rem); display: grid; gap: var(--s4); }
+  .acct--wide { grid-template-columns: minmax(0, 27rem) minmax(0, 36rem); justify-content: center; align-items: start; }
+  .acct--wide > .k-panel { width: 100%; }
+  .acct--wide:has(> :only-child) { grid-template-columns: minmax(0, 32rem); }
+  .acct__state, .acct__safe { display: grid; gap: var(--s3); align-content: start; line-height: 1.4; }
+  .acct__state header { display: flex; align-items: center; gap: var(--s3); }
+  .acct__state header > div { min-width: 0; }
+  .acct__state header .seal { width: 3rem; height: 3rem; } .acct__state header .k-glyph { width: 1.7rem; height: 1.7rem; }
+  .acct__state h2 { font-size: var(--fs-2xl); overflow-wrap: anywhere; }
+  .acct__state header p { font-weight: 700; color: var(--ink-2); }
+  .acct__safe h2 { font-size: var(--fs-2xl); }
+  .acct__safe p { max-width: 34rem; }
+  .acct__acts { display: flex; flex-wrap: wrap; gap: var(--s3); }
+  .acct__safe .acct__acts { margin-top: var(--s2); } .acct__safe .k-btn { flex: 1 1 auto; }
+  .acct__when { font-size: var(--fs-s); color: var(--ink-2); }
+  .note { display: flex; gap: 0.6em; font-size: var(--fs-s); line-height: 1.35; padding: 0.6em 0.8em; background: var(--chip); border-radius: 4px 6px 5px 4px; }
+  .note .k-glyph { flex: none; width: 1.3em; height: 1.3em; }
+  .note--warn > .k-glyph { color: var(--seal); }
+  .note > div { display: grid; justify-items: start; gap: var(--s2); min-width: 0; }
+  .acct__lost { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s2); font-size: var(--fs-s); line-height: 1.35; padding-top: var(--s3); border-top: var(--rule); }
+  .acct__lost .k-btn { font-size: inherit; padding-inline: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+
+  /* Une ligne par réglage : ce que c'est, ce que cela fait, le bouton. */
+  .acct__rows { padding-block: var(--s3); }
+  .arow { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: var(--s3) 0; border-top: var(--rule); }
+  .arow:first-child { border-top: 0; }
+  .arow h3 { font-size: var(--fs-l); }
+  .arow p { font-size: var(--fs-s); line-height: 1.3; color: var(--ink-2); }
+  .arow .k-btn { flex: none; min-width: 9.5rem; }
+
+  /* ───────── Formulaires ───────── */
+  .aform { display: grid; gap: var(--s4); }
+  .aform__fields { display: grid; gap: var(--s4); align-items: start; }
+  .afield { gap: 0.4rem; }
+  .afield__box { position: relative; display: block; }
+  /* Les points d'Alegreya sont minuscules : ceux du système se comptent. */
+  .afield__box [type='password'] { font-family: system-ui, sans-serif; letter-spacing: 0.08em; }
+  .afield__box .k-input:not([name='name'], [name='code']) { padding-inline-end: 3.4rem; }
+  .afield__eye { position: absolute; right: 2px; top: 0; color: var(--ink-2); }
+  .afield__eye[aria-pressed='true'], .afield__eye[aria-pressed='true']:hover { border-image-source: none; color: var(--seal-text); }
+  .afield__code { font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+  .afield--bad .k-input { background: linear-gradient(var(--seal), var(--seal)) 0 100% / 100% 3px no-repeat; }
+  .afield .fielderror { font-size: var(--fs-s); line-height: 1.25; }
+  .aform__error { min-height: 0; line-height: 1.3; } .aform__error:empty, .aform__error:has(> .sr-only) { display: contents; }
+  .aform__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+  .aform__foot > [type='submit'] { flex: 1 1 14rem; }
+  .aform__foot > .k-btn--bare { font-size: var(--fs-s); padding-inline: 0.7em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+
+  /* ───────── Code de secours : un billet, découpé en cinq coupons ───────── */
+  .acct__card--code { width: min(100%, 38rem); line-height: 1.45; }
+  .ticket { position: relative; display: grid; gap: var(--s2); padding: 1rem 1.7rem 1.2rem; background: var(--gold); border-radius: 4px 6px 5px 4px; --bite: radial-gradient(circle at 0 50%, transparent 8px, #000 8.5px) 0 0 / 51% 24px repeat-y, radial-gradient(circle at 100% 50%, transparent 8px, #000 8.5px) 100% 0 / 51% 24px repeat-y; mask: var(--bite); }
+  .ticket__name { font-family: var(--font-title); font-weight: 700; font-size: var(--fs-l); line-height: 1; overflow-wrap: anywhere; }
+  .ticket__code { display: grid; grid-template-columns: repeat(5, 1fr); user-select: all; -webkit-user-select: all; font-weight: 800; font-size: clamp(1.3rem, 2.6vw, 1.75rem); line-height: 1.2; letter-spacing: 0.06em; font-variant-numeric: lining-nums tabular-nums; }
+  .ticket__code span { text-align: center; padding: 0.15em 0; }
+  .ticket__code span + span { border-left: 2px dashed rgb(43 33 24 / 0.45); }
+  .acct__end { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding-top: var(--s4); border-top: var(--rule); }
+  .acct__end .k-btn { flex: 0 1 14rem; }
+  .tick { display: inline-flex; align-items: center; gap: 0.6em; min-height: var(--tap); font-weight: 700; cursor: pointer; position: relative; }
+  .tick input { position: absolute; opacity: 0; width: 1.8rem; height: var(--tap); margin: 0; cursor: pointer; }
+  .tick__box { width: 1.8rem; height: 1.8rem; display: grid; place-items: center; background: var(--paper-hi); border-radius: 4px 5px 4px 6px; box-shadow: inset 2px 3px 0 rgb(35 23 10 / 0.24); }
+  .tick__box .k-glyph { visibility: hidden; }
+  .tick input:checked + .tick__box { background: var(--moss-text); color: var(--paper-hi); box-shadow: var(--cast); } .tick input:checked + .tick__box .k-glyph { visibility: visible; }
+  .tick input:focus-visible + .tick__box { outline: 3px solid var(--night); outline-offset: 2px; }
+
+  .offer p + p, .acct__leave p + p { margin-top: var(--s3); }
+
+  /* ───────── Quelle partie garder ? ───────── */
+  .clash { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); margin-top: var(--s4); }
+  .clash__side { display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--s2); justify-items: center; text-align: center; padding: var(--s3); background: var(--chip); border-radius: 5px 7px 6px 4px; }
+  .clash__side h3 { font-size: var(--fs-l); }
+  .clash__face { width: 6rem; height: 6rem; filter: var(--drop); }
+  .clash__side p > * { display: block; line-height: 1.3; }
+  .clash__side small { font-size: var(--fs-s); color: var(--ink-2); }
+
+  /* Téléphone couché, clavier sorti : il reste une main de haut, le bandeau s'efface devant le formulaire. */
+  @media (max-height: 520px) { .screen:has(.acct[data-kb]) { grid-template-rows: minmax(0, 1fr); } .screen:has(.acct[data-kb]) .screen__bar { display: none; } }
+  @media (max-height: 260px) { .screen:has(.aform) { grid-template-rows: minmax(0, 1fr); } .screen:has(.aform) .screen__bar { display: none; } }
+  @media (max-width: 740px) { .camp__local span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+  @media (max-width: 1079px) { .acct--wide:not(:has(> :only-child)) { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s4); } }
+  /* Téléphone couché : deux champs de front, pour que tout tienne sans défiler. Debout, clavier sorti, la page est aussi basse, mais trop étroite pour cela. */
+  @media (max-height: 520px) and (min-width: 500px) {
+    .acct { gap: var(--s4); } .acct__state h2, .acct__safe h2 { font-size: var(--fs-xl); }
+    .acct__card { width: min(100%, 47rem); padding: var(--s4); }
+    .aform { gap: var(--s3); }
+    .aform__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3) var(--s4); }
+    .aform--recover .aform__fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .aform--renew .aform__fields, .aform--delete .aform__fields { grid-template-columns: minmax(0, 1fr); }
+    .acct__card--code { grid-template-columns: 1fr auto; gap: var(--s3); line-height: 1.3; }
+    .ticket { padding: 0.55rem 1.5rem 0.65rem; } .ticket__code { font-size: 1.35rem; }
+    .acct__card--code .ticket, .acct__card--code .acct__end { grid-column: 1 / -1; }
+    .acct__card--code .acct__acts { flex-direction: column; }
+    .acct__end { padding-top: var(--s2); }
+    .arow { padding: var(--s2) 0; }
+    .welcome { gap: var(--s4); padding: 0 0 var(--s1); }
+    .welcome__with { gap: var(--s3); }
+    .welcome .choice { padding: 0.5rem 0.9rem; gap: 0.7rem; } .welcome .choice b { font-size: 1.4rem; }
+    .welcome__main { min-height: 0; } .welcome__main small { font-size: var(--fs-s); line-height: 1.25; }
+    .welcome__without, .welcome__without .risks li { font-size: var(--fs-s); line-height: 1.25; gap: 0.35rem; }
+    .welcome__without h3 { font-size: var(--fs-l); }
+    .clash { margin-top: var(--s2); }
+    .clash__side { grid-template: auto 1fr auto / auto minmax(0, 1fr); justify-items: start; text-align: start; gap: 0.2rem var(--s3); padding: var(--s2) var(--s3); }
+    .clash__face { width: 4rem; height: 4rem; grid-row: 1 / 3; } .clash__side .k-btn { grid-column: 1 / -1; }
+  }
+  @media (max-width: 640px) {
+    .acct { align-content: start; gap: var(--s4); }
+    .acct--wide.acct--wide.acct--wide { grid-template-columns: minmax(0, 1fr); }
+    .welcome { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+    .welcome__main { min-height: 0; }
+    .ticket { padding-inline: 1.5rem; }
+    .ticket__code { grid-template-columns: repeat(3, 1fr); row-gap: 0.35rem; font-size: 1.5rem; }
+    .ticket__code span:nth-child(4) { border-left: 0; }
+    .arow { gap: var(--s3); } .arow .k-btn { min-width: 7.5rem; padding-inline: 0.7em; }
+    .acct__end { flex-direction: column; align-items: stretch; gap: var(--s2); } .acct__end .k-btn { flex: none; }
+    .clash { gap: var(--s3); } .clash__side { padding: var(--s3) var(--s2); }
+  }
+}

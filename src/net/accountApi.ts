@@ -34,12 +34,13 @@ export interface Failure { error: AccountError; retry?: number }
  *  POST   /api/account/login      { name, password }          → Me
  *  POST   /api/account/logout     {}                          → Me                (cette session)
  *  POST   /api/account/recover    { name, code, password }    → Created           (nouveau code ; ferme toutes les autres sessions)
- *  POST   /api/account/password   { password, next }          → Me                (ferme toutes les autres sessions)
+ *  POST   /api/account/password   { password, next }          → Created           (nouveau code ; ferme toutes les autres sessions)
  *  POST   /api/account/code       { password }                → { code }          (l'ancien code ne vaut plus rien)
  *  POST   /api/account/delete     { password }                → Me                (efface tout, tout de suite)
  *  GET    /api/account/export                                 → fichier JSON : tout ce que le serveur sait du joueur
  *  GET    /api/boxes                                          → Record<BoxId, Box>
  *  PUT    /api/boxes/:id          { base: number, data }      → Box, ou 409 + Box actuelle si `base` n'est plus la révision en place
+ * Les routes qui demandent une session (password, code, delete, export, boxes) exigent aussi l'en-tête OWNER_HEADER, sinon 400.
  * Une erreur répond `Failure` avec le code HTTP qui convient (400, 401, 403, 404, 409, 413, 429, 503, 507).
  */
 export interface Me { enabled: boolean; account: AccountInfo | null }
@@ -54,6 +55,12 @@ export function checkName(raw: string): 'name' | null {
 }
 /** Deux pseudos qui se lisent pareil sont le même compte : « Loïc », « loic » et « LOÏC ». */
 export const nameKey = (raw: string): string => tidyAccountName(raw).normalize('NFKD').replace(/[\p{M}\s._'’-]/gu, '').toLowerCase();
+/**
+ * Le compte auquel cet onglet croit parler. Le cookie, commun à tous les onglets, peut être passé à quelqu'un d'autre entre-temps :
+ * s'il ne désigne pas ce compte, le serveur répond « session » et ne touche à rien.
+ */
+export const OWNER_HEADER = 'X-Royality-Account';
+export const ownerTag = (name: string): string => encodeURIComponent(nameKey(name));
 export function checkPassword(password: string, name: string): 'password' | 'passwordWeak' | null {
   const len = [...password].length;
   if (len < ACCOUNT_LIMITS.passwordMin || len > ACCOUNT_LIMITS.passwordMax) return 'password';

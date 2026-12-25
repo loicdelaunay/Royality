@@ -19,7 +19,7 @@ export default async function setup() {
     banner: { js: "import{createRequire}from'module';const require=createRequire(import.meta.url);" },
   });
   const port = await freePort(), stun = await freePort();
-  const env = { ...process.env, PORT: String(port), STUN_PORT: String(stun), DIST_DIR: join(dir, 'dist'), HOST: '127.0.0.1' };
+  const env = { ...process.env, PORT: String(port), STUN_PORT: String(stun), DIST_DIR: join(dir, 'dist'), DATA_DIR: join(dir, 'data'), HOST: '127.0.0.1' };
   delete env.PUBLIC_URL; delete env.TRUST_PROXY;
   const server = spawn(process.execPath, [join(dir, 'server.mjs')], { env, stdio: ['ignore', 'ignore', 'inherit'] });
   const url = `http://localhost:${port}`;

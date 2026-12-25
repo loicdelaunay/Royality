@@ -7,6 +7,7 @@ import { MISSION, type MissionMeta } from '../../../sim/scenario/meta.ts';
 import type { ItemId, ScenarioId } from '../../../sim/types.ts';
 import { Button, Glyph, Panel, SpriteImg } from '../../kit/index.ts';
 import { campaignSave } from '../../store.ts';
+import { LocalReminder } from '../account/Tag.tsx';
 import { go } from '../route.ts';
 import { Screen } from '../Screen.tsx';
 import { COMPACT, useMedia } from '../useMedia.ts';
@@ -59,7 +60,7 @@ export function Campaign({ arg }: { arg: string }): JSX.Element {
     );
   }
   const map = <WorldMap selected={m.id} onSelect={setSelected} onOpen={(id) => { if (compact) go('campaign', id); else document.querySelector<HTMLElement>('.camp__go .launch')?.focus(); }} />;
-  const tools = <><Purse />{compact && !tall && <Button icon="relic" onClick={() => setRelic(null)}>{t('camp.relics')}</Button>}</>;
+  const tools = <><LocalReminder /><Purse />{compact && !tall && <Button icon="relic" onClick={() => setRelic(null)}>{t('camp.relics')}</Button>}</>;
   return (
     <Screen title={t('camp.title')} subtitle={t('campaign.title')} onBack={() => go('title')} class="screen--campaign" tools={tools}>
       {compact ? (

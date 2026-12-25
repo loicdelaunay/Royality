@@ -1,5 +1,6 @@
 /** Configuration du serveur, lue dans l'environnement. Toutes les limites ont une valeur sûre par défaut. */
 import { resolve } from 'node:path';
+import { DEFAULT_TUNING, type AccountsConfig } from './accounts/tuning.ts';
 
 export interface Limits {
   /** Connexions WebSocket. */
@@ -54,6 +55,8 @@ export interface ServerConfig {
   stunPort: number;              // 0 = désactivé
   stunHost: string | null;
   quiet: boolean;
+  /** Null = ACCOUNTS=off : ni compte, ni fichier. */
+  accounts: AccountsConfig | null;
   limits: Limits;
 }
 
@@ -97,6 +100,12 @@ export function loadConfig(env: Env = process.env): ServerConfig {
     stunPort: stunOff ? 0 : int(env, 'STUN_PORT', 3478, 1, 65535),
     stunHost: env.STUN_HOST?.trim() || null,
     quiet: false,
+    accounts: no.test((env.ACCOUNTS ?? '').trim()) ? null : {
+      dataDir: resolve(env.DATA_DIR?.trim() || 'data'),
+      maxAccounts: int(env, 'MAX_ACCOUNTS', 5000, 1, 10_000_000),
+      dataMaxBytes: int(env, 'DATA_MAX_MB', 1024, 1, 1_000_000) * 1024 * 1024,
+      tuning: DEFAULT_TUNING,
+    },
     limits: {
       ...DEFAULT_LIMITS,
       maxConnections: int(env, 'MAX_CONNECTIONS', DEFAULT_LIMITS.maxConnections, 1, 100_000),

@@ -1,5 +1,6 @@
 /** Installation et mises à jour. Le numéro de version est l'empreinte que Vite met dans le nom du script principal. */
 import { signal } from '@preact/signals';
+import { forgetDevice } from '../../account/account.ts';
 import { DEMO } from '../../base.ts';
 import { t } from '../../i18n/index.ts';
 import { toast } from '../kit/Toast.tsx';
@@ -32,9 +33,9 @@ async function checkUpdate(): Promise<void> {
   } catch { /* hors ligne : on réessaiera */ }
 }
 
-/** Efface réglages, sauvegarde et fichiers hors ligne de cet appareil. */
+/** Ferme la session, puis efface réglages, profils, parties et fichiers hors ligne de cet appareil. Un compte garde sa progression sur le serveur. */
 export async function eraseDevice(): Promise<void> {
-  try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) if (k.startsWith('royality.')) s.removeItem(k); } catch { /* stockage interdit */ }
+  await forgetDevice();
   if ('caches' in window) for (const k of await caches.keys()) if (k.startsWith('royality-')) await caches.delete(k);
   for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
 }

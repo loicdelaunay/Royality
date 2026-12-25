@@ -22,6 +22,7 @@ else {
   for (const ip of lanAddresses().slice(0, 3)) console.log(`  Sur le réseau local : http://${ip}:${app.port}`);
 }
 console.log(app.stunPort ? `  STUN : port UDP ${app.stunPort}` : '  STUN désactivé : la connexion directe se limite au réseau local, le relais prend le reste.');
+(app.accounts.enabled || !cfg.accounts ? console.log : console.warn)(`  ${app.accounts.note}`);
 if (cfg.trustProxy) console.log(`  Derrière ${cfg.trustProxy} proxy${cfg.trustProxy > 1 ? 's' : ''} : X-Forwarded-For est lu.`);
 
 let stopping = false;

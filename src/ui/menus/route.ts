@@ -2,9 +2,9 @@
 import { signal } from '@preact/signals';
 import { CODE_ALPHABET, CODE_LENGTH, joinCodeFromUrl } from '../../net/text.ts';
 
-export type Page = 'title' | 'campaign' | 'solo' | 'multi' | 'room' | 'join' | 'options' | 'help' | 'races' | 'legal' | 'play';
+export type Page = 'title' | 'campaign' | 'solo' | 'multi' | 'room' | 'join' | 'options' | 'help' | 'races' | 'legal' | 'account' | 'play';
 export interface Route { page: Page; arg: string }
-const PAGES: readonly Page[] = ['campaign', 'solo', 'multi', 'room', 'join', 'options', 'help', 'races', 'legal', 'play'];
+const PAGES: readonly Page[] = ['campaign', 'solo', 'multi', 'room', 'join', 'options', 'help', 'races', 'legal', 'account', 'play'];
 
 export function parseHash(hash: string): Route {
   const [, page = '', arg = ''] = hash.split('/');

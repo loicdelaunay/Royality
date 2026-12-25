@@ -47,7 +47,7 @@ export const common: Entries = {
   'title.options': ['Options', 'Options'],
   'title.legal': ['Crédits et mentions légales', 'Credits and legal notice'],
   'title.lang': ['Read in English', 'Lire en français'],
-  'title.resumeFailed': ['Cette sauvegarde vient d\'une autre version du jeu et ne peut plus être ouverte.', 'This save comes from another version of the game and can no longer be opened.'],
+  'title.resumeFailed': ['Cette version du jeu ne sait pas ouvrir cette sauvegarde. Elle est gardée : rechargez la page, une mise à jour suffit parfois.', 'This version of the game cannot open that save. It is kept: reload the page, an update is sometimes all it takes.'],
   'title.replaceTitle': ['Commencer une nouvelle partie ?', 'Start a new game?'],
   'title.replace': ['Votre partie sauvegardée ({info}) sera remplacée.', 'Your saved game ({info}) will be replaced.'],
   'title.replaceGo': ['Commencer', 'Start'],

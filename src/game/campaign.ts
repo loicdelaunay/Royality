@@ -1,8 +1,10 @@
 /**
- * Campagne : progression gardée sur l'appareil, déblocage, lancement d'une mission et enregistrement de son résultat.
+ * Campagne : progression du profil en service, déblocage, lancement d'une mission et enregistrement de son résultat.
  * Le moteur de jeu n'est chargé qu'au lancement : ce fichier sert aussi à l'accueil et à la carte.
  */
 import { computed, effect, signal, type ReadonlySignal } from '@preact/signals';
+import { mergeProgress } from '../account/merge.ts';
+import { keyOf, noteChange, profile } from '../account/profile.ts';
 import { has, t } from '../i18n/index.ts';
 import { ITEMS, ITEM_IDS } from '../sim/content/items.ts';
 import { MISSION, MISSIONS, type MissionMeta } from '../sim/scenario/meta.ts';
@@ -24,11 +26,11 @@ export interface CampaignProgress {
   missions: Record<ScenarioId, Partial<Record<CampaignDifficulty, MissionRecord>>>;
   /** Reliquaire : objets gagnés, dans l'ordre. */
   relics: ItemId[];
-  last: { difficulty: CampaignDifficulty; relic: ItemId | null };
+  /** `at` : date du choix (ms), pour garder le plus récent entre deux appareils. */
+  last: { difficulty: CampaignDifficulty; relic: ItemId | null; at?: number };
 }
 
 // ───────────────────────────── Lecture et écriture ─────────────────────────────
-const KEY = 'royality.campaign.v1';
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** Relit une progression, quel que soit son état : ce qui est valable reste, le reste est oublié. */
@@ -51,19 +53,36 @@ export function sanitizeProgress(raw: unknown): CampaignProgress {
   // Une mission réussie donne toujours son objet, même si le reliquaire a été abîmé.
   for (const m of MISSIONS) if (missions[m.id]) relics.add(m.reward);
   const relic = typeof last.relic === 'string' && relics.has(last.relic) ? last.relic : null;
-  return { missions, relics: [...relics], last: { difficulty: DIFFICULTIES.find((d) => d === last.difficulty) ?? 'normal', relic } };
+  const at = typeof last.at === 'number' && Number.isFinite(last.at) && last.at > 0 ? { at: last.at } : {};
+  return { missions, relics: [...relics], last: { difficulty: DIFFICULTIES.find((d) => d === last.difficulty) ?? 'normal', relic, ...at } };
 }
 
-const stored = signal<CampaignProgress>(sanitizeProgress(readStore(KEY)));
+const load = (): CampaignProgress => sanitizeProgress(readStore(keyOf('campaign')));
+const stored = signal<CampaignProgress>(load());
 export const progress: ReadonlySignal<CampaignProgress> = stored;
-function save(p: CampaignProgress): void {
-  stored.value = p;
-  writeStore(KEY, p);
+/** Écrit sans écraser ce qu'un autre onglet vient d'ajouter. */
+function put(p: CampaignProgress): boolean {
+  stored.value = mergeProgress(load(), p);
+  return writeStore(keyOf('campaign'), stored.peek());
 }
+/** Rend false si l'appareil n'a pas pu écrire : la progression ne vit alors que dans cette page. */
+function save(p: CampaignProgress): boolean {
+  const ok = put(p);
+  noteChange('progress');
+  return ok;
+}
+/** Progression fusionnée avec celle du compte : à garder, pas à renvoyer. */
+export const adoptProgress = put;
+/** Ajoute une autre progression à celle-ci (celle de l'appareil, quand le joueur la confie à son compte). */
+export const addProgress = save;
+// Changer de profil recharge tout ; un autre onglet du même profil a pu avancer.
+effect(() => { void profile.value; stored.value = load(); });
+if (typeof addEventListener === 'function') addEventListener('storage', (e) => { if (e.key === keyOf('campaign')) stored.value = load(); });
 /** Dernier réglage choisi, proposé d'office la fois suivante. */
 export function rememberChoice(difficulty: CampaignDifficulty, relic: ItemId | null): void {
   const p = stored.peek();
-  if (p.last.difficulty !== difficulty || p.last.relic !== relic) save({ ...p, last: { difficulty, relic } });
+  // Toujours après le choix précédent, même si l'horloge d'un autre appareil avance.
+  if (p.last.difficulty !== difficulty || p.last.relic !== relic) save({ ...p, last: { difficulty, relic, at: Math.max(Date.now(), (p.last.at ?? 0) + 1) } });
 }
 
 // ───────────────────────────── Questions posées par les écrans ─────────────────────────────

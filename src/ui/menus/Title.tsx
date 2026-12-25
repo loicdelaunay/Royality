@@ -1,14 +1,16 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { DEMO } from '../../base.ts';
-import { missionIndex, summary } from '../../game/campaign.ts';
+import { summary } from '../../game/campaign.ts';
 import { t } from '../../i18n/index.ts';
 import { Button, Glyph, SpriteImg, toast, type GlyphName } from '../kit/index.ts';
-import { settings, soloSave, type SoloSave } from '../store.ts';
+import { settings } from '../store.ts';
 import { Logo } from '../theme/Logo.tsx';
+import { AccountTag } from './account/Tag.tsx';
 import { latestSave, resumeSaved } from './flow.ts';
 import { canFullscreen, isFullscreen, toggleFullscreen } from './fullscreen.ts';
 import { canInstall, install } from './pwa.ts';
 import { go, type Page } from './route.ts';
+import { saveInfo } from './saveInfo.ts';
 import { TitleScene } from './scenery.tsx';
 
 function Bill({ tone, icon, title, info, onClick }: { tone: 'gold' | 'paper'; icon: ComponentChildren; title: string; info: string; onClick: () => void }): JSX.Element {
@@ -21,12 +23,6 @@ function Bill({ tone, icon, title, info, onClick }: { tone: 'gold' | 'paper'; ic
 const Small = ({ icon, to, children }: { icon: GlyphName; to: Page; children: ComponentChildren }): JSX.Element =>
   <Button tone="bare" icon={icon} onClick={() => go(to)}>{children}</Button>;
 
-/** « Humains, 12 min de règne » ou « Mission 3, 5 min ». */
-export function saveInfo(save: SoloSave | null = soloSave.value): string {
-  if (!save) return '';
-  const { mission, race, minutes: min } = save.info;
-  return mission === undefined ? t('title.resumeInfo', { race: t(`race.${race}.name`), min }) : t('title.resumeMission', { n: missionIndex(mission) + 1, min });
-}
 function campaignInfo(): string {
   const s = summary.value;
   return s.won === 0 ? t('title.campaignNew') : s.won < s.total ? t(s.stars === 1 ? 'title.campaignAt1' : 'title.campaignAt', { n: s.won + 1, max: s.total, stars: s.stars }) : t('title.campaignDone', { stars: s.stars, max: s.maxStars });
@@ -37,6 +33,7 @@ export function Title(): JSX.Element {
   return (
     <main class="title">
       <TitleScene />
+      <AccountTag />
       <div class="title__front">
         <h1 class="title__logo"><Logo /></h1>
         <p class="title__tag">{t('title.tagline')}</p>

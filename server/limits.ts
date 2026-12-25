@@ -26,6 +26,10 @@ export class Bucket {
   }
   /** Millisecondes avant que le solde redevienne positif. */
   waitMs(): number { return this.tokens >= 0 ? 0 : Math.ceil(-this.tokens / this.rate * 1000); }
+  /** Millisecondes avant de pouvoir retirer un jeton ; 0 si c'est possible tout de suite. Ne consomme rien. */
+  readyMs(now = Date.now()): number { this.refill(now); return this.tokens >= 1 ? 0 : Math.ceil((1 - this.tokens) / this.rate * 1000); }
+  /** Rend un jeton pris pour rien. */
+  refund(): void { this.tokens = Math.min(this.burst, this.tokens + 1); }
   full(now = Date.now()): boolean { this.refill(now); return this.tokens >= this.burst; }
 }
 

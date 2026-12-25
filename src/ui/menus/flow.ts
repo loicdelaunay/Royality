@@ -7,9 +7,11 @@ import { browserStores, clearTicket, loadTicket, type Ticket } from '../../net/s
 import type { CampaignDifficulty, ItemId, MatchConfig, ScenarioId } from '../../sim/types.ts';
 import { t } from '../../i18n/index.ts';
 import { toast } from '../kit/Toast.tsx';
+import { askToKeep } from '../../account/keep.ts';
+import { inPlay } from '../../account/profile.ts';
 import type { ChatPort } from '../hud/chat.ts';
 import { expose } from '../debug.ts';
-import { campaignSave, clearSolo, saveSession, settings, soloSave, type SaveKind, type SoloSave } from '../store.ts';
+import { campaignSave, clearSolo, goneOf, saveSession, settings, soloSave, type Gone, type SaveKind, type SoloSave } from '../store.ts';
 import { stageForPlay } from './fullscreen.ts';
 import { go, route, setGuard } from './route.ts';
 
@@ -31,14 +33,20 @@ const SAVE_EVERY_MS = 30_000;
 const wait = (ms: number): Promise<void> => new Promise((r) => { setTimeout(r, ms); });
 const curtainMs = (): number => (settings.reducedMotion.peek() ? 0 : 520);
 
-/** Ferme le rideau, fait le travail derrière, rouvre. Un deuxième clic pendant ce temps est ignoré ; `queue` attend son tour (départ décidé par l'hôte). */
-async function behindCurtain(work: () => Promise<void>, queue = false): Promise<void> {
+/**
+ * Ferme le rideau, fait le travail derrière, rouvre. Un deuxième clic pendant ce temps est ignoré ; `queue` attend son tour (départ décidé par l'hôte).
+ * `kind` : une partie va s'ouvrir. Son rangement est réservé dès le clic, sinon le compte pourrait en changer le contenu pendant le chargement.
+ */
+async function behindCurtain(work: () => Promise<void>, { kind, queue = false }: { kind?: SaveKind | 'net'; queue?: boolean } = {}): Promise<void> {
   while (queue && curtain.peek() !== 'open') await wait(50);
   if (curtain.peek() !== 'open') return;
   curtain.value = 'closing';
+  if (kind) inPlay.value = kind;
   await wait(curtainMs());
   curtain.value = 'closed';
   try { await work(); } finally {
+    // Rien ne s'est ouvert, ou la partie d'avant est restée : la réservation tombe.
+    if (kind) { const p = playing.peek(); inPlay.value = p ? kindIn(p) : null; }
     // Deux images pour laisser le nouvel écran se peindre avant de l'exposer.
     await wait(60);
     curtain.value = 'opening';
@@ -67,6 +75,7 @@ function open(session: GameSession, config: MatchConfig, isHost: ReadonlySignal<
   const mission = net ? null : followMission(session, { onNext: nextMission, onRetry: restart, onMap: () => void exitMatch() });
   unfollow = mission?.stop ?? (() => undefined);
   playing.value = { key: ++count, session, config, net, isHost, chat: net ? chatPort(config) : null, campaign: mission?.context ?? null };
+  inPlay.value = kindIn(playing.peek()!);
   expose({ session, net: netClient.peek() });
   go('play', '', { force: true });
   backAt = 0;
@@ -82,17 +91,29 @@ function open(session: GameSession, config: MatchConfig, isHost: ReadonlySignal<
 }
 
 const kindOf = (config: MatchConfig): SaveKind => (config.scenario ? 'campaign' : 'skirmish');
+const kindIn = (p: Pick<Playing, 'net' | 'config'>): SaveKind | 'net' => (p.net ? 'net' : kindOf(p.config));
+/** La partie que le joueur accepte de remplacer, lue au moment du clic : celle qu'il recommence, ou celle qui l'attendait. */
+const giveUp = (kind: SaveKind): Gone | null => {
+  const p = playing.peek();
+  return p && kindIn(p) === kind ? goneOf(p.session) : (kind === 'skirmish' ? soloSave : campaignSave).peek()?.info ?? null;
+};
 /** Écrit la partie solo en cours ; sans effet en réseau ou une fois la partie finie. */
 export function saveNow(): void {
   const p = playing.peek();
   if (!p || p.net) return;
-  if (p.session.result.peek()) { clearSolo(kindOf(p.config)); return; }
+  if (p.session.result.peek()) {
+    if (over !== p.key) clearSolo(kindOf(p.config), goneOf(p.session));
+    over = p.key;
+    return;
+  }
   const tick = p.session.sim.state.tick;
   if (tick === 0 || (lastSaved.key === p.key && lastSaved.tick === tick)) return;
   lastSaved = { key: p.key, tick };
   saveSession(p.session);
 }
 let lastSaved = { key: 0, tick: -1 };
+/** Dernière partie déclarée finie. */
+let over = 0;
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
   addEventListener('pagehide', saveNow);
@@ -110,6 +131,7 @@ function close(): void {
   unguard();
   unfollow();
   playing.value = null;
+  inPlay.value = null;
   p?.session.dispose();
 }
 
@@ -127,36 +149,42 @@ async function loadGame(): Promise<typeof import('../../game/session.ts') | null
 
 export async function launchSolo(config: MatchConfig): Promise<void> {
   stageForPlay();
+  void askToKeep();
+  const old = giveUp('skirmish');
   await behindCurtain(async () => {
     const game = await loadGame();
     if (!game) return;
     try {
       const session = game.startSolo(config, config.players.findIndex((p) => p.bot === null));
       // Ensemble, sinon l'écran repasse un instant par le menu entre deux parties.
-      batch(() => { close(); clearSolo(); open(session, config, null); });
+      batch(() => { close(); clearSolo('skirmish', old); open(session, config, null); });
     } catch (e) {
       console.error(e);
       toast(t('lobby.startFailed'), { tone: 'seal' });
     }
-  });
+  }, { kind: 'skirmish' });
 }
 /** Mission de campagne ; la sauvegarde de la mission précédente est remplacée, celle de l'escarmouche reste. */
 export async function launchMission(id: ScenarioId, difficulty: CampaignDifficulty, relic: ItemId | null): Promise<void> {
   stageForPlay();
+  void askToKeep();
+  const old = giveUp('campaign');
   await behindCurtain(async () => {
     if (!await loadGame()) return;
     try {
       const { session, config } = await startMission(id, difficulty, relic, settings.name.peek() || t('options.namePlaceholder'), newSeed());
-      batch(() => { close(); clearSolo('campaign'); open(session, config, null); });
+      batch(() => { close(); clearSolo('campaign', old); open(session, config, null); });
     } catch (e) {
       console.error(e);
       toast(t('lobby.startFailed'), { tone: 'seal' });
     }
-  });
+  }, { kind: 'campaign' });
 }
+/** Sauvegardes que cette version du jeu ne sait pas ouvrir : gardées, mais plus proposées d'office tant que la page n'est pas rechargée. */
+const unreadable = signal<readonly string[]>([]);
 /** Sauvegarde la plus récente, celle que propose l'accueil. */
 export function latestSave(): SoloSave | null {
-  const a = soloSave.value, b = campaignSave.value;
+  const [a, b] = [soloSave.value, campaignSave.value].map((s) => (s && !unreadable.value.includes(s.data) ? s : null)) as [SoloSave | null, SoloSave | null];
   return a && b ? (a.info.at > b.info.at ? a : b) : a ?? b;
 }
 export async function resumeSaved(save: SoloSave | null = latestSave()): Promise<void> {
@@ -167,14 +195,13 @@ export async function resumeSaved(save: SoloSave | null = latestSave()): Promise
     if (!game) return;
     try {
       const session = game.resumeSolo(save.data);
-      close();
-      open(session, session.sim.state.config, null);
+      batch(() => { close(); open(session, session.sim.state.config, null); });
     } catch (e) {
       console.error(e);
-      clearSolo(save.info.mission === undefined ? 'skirmish' : 'campaign');
+      unreadable.value = [...unreadable.peek(), save.data];
       toast(t('title.resumeFailed'), { tone: 'seal', ms: 7000 });
     }
-  });
+  }, { kind: save.info.mission === undefined ? 'skirmish' : 'campaign' });
 }
 async function launchNet(m: MatchStart): Promise<void> {
   stageForPlay();
@@ -190,7 +217,7 @@ async function launchNet(m: MatchStart): Promise<void> {
       netClient.peek()?.endMatch();
       toast(t('lobby.startFailed'), { tone: 'seal' });
     }
-  }, true);
+  }, { kind: 'net', queue: true });
 }
 /** Rejoue la même configuration avec un nouveau tirage. */
 export function restart(): void {

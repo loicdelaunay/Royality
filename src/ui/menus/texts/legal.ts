@@ -10,8 +10,8 @@ export const legal: Entries = {
 
   'legal.game': ['Le jeu', 'The game'],
   'legal.gameText': [
-    'Royality est un jeu gratuit, sans compte, sans publicité et sans achat. Les règles, les textes et l\'univers sont originaux.',
-    'Royality is a free game with no account, no ads and no purchases. Its rules, texts and world are original.'],
+    'Royality est un jeu gratuit, sans publicité et sans achat. Le compte est facultatif. Les règles, les textes et l\'univers sont originaux.',
+    'Royality is a free game with no ads and no purchases. An account is optional. Its rules, texts and world are original.'],
   'legal.ai': ['Images, musiques et voix', 'Pictures, music and voices'],
   'legal.aiText': [
     'Des images, des musiques et des voix du jeu sont générées par intelligence artificielle. Les voix sont synthétiques.',
@@ -43,20 +43,33 @@ export const legal: Entries = {
 
   'privacy.short': ['En bref', 'In short'],
   'privacy.shortText': [
-    'Pas de compte, pas de cookie, pas de mesure d\'audience, aucune revente. En escarmouche, votre partie reste sur votre appareil.',
-    'No account, no cookies, no analytics, nothing sold. In skirmish, your game stays on your device.'],
-  'privacy.net': ['Quand vous jouez en réseau', 'When you play online'],
+    'Pas de publicité, pas de mesure d\'audience, aucune revente. Sans compte, votre progression reste sur votre appareil. Avec un compte, elle est aussi gardée sur notre serveur, sans votre nom ni votre adresse e-mail.',
+    'No ads, no analytics, nothing sold. Without an account, your progress stays on your device. With one, it is also kept on our server, without your real name or email address.'],
+  'privacy.account': ['Si vous créez un compte', 'If you create an account'],
+  'privacy.accountText': [
+    'Notre serveur garde votre pseudo, une empreinte de votre mot de passe et de votre code de secours (jamais le mot de passe ni le code eux-mêmes), votre progression, votre nom de souverain, vos parties en cours, la date de création du compte, celle de votre dernière visite, et pour chaque appareil connecté le jour de son dernier passage. Cela sert seulement à vous reconnaître et à retrouver votre progression sur vos appareils.',
+    'Our server keeps your username, a fingerprint of your password and recovery code (never the password or the code themselves), your progress, your royal name, your games in progress, the date the account was created, the date of your last visit, and for each signed-in device the day it was last used. This is only used to recognise you and to bring your progress to your devices.'],
+  'privacy.cookie': ['Le cookie de session', 'The session cookie'],
+  'privacy.cookieText': [
+    'Se connecter pose un seul cookie, strictement nécessaire pour rester connecté. Il ne suit personne, s\'efface à la déconnexion et expire après 180 jours sans visite. Sans compte, aucun cookie.',
+    'Signing in sets a single cookie, strictly necessary to stay signed in. It tracks nobody, is erased when you sign out and expires after 180 days without a visit. Without an account, no cookie.'],
+  'privacy.keep': ['Combien de temps', 'For how long'],
+  'privacy.keepText': [
+    'Tant que vous gardez le compte. Il est effacé après 24 mois sans visite, ou tout de suite si vous le supprimez. L\'écran Compte permet de télécharger toutes vos données et de supprimer le compte, sans rien demander à personne. Des sauvegardes de secours, gardées à part en cas de panne, l\'oublient à leur tour un peu plus tard.',
+    'As long as you keep the account. It is erased after 24 months without a visit, or right away if you delete it. The Account screen lets you download all your data and delete the account, without asking anyone. Emergency backups, kept apart in case of failure, forget it in turn a little later.'],
+  'privacy.keepBackups': ['Au plus tard après {d}.', 'At the latest after {d}.'],
+  'privacy.net': ['Votre adresse réseau', 'Your network address'],
   'privacy.netText': [
-    'Votre nom de joueur et votre adresse IP sont traités en mémoire par notre serveur, le temps de la connexion, pour vous mettre en relation, repérer les parties de votre réseau et limiter les abus. Ils ne sont pas enregistrés dans une base de données.',
-    'Your player name and IP address are processed in memory by our server while you are connected, to put you in touch with others, spot games on your network and limit abuse. They are not stored in a database.'],
+    'Quand vous jouez en réseau, votre nom de joueur et votre adresse IP sont traités en mémoire par notre serveur, le temps de la connexion, pour vous mettre en relation, repérer les parties de votre réseau et limiter les abus. Ils ne sont pas enregistrés dans une base de données. Pour freiner les robots, l\'adresse réseau est aussi comptée en mémoire lors des connexions à un compte, quelques heures au plus, et jamais enregistrée.',
+    'When you play online, your player name and IP address are processed in memory by our server while you are connected, to put you in touch with others, spot games on your network and limit abuse. They are not stored in a database. To slow down bots, the network address is also counted in memory when signing in to an account, for a few hours at most, and never stored.'],
   'privacy.peer': ['Ce que voient les autres joueurs', 'What other players see'],
   'privacy.peerText': [
     'Votre nom, vos messages et vos actions en jeu. En partie privée, les appareils se connectent directement quand c\'est possible : les autres joueurs peuvent alors techniquement voir votre adresse IP. En partie publique, tout passe par notre relais et votre adresse reste cachée.',
     'Your name, your messages and your moves. In private games, devices connect directly when possible: other players can then technically see your IP address. In public games everything goes through our relay and your address stays hidden.'],
   'privacy.local': ['Sur votre appareil', 'On your device'],
   'privacy.localText': [
-    'Vos réglages, votre dernier salon et votre partie solo sont gardés dans le stockage du navigateur, avec les fichiers du jeu pour jouer hors ligne. Rien de tout cela ne nous est envoyé.',
-    'Your settings, last lobby and solo game are kept in browser storage, along with the game files for offline play. None of it is sent to us.'],
+    'Vos réglages, votre dernier salon, votre progression et vos parties solo sont gardés dans le stockage du navigateur, avec les fichiers du jeu pour jouer hors ligne. Seuls la progression, le nom et les parties en cours nous sont envoyés, et seulement si vous êtes connecté à un compte.',
+    'Your settings, last lobby, progress and solo games are kept in browser storage, along with the game files for offline play. Only your progress, name and games in progress are sent to us, and only if you are signed in to an account.'],
   'privacy.logs': ['Journaux du serveur web', 'Web server logs'],
   'privacy.logsText': [
     'Comme tout site, le serveur qui distribue les pages peut noter les requêtes reçues (adresse IP, date, page) pour sa sécurité.',
@@ -64,10 +77,10 @@ export const legal: Entries = {
   'privacy.logsKeep': ['Durée de conservation : {d}.', 'Kept for: {d}.'],
   'privacy.rights': ['Vos droits', 'Your rights'],
   'privacy.rightsText': [
-    'Ces traitements reposent sur la fourniture du jeu que vous demandez et sur l\'intérêt légitime à le protéger. Vous pouvez demander l\'accès à vos données, leur correction ou leur effacement en écrivant à l\'éditeur, et saisir la CNIL (cnil.fr) en cas de désaccord.',
-    'This processing rests on providing the game you ask for and on the legitimate interest of keeping it safe. You can ask to access, correct or erase your data by writing to the publisher, and refer to your data protection authority (in France, cnil.fr) if you disagree.'],
+    'Ces traitements reposent sur la fourniture du jeu que vous demandez et sur l\'intérêt légitime à le protéger. Un compte se consulte, se télécharge et se supprime dans le jeu, à l\'écran Compte. Vous pouvez aussi demander l\'accès à vos données, leur correction ou leur effacement en écrivant à l\'éditeur, et saisir la CNIL (cnil.fr) en cas de désaccord.',
+    'This processing rests on providing the game you ask for and on the legitimate interest of keeping it safe. An account can be viewed, downloaded and deleted in the game, on the Account screen. You can also ask to access, correct or erase your data by writing to the publisher, and refer to your data protection authority (in France, cnil.fr) if you disagree.'],
   'privacy.erase': ['Effacer mes données de cet appareil', 'Erase my data from this device'],
   'privacy.eraseTitle': ['Tout effacer ?', 'Erase everything?'],
-  'privacy.eraseText': ['Vos réglages, votre partie sauvegardée et les fichiers hors ligne seront supprimés de cet appareil.', 'Your settings, saved game and offline files will be removed from this device.'],
+  'privacy.eraseText': ['Vos réglages, la progression gardée ici, vos parties et les fichiers hors ligne seront supprimés de cet appareil, et votre session sera fermée. Un compte n\'est pas supprimé : il garde sur le serveur ce qui y est déjà arrivé.', 'Your settings, the progress kept here, your games and offline files will be removed from this device, and you will be signed out. An account is not deleted: it keeps on the server what has already arrived there.'],
   'privacy.eraseGo': ['Tout effacer', 'Erase everything'],
 };

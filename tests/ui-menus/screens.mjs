@@ -26,7 +26,7 @@ const SCREENS = {
   multi: ['multi', []], horsligne: ['multi', [], 'offline'], invitation: ['join/KRB7X', []], salon: ['multi', [host]], public: ['multi', [open, tab(/Discussion|Chat/)]],
   discussion: ['multi', [host, tab(/Discussion|Chat/)]], inviter: ['multi', [host, tab(/KRB7X/)]], invite: ['join/KRB7X', [click(/^(Entrer|Enter)$/)], 'guest'],
   options: ['options', []], races: ['races/elf', []], batiments: ['races/dwarf', [tab(/Bâtiments|Buildings/)]], sorts: ['races/undead', [tab(/Sorts|Spells/)]], edits: ['races/human', [tab(/Édits|Edicts/)]], legendes: ['races/items', []],
-  credits: ['legal/credits', []], mentions: ['legal/notice', []], donnees: ['legal/privacy', []],
+  credits: ['legal/credits', []], mentions: ['legal/notice', []], donnees: ['legal/privacy', []], compte: ['account', []], creer: ['account/create', []], connexion: ['account/login', []], oubli: ['account/recover', []],
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`aide${n}`, ['help', Array.from({ length: n - 1 }, () => click(/Suivant|Next/))]])),
 };
 

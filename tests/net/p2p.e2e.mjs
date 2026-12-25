@@ -23,7 +23,7 @@ await build({ entryPoints: [join(root, 'server/index.ts')], bundle: true, platfo
 
 let server;
 const boot = async () => {
-  server = spawn(process.execPath, [join(dir, 'server.mjs')], { env: { ...process.env, PORT: String(PORT), STUN_PORT: String(STUN), DIST_DIR: dir }, stdio: 'inherit' });
+  server = spawn(process.execPath, [join(dir, 'server.mjs')], { env: { ...process.env, PORT: String(PORT), STUN_PORT: String(STUN), DIST_DIR: dir, ACCOUNTS: 'off' }, stdio: 'inherit' });
   for (let i = 0; i < 50; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/api/health`)).ok) return; } catch { /* pas encore */ } await wait(100); }
   throw new Error('serveur muet');
 };

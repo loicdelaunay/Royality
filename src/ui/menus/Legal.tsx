@@ -11,7 +11,7 @@ const TABS = ['credits', 'notice', 'privacy'] as const;
 type TabId = (typeof TABS)[number];
 const FIELDS = ['name', 'director', 'id', 'address', 'phone', 'email', 'site'] as const;
 type Party = Partial<Record<(typeof FIELDS)[number], string>>;
-interface LegalFile { editor: Party; host: Party; logs: string }
+interface LegalFile { editor: Party; host: Party; logs: string; /** Durée de vie des sauvegardes de la base des comptes. */ backups: string }
 
 const party = (v: unknown): Party => {
   const o = (v !== null && typeof v === 'object' ? v : {}) as Record<string, unknown>;
@@ -19,7 +19,8 @@ const party = (v: unknown): Party => {
 };
 export function parseLegal(raw: unknown): LegalFile {
   const o = (raw !== null && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  return { editor: party(o.editor), host: party(o.host), logs: typeof o.logs === 'string' ? o.logs.trim() : '' };
+  const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+  return { editor: party(o.editor), host: party(o.host), logs: text(o.logs), backups: text(o.backups) };
 }
 
 const Block = ({ k }: { k: string }): JSX.Element => <section><h2>{t(k)}</h2><p>{t(`${k}Text`)}</p></section>;
@@ -57,7 +58,9 @@ export function Legal({ tab }: { tab: string }): JSX.Element {
             {id === 'notice' && <><PartyBlock title={t('legal.editor')} p={file?.editor ?? null} failed={failed} /><PartyBlock title={t('legal.host')} p={file?.host ?? null} failed={failed} /><Block k="legal.reuse" /></>}
             {id === 'privacy' && (
               <>
-                <Block k="privacy.short" /><Block k="privacy.net" /><Block k="privacy.peer" /><Block k="privacy.local" />
+                <Block k="privacy.short" /><Block k="privacy.account" /><Block k="privacy.cookie" />
+                <section><h2>{t('privacy.keep')}</h2><p>{t('privacy.keepText')}{file?.backups ? ` ${t('privacy.keepBackups', { d: file.backups })}` : ''}</p></section>
+                <Block k="privacy.net" /><Block k="privacy.peer" /><Block k="privacy.local" />
                 <section><h2>{t('privacy.logs')}</h2><p>{t('privacy.logsText')}{file?.logs ? ` ${t('privacy.logsKeep', { d: file.logs })}` : ''}</p></section>
                 <section><h2>{t('privacy.rights')}</h2><p>{t('privacy.rightsText')}{file?.editor.email ? <> <a href={`mailto:${file.editor.email}`}>{file.editor.email}</a></> : null}</p></section>
                 <Button tone="seal" onClick={() => setErase(true)}>{t('privacy.erase')}</Button>

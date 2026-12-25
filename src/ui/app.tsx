@@ -2,10 +2,14 @@
 import { Component, lazy, Suspense } from 'preact/compat';
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { startAccount } from '../account/account.ts';
 import { t } from '../i18n/index.ts';
 import { RACES } from '../sim/types.ts';
 import { Button, Glyph, Modal, toast, ToastHost } from './kit/index.ts';
 import { settings, soloSave } from './store.ts';
+import { Account } from './menus/account/Account.tsx';
+import { AccountDialogs } from './menus/account/Dialogs.tsx';
+import { isWelcome, Welcome } from './menus/account/Welcome.tsx';
 import { acceptResume, curtain, declineResume, dropMatch, exitMatch, launchSolo, netClient, playing, restart, resumable, resumeNet, resumeState } from './menus/flow.ts';
 import { Help } from './menus/Help.tsx';
 import { Legal } from './menus/Legal.tsx';
@@ -19,7 +23,8 @@ import { Races } from './menus/Races.tsx';
 import { go, route, setGuard } from './menus/route.ts';
 import { Screen } from './menus/Screen.tsx';
 import { Backstage, CurtainCall } from './menus/scenery.tsx';
-import { saveInfo, Title } from './menus/Title.tsx';
+import { saveInfo } from './menus/saveInfo.ts';
+import { Title } from './menus/Title.tsx';
 import { Campaign } from './menus/campaign/Campaign.tsx';
 import './menus/menus.css';
 
@@ -147,9 +152,10 @@ function UpdateNotice(): null {
   return null;
 }
 
-function RotateHint({ game }: { game: boolean }): JSX.Element | null {
+/** `quiet` : un formulaire se remplit très bien debout. */
+function RotateHint({ game, quiet }: { game: boolean; quiet: boolean }): JSX.Element | null {
   const [off, setOff] = useState(false);
-  if (off) return null;
+  if (off || quiet) return null;
   return game ? (
     <div class="rotate rotate--game" role="alertdialog" aria-label={t('menu.rotateGame')}>
       <Glyph name="rotate" /><h2>{t('menu.rotateGame')}</h2><p>{t('menu.rotate')}</p><Button onClick={() => setOff(true)}>{t('menu.rotateGo')}</Button>
@@ -174,6 +180,7 @@ function Page(): JSX.Element | null {
     case 'help': return <Help />;
     case 'races': return <Races race={arg} />;
     case 'legal': return <Legal tab={arg} />;
+    case 'account': return <Account arg={arg} />;
     case 'play': return null;
   }
 }
@@ -182,8 +189,10 @@ export function App(): JSX.Element {
   const game = playing.value;
   const page = route.value.page;
   useEffect(() => {
+    startAccount();
     void resumeNet();
   }, []);
+  const rejoin = resumable.value !== null || netClient.value?.rejoining.value === true;
   return (
     <Safety onReset={() => { dropMatch(); go('title', '', { replace: true, force: true }); }}>
       {game ? (
@@ -197,9 +206,11 @@ export function App(): JSX.Element {
         </>
       )}
       {!game && <ResumeGate />}
+      {/* Une partie en réseau à retrouver, un salon ou une invitation passent avant. */}
+      {!game && !rejoin && page !== 'room' && page !== 'join' && (isWelcome() ? <Welcome /> : <AccountDialogs />)}
       <NetErrors />
       <UpdateNotice />
-      <RotateHint game={game !== null} key={game ? 'g' : 'm'} />
+      <RotateHint game={game !== null} quiet={page === 'account'} key={game ? 'g' : 'm'} />
       <CurtainCall state={curtain.value} />
       <ToastHost />
     </Safety>

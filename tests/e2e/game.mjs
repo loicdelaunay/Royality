@@ -8,15 +8,20 @@ export const PC = { viewport: { width: 1024, height: 640 } };
 export const PHONE = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
 
 /** Une page = un joueur, avec son propre stockage. `errors` recueille tout ce qui ressemble à une panne. */
-export async function player(browser, device, name = '') {
+/**
+ * `fresh` : navigateur neuf, qui verra le premier lancement. Sinon le joueur a déjà choisi de continuer sans compte : la question
+ * a ses propres essais (account.spec.mjs).
+ */
+export async function player(browser, device, name = '', { fresh = false } = {}) {
   const ctx = await browser.newContext({ ...device, locale: 'fr-FR' });
-  await ctx.addInitScript((n) => {
+  await ctx.addInitScript(({ n, fresh }) => {
     if (localStorage.getItem('royality.debug')) return;
     localStorage.setItem('royality.debug', 'true');
     // Rendu logiciel : le strict nécessaire, pour que la partie avance.
     localStorage.setItem('royality.settings.v1', JSON.stringify({ name: n, lang: 'fr', quality: 'low', music: 0, sfx: 0, voice: 0, reducedMotion: true, edgeScroll: false }));
     localStorage.setItem('royality.tips', '"off"');
-  }, name);
+    if (!fresh) localStorage.setItem('royality.profile.v1', '{"id":"local"}');
+  }, { n: name, fresh });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

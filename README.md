@@ -8,11 +8,11 @@ Vous bâtissez, vous recrutez, vous posez des primes et vous lancez des sorts. V
 - **12 objets légendaires** gagnés par des objectifs disputés et des quêtes, à confier au héros de votre choix.
 - **2 à 6 royaumes**, équipes libres, IA à 5 niveaux et 3 tempéraments, 6 cartes et un générateur.
 - **Solo ou à plusieurs** : invitation par code ou QR code, parties de votre réseau local, liste publique. Connexion directe entre joueurs, relais de secours par le serveur.
-- Français et anglais, sans compte, installable sur téléphone.
+- Français et anglais, installable sur téléphone. Compte facultatif (pseudo et mot de passe) pour retrouver sa progression d'un appareil à l'autre.
 
 ## Jouer en local
 
-Il faut [Node.js](https://nodejs.org) 22 ou plus.
+Il faut [Node.js](https://nodejs.org) 22.13 ou plus.
 
 ```bash
 npm install
@@ -46,6 +46,7 @@ Le terminal affiche l'adresse à ouvrir, et celle à donner aux autres appareils
 |---|---|
 | [docs/SPEC.md](docs/SPEC.md) | règles du jeu, déterminisme, direction artistique |
 | [docs/LEGENDES.md](docs/LEGENDES.md) | objets légendaires, arbre de recherche, campagne |
+| [docs/COMPTES.md](docs/COMPTES.md) | comptes et progression synchronisée |
 | [docs/EQUILIBRAGE.md](docs/EQUILIBRAGE.md) | méthode et derniers chiffres |
 | [docs/ASSETS.md](docs/ASSETS.md) | génération des images, musiques et voix |
 | [tools/trailer/README.md](tools/trailer/README.md) | bande-annonce |

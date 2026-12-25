@@ -1,7 +1,8 @@
-/** Assemble HTTP, WebSocket et STUN. Utilisé par server/index.ts et par les tests. */
+/** Assemble HTTP, WebSocket, comptes et STUN. Utilisé par server/index.ts et par les tests. */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { PROTOCOL_VERSION } from '../src/net/protocol.ts';
+import { openAccounts, type Accounts } from './accounts/index.ts';
 import type { ServerConfig } from './config.ts';
 import { attachGateway } from './gateway.ts';
 import { Hub } from './hub.ts';
@@ -14,6 +15,7 @@ export interface App {
   readonly stunPort: number;     // 0 si désactivé ou indisponible
   readonly hub: Hub;
   readonly connections: number;
+  readonly accounts: Pick<Accounts, 'enabled' | 'note'>;
   close(): Promise<void>;
 }
 
@@ -21,15 +23,18 @@ export async function startApp(cfg: ServerConfig): Promise<App> {
   const log = (m: string): void => { if (!cfg.quiet) console.log(m); };
   const hub = new Hub(cfg.limits);
   const site = createStaticSite(cfg.distDir);
+  const accounts = openAccounts(cfg, (m) => console.warn(m));
   const bornAt = Date.now();
 
   const http = createServer((req: IncomingMessage, res: ServerResponse) => {
-    if ((req.url ?? '').split('?')[0] === '/api/health') {
-      const body = JSON.stringify({ ok: true, protocol: PROTOCOL_VERSION, uptime: Math.round((Date.now() - bornAt) / 1000), rooms: hub.rooms.size, players: hub.playersOnline });
+    const path = (req.url ?? '').split('?')[0]!;
+    if (path === '/api/health') {
+      const body = JSON.stringify({ ok: true, protocol: PROTOCOL_VERSION, uptime: Math.round((Date.now() - bornAt) / 1000), rooms: hub.rooms.size, players: hub.playersOnline, accounts: accounts.enabled });
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(body) });
       res.end(req.method === 'HEAD' ? undefined : body);
       return;
     }
+    if (path.startsWith('/api/')) return accounts.handle(req, res);
     site.handle(req, res, requestOrigin(req, cfg).host).catch((e: unknown) => {
       console.error('Erreur HTTP :', e instanceof Error ? e.message : e);
       if (!res.headersSent) res.statusCode = 500;
@@ -54,7 +59,7 @@ export async function startApp(cfg: ServerConfig): Promise<App> {
       if (cfg.host === '::' && (e.code === 'EAFNOSUPPORT' || e.code === 'EADDRNOTAVAIL')) { http.once('error', ko); http.listen(cfg.port, '0.0.0.0', ok); } else ko(e);
     });
     http.listen(cfg.port, cfg.host, ok);
-  });
+  }).catch(async (e: unknown) => { await accounts.close(); throw e; });
   site.warm().then(() => log('Fichiers du jeu compressés.'), () => { /* la compression à la volée prend le relais */ });
 
   return {
@@ -62,9 +67,10 @@ export async function startApp(cfg: ServerConfig): Promise<App> {
     stunPort: stun?.port ?? 0,
     hub,
     get connections() { return gateway.connections; },
+    accounts,
     async close() {
       const done = new Promise<void>((ok) => http.close(() => ok()));
-      await gateway.close();
+      await Promise.all([gateway.close(), accounts.close()]);
       http.closeAllConnections();
       await stun?.close();
       await done;

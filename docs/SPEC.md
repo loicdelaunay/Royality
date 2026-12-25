@@ -18,7 +18,7 @@ Contrats à respecter, dans l'ordre d'autorité : `src/sim/types.ts`, `src/sim/a
 - Multijoueur P2P (WebRTC) mis en relation par un serveur sur VPS derrière un reverse proxy existant ; relais de secours.
   Rejoindre par code, QR code, liste « mon réseau », ou liste publique mondiale. Les parties publiques passent TOUJOURS par le relais (IP cachées).
 - Joueur déconnecté : l'IA prend le relais après ~15 s ; il récupère sa place en revenant. Hôte perdu : un autre devient hôte.
-- Téléphone en paysage. Pas de compte : un pseudo. Chat libre en privé, phrases prédéfinies en public.
+- Téléphone en paysage. Un pseudo suffit ; compte facultatif pour garder sa progression ([COMPTES.md](COMPTES.md)). Chat libre en privé, phrases prédéfinies en public.
 
 ## 2. Déterminisme (NON NÉGOCIABLE pour src/sim et src/bot)
 Chaque appareil exécute la même simulation. Donc, dans `src/sim/**` et `src/bot/**` :

@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Escarmouches de royaumes en papier découpé : contrôle indirect, IA et multijoueur P2P.",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev": "concurrently -k -n web,srv \"vite\" \"npm:dev:server\"",
@@ -13,8 +13,9 @@
     "dev:server": "tsx watch server/index.ts",
     "build": "npm run typecheck && vite build && npm run build:server",
     "build:demo": "vite build --mode demo --base ./ --outDir dist-demo --emptyOutDir && node tools/demo-pack.mjs dist-demo",
-    "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist-server/index.js --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
+    "build:server": "esbuild server/index.ts server/admin.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist-server --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
     "start": "node dist-server/index.js",
+    "admin": "node dist-server/admin.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -52,8 +52,8 @@ describe('adresses', () => {
 
 describe('mentions légales', () => {
   it('ne garde que les champs connus et remplis', () => {
-    expect(parseLegal({ editor: { name: ' Moi ', email: '', autre: 'x' }, host: 5, logs: ' 12 mois ' })).toEqual({ editor: { name: 'Moi' }, host: {}, logs: '12 mois' });
-    expect(parseLegal(null)).toEqual({ editor: {}, host: {}, logs: '' });
+    expect(parseLegal({ editor: { name: ' Moi ', email: '', autre: 'x' }, host: 5, logs: ' 12 mois ', backups: '30 jours ' })).toEqual({ editor: { name: 'Moi' }, host: {}, logs: '12 mois', backups: '30 jours' });
+    expect(parseLegal(null)).toEqual({ editor: {}, host: {}, logs: '', backups: '' });
     expect(parseLegal(JSON.parse(readFileSync('public/legal.json', 'utf8')) as unknown)).toBeTruthy();
   });
 });

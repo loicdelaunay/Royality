@@ -3,6 +3,8 @@
 node_modules
 dist
 dist-server
+dist-demo
+data
 .vite
 test-results
 playwright-report

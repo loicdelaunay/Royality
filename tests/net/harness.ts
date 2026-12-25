@@ -19,7 +19,7 @@ export const FAST: NetTimings = {
 export const FAST_LIMITS: Partial<Limits> = { sweepMs: 40, listPushMs: 40, hostGraceMs: 300, silentMs: 1200, resumeMs: 2500, resumeStartedMs: 10_000, emptyRoomMs: 2500, msgRate: 400, msgBurst: 2000, maxConnectionsPerIp: 100, connectBurst: 500, maxRoomsPerIp: 50, createBurst: 100, joinBurst: 200 };
 
 export function testServer(limits: Partial<Limits> = {}, over: Partial<ServerConfig> = {}): Promise<App> {
-  return startApp({ ...loadConfig({}), host: '127.0.0.1', port: 0, stunPort: 0, quiet: true, distDir: '/nonexistent', ...over, limits: { ...DEFAULT_LIMITS, ...FAST_LIMITS, ...limits } });
+  return startApp({ ...loadConfig({}), host: '127.0.0.1', port: 0, stunPort: 0, quiet: true, distDir: '/nonexistent', accounts: null, ...over, limits: { ...DEFAULT_LIMITS, ...FAST_LIMITS, ...limits } });
 }
 
 /** Proxy TCP entre un client et le serveur : gigue, coupure franche, silence. L'ordre des octets est conservé. */

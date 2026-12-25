@@ -1,4 +1,4 @@
-# Sans Docker : service systemd. Node 22 ou plus récent est nécessaire.
+# Sans Docker : service systemd. Node 22.13 ou plus récent est nécessaire.
 #   sudo useradd --system --home /opt/royality --shell /usr/sbin/nologin royality
 #   sudo cp deploy/royality.service /etc/systemd/system/ && sudo systemctl daemon-reload
 #   sudo systemctl enable --now royality     journal : journalctl -u royality -f
@@ -12,6 +12,10 @@ User=royality
 WorkingDirectory=/opt/royality
 # HOST=127.0.0.1 : seul le reverse proxy de la machine peut joindre le port HTTP. STUN reste ouvert à tous.
 Environment=NODE_ENV=production HOST=127.0.0.1 PORT=8787 TRUST_PROXY=1 STUN_PORT=3478
+# Comptes des joueurs : systemd crée /var/lib/royality, réservé à ce service, seul dossier où il puisse écrire.
+StateDirectory=royality
+StateDirectoryMode=0700
+Environment=DATA_DIR=/var/lib/royality
 # Réglages supplémentaires (PUBLIC_URL…), même format que .env.example.
 EnvironmentFile=-/opt/royality/.env
 ExecStart=/usr/bin/env node dist-server/index.js

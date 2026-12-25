@@ -2330,7 +2330,7 @@
       "what": "images-20261225T125154",
       "units": 93,
       "estimated": 2.06627,
-      "actual": null
+      "actual": 2.49554
     },
     {
       "id": "image-my309pt1-pi6i",
@@ -2339,7 +2339,34 @@
       "what": "images-20261225T130741",
       "units": 3,
       "estimated": 0.06657,
-      "actual": null
+      "actual": 0.07917
+    },
+    {
+      "id": "image-my30o3a0-tfuc",
+      "at": "2026-12-25T13:18:52.056Z",
+      "kind": "image",
+      "what": "u/mon_orc_atk (direct)",
+      "units": 1,
+      "estimated": 0.04433,
+      "actual": 0.06035
+    },
+    {
+      "id": "image-my30qq7v-nix8",
+      "at": "2026-12-25T13:20:55.099Z",
+      "kind": "image",
+      "what": "u/mon_dragon_atk (direct)",
+      "units": 1,
+      "estimated": 0.04448,
+      "actual": 0.0472
+    },
+    {
+      "id": "image-my30qzuy-vzmp",
+      "at": "2026-12-25T13:21:07.594Z",
+      "kind": "image",
+      "what": "p/undead_banshee (direct)",
+      "units": 1,
+      "estimated": 0.04432,
+      "actual": 0.05201
     }
   ]
 }

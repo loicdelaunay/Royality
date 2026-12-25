@@ -11,6 +11,7 @@ import { tickEffects, tickZones } from './systems/effects.ts';
 import { extraAbilities, heroMod, realmMod } from './systems/mods.ts';
 import { flagRefund, tickFlags } from './systems/flags.ts';
 import { canEdict, tickLegends } from './systems/legends.ts';
+import { masteryOffer } from './systems/mastery.ts';
 import { canGive } from './systems/relics.ts';
 import { royalProgress } from './systems/royal.ts';
 import { tickScenario } from './scenario/index.ts';
@@ -117,6 +118,7 @@ export class Sim implements ISim {
   priceOf(slot: Slot, what: rules.Goods, id: string, level = 1): number { return rules.priceOf(this.w, slot, what, id, level); }
   realmMod(slot: Slot, k: ModKey, who?: string): number { return realmMod(this.w, slot, k, who); }
   heroMod(id: EntityId, k: ModKey): number { const u = this.w.units.get(id); return u ? heroMod(this.w, u, k) : 0; }
+  masteryOffer(id: EntityId): readonly [string, string] | null { const u = this.w.units.get(id); return u ? masteryOffer(u) : null; }
   heroAbilities(id: EntityId): readonly string[] { const u = this.w.units.get(id); return u ? [...unitDef(u).abilities, ...extraAbilities(this.w, u)] : []; }
   royalProgress(slot: Slot): { have: number; need: number } | null { return royalProgress(this.w, slot); }
   sanctumLevel(slot: Slot): number { return rules.sanctumLevel(this.w, slot); }

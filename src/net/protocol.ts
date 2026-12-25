@@ -8,7 +8,7 @@
  */
 import type { Command, MatchConfig, PlayerConfig, MapSpec, MatchOptions, Turn, Slot, BotConfig, RaceId } from '../sim/types.ts';
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 export type PeerId = string;                 // attribué par le serveur, opaque
 export type RoomVisibility = 'private' | 'public';
 

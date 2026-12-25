@@ -1,6 +1,6 @@
 /** Simulation factice, conforme à ISim : assez vivante pour remplir tous les panneaux, sans aucune règle fine. */
 import type { ISim, Verdict } from '../../src/sim/api.ts';
-import { ADDITIVE_MODS, BUILDINGS, DOCTRINES, ITEMS, RESEARCH, RULES, SPELLS, UNITS, buildingId } from '../../src/sim/content/index.ts';
+import { ADDITIVE_MODS, BUILDINGS, DOCTRINES, ITEMS, MASTERIES, MASTERY_LEVEL, RESEARCH, RULES, SPELLS, UNITS, buildingId } from '../../src/sim/content/index.ts';
 import type {
   Activity, Building, BuildingRole, Command, Drop, Flag, HeroData, ItemId, MapData, Mod, ModKey, Quest, QuestKind, MatchConfig, PlayerState, RaceId, SimEvent, SimState, Slot, Unit,
 } from '../../src/sim/types.ts';
@@ -76,7 +76,7 @@ export class MockSim implements ISim {
     const def = UNITS[type]!;
     const id = this.state.nextId++;
     const hero: HeroData | null = def.role === 'hero'
-      ? { name: `Gontran l’Hésitant ${id}`, level: 1 + (id % 4), xp: 30, weapon: id % 3, armor: 1, potions: id % 3, trinket: id % 2, kills: id % 7, greed: 35, courage: 85, curiosity: 25, loyalty: 80, abilityCd: [0, 0], untaxed: 0, item: null, extraCd: [] }
+      ? { name: `Gontran l’Hésitant ${id}`, level: 1 + (id % 4), xp: 30, weapon: id % 3, armor: 1, potions: id % 3, trinket: id % 2, kills: id % 7, greed: 35, courage: 85, curiosity: 25, loyalty: 80, abilityCd: [0, 0], untaxed: 0, item: null, extraCd: [], mastery: null, masteryBy: 0 }
       : null;
     const u: Unit = { id, type, owner, x, y, px: x, py: y, face: 1, hp: def.hp * 0.8, maxHp: def.hp, activity, target: 0, dx: -1, dy: -1, path: [], cooldown: 0, thinkAt: 0, effects: [], home: 0, inside: 0, gold: hero ? 64 : 0, expireAt: 0, hurtAt: -9999, hero };
     this.state.units.push(u);
@@ -166,6 +166,7 @@ export class MockSim implements ISim {
       case 'resurrect': { const palace = this.building(p.palace); if (palace && !reject(this.canResurrect(slot, c.hero))) palace.queue.push({ kind: 'resurrect', what: String(c.hero), ticksLeft: 250, ticksTotal: 250, paid: this.resurrectCost() }); return; }
       case 'edict': { if (reject(this.canEdict(slot, c.id))) return; const d = DOCTRINES[c.id]!; pay(d.cost); p.edict = { id: c.id, ticksLeft: d.ticks, ticksTotal: d.ticks, paid: d.cost }; return; }
       case 'edictCancel': { p.gold += p.edict?.paid ?? 0; p.edict = null; return; }
+      case 'mastery': { const u = this.unit(c.hero)!; if (reject(this.masteryOffer(c.hero)?.includes(c.pick) ? { ok: true } : { ok: false, reason: 'invalid' })) return; u.hero!.mastery = c.pick; this.emit({ t: 'mastered', id: u.id, ability: c.pick }); return; }
       case 'giveItem': {
         if (reject(this.canGive(slot, c.item, c.hero))) return;
         const h = this.unit(c.hero)!.hero!, ability = ITEMS[c.item]!.ability;
@@ -297,8 +298,9 @@ export class MockSim implements ISim {
   }
   heroAbilities(id: number): readonly string[] {
     const u = this.unit(id)!, item = u.hero?.item ? ITEMS[u.hero.item]?.ability : null;
-    return [...UNITS[u.type]!.abilities, ...this.modsOf(u.owner).filter((m) => m.ability && m.who?.includes(u.type)).map((m) => m.ability!), ...(item ? [item] : [])];
+    return [...UNITS[u.type]!.abilities, ...this.modsOf(u.owner).filter((m) => m.ability && m.who?.includes(u.type)).map((m) => m.ability!), ...(u.hero?.mastery ? [u.hero.mastery] : []), ...(item ? [item] : [])];
   }
+  masteryOffer(id: number): readonly [string, string] | null { const u = this.unit(id); return u?.hero && u.hero.mastery === null && u.hero.level >= MASTERY_LEVEL ? MASTERIES[u.type]! : null; }
   royalProgress(slot: Slot): { have: number; need: number } | null {
     const q = this.player(slot).royalQuest;
     return q && { have: q.base, need: q.need };

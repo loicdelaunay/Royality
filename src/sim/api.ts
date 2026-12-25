@@ -67,6 +67,8 @@ export interface ISim {
   realmMod(slot: Slot, k: ModKey, who?: string): number;
   /** Idem pour un héros, objet compris. */
   heroMod(id: EntityId, k: ModKey): number;
+  /** Les deux maîtrises entre lesquelles ce héros attend un choix, ou null. */
+  masteryOffer(id: EntityId): readonly [AbilityId, AbilityId] | null;
   /** Capacités d'un héros : celles de sa classe, puis des édits et de l'objet. */
   heroAbilities(id: EntityId): readonly AbilityId[];
   /** Avancement de la quête personnelle. */

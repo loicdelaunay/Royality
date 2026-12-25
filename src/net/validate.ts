@@ -51,6 +51,7 @@ export function parseCommand(v: unknown, system: boolean): Command | null {
     case 'gift': return isInt(v.to, 0, MAX_PLAYERS - 1) && gold !== null ? { t: 'gift', to: v.to, gold } : null;
     case 'edict': return isId(v.id) ? { t: 'edict', id: v.id } : null;
     case 'edictCancel': return { t: 'edictCancel' };
+    case 'mastery': return isId(v.pick) && isInt(v.hero, 0, MAX_ID) ? { t: 'mastery', hero: v.hero, pick: v.pick } : null;
     case 'giveItem': return isId(v.item) && isInt(v.hero, 0, MAX_ID) ? { t: 'giveItem', item: v.item, hero: v.hero } : null;
     case 'ping': return x !== null && y !== null ? { t: 'ping', x, y } : null;
     case 'surrender': return { t: 'surrender' };

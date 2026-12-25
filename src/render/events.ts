@@ -82,6 +82,7 @@ export function handleEvent(c: Ctx, s: Systems, e: SimEvent): void {
       break;
     }
     case 'itemDropped': if (seen(c, e.x, e.y)) s.relics.dropped(c, fx, e.x, e.y); break;
+    case 'mastered': { const v = units.views.get(e.id); if (v?.onScreen && v.vis > 0.5) fx.levelUp(c, e.id, v.x, v.y); break; }
     case 'itemGiven': { const u = c.sim.unit(e.hero); if (u) s.relics.given(c, fx, e.slot, e.item, e.hero, seen(c, u.x, u.y)); break; }
     case 'itemGained': if (e.item) s.relics.gained(c, fx, e.slot, e.item, e.x, e.y, seen(c, e.x, e.y)); break;
     case 'itemReturned': s.relics.returned(c, fx, e.slot, e.item, e.x, e.y, seen(c, e.x, e.y)); break;

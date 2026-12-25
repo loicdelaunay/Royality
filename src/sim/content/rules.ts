@@ -47,6 +47,10 @@ export const RULES = {
   /** Quête personnelle : remise à 2 min 30, avant le premier objectif disputé : l'armée la plus forte n'est pas la première servie. La suivante 8 min après une réussite ; deux au plus par partie. */
   royalFirstTick: 150 * S, royalEveryTicks: 480 * S, royalMax: 2,
   dropRadius: 1.1, dropReturnTicks: 90 * S,
+  /** Expérience d'un héros qui aide : par PV rendu, et par protection ou élan donné à un allié. */
+  healXp: 0.3, aidXp: 5,
+  /** Temps laissé au joueur pour choisir une maîtrise. */
+  masteryTicks: 60 * S,
   rebirthTicks: 240 * S, rebirthHp: 0.6,
   tyrantGoldPerMinute: 150,
 } as const;

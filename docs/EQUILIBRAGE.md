@@ -95,3 +95,7 @@ Derniers chiffres (25/12/2026, avec des IA qui se servent des édits ; 12 à 32 
 - m07 est une mission d'épargne : le joueur Facile, qui dépense peu, y réussit mieux qu'en escarmouche.
 - m09 se joue en un vol réussi (7 à 9 min) ou en une guerre longue (jusqu'à 40 min) si le premier essai échoue ; la cour se rendort après 45 s de calme.
 - Leviers : tailles de bandes et horaires dans `missions/act*.ts`, `might` et `CRUST` pour l'encre des actes III et IV, `difficulty.ts` pour les réglages.
+
+## Après l'ajout des maîtrises (0.3.0)
+
+480 duels, niveau Normal, graine 9100 : médiane 19,1 min, tous finis par siège. Humains 56 %, Elfes 48 %, Nains 52 %, Morts-vivants 44 % (±6). Premier objet légendaire : 65 % de victoires, 61 % à or comparable. Les héros de soutien des IA restent peu nombreux et de bas niveau (1,4 à 1,9 en moyenne).

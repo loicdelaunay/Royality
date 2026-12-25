@@ -9,7 +9,7 @@ import { Terrain, type Building, type BuildingRole, type Flag, type HeroData, ty
 const NAMES = ['Tancrède le Tardif', 'Dame Isaure', 'Gontran', 'Pétronille', 'Barnabé', 'Radegonde'];
 
 /** Fiche d'un héros aguerri, prête à jouer. */
-export const heroSheet = (type: UnitTypeId, id: number): HeroData => ({ name: NAMES[id % NAMES.length]!, level: 3 + (id % 5), xp: 0, weapon: 2, armor: 2, potions: 2, trinket: 1, kills: 0, greed: 90, courage: 98, curiosity: 40, loyalty: 95, abilityCd: UNITS[type]!.abilities.map((_, i) => 5 + ((id * 7 + i * 13) % 25)), untaxed: 0, item: null, extraCd: [] });
+export const heroSheet = (type: UnitTypeId, id: number): HeroData => ({ name: NAMES[id % NAMES.length]!, level: 3 + (id % 5), xp: 0, weapon: 2, armor: 2, potions: 2, trinket: 1, kills: 0, greed: 90, courage: 98, curiosity: 40, loyalty: 95, abilityCd: UNITS[type]!.abilities.map((_, i) => 5 + ((id * 7 + i * 13) % 25)), untaxed: 0, item: null, extraCd: [], mastery: null, masteryBy: 0 });
 
 /** Retouches possibles avant tournage, sur l'état JSON d'une partie. */
 export class Stage {

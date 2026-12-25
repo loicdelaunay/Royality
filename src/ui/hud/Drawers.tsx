@@ -137,6 +137,7 @@ function HeroesDrawer(): JSX.Element {
           <li key={r.id}><button type="button" class="h-row" aria-pressed={follow === r.id} aria-label={`${t('hud.heroes.follow', { name: r.name })}. ${t('hud.heroes.level', { n: r.level })}. ${r.activity}`} onClick={() => hud.followUnit(r.id)}>
             <Portrait type={r.type} hex={hex} level={r.level} />
             <span class="h-row__text"><strong>{r.name}</strong><Bar value={r.hp} label={t('hud.sel.hp', { hp: `${r.hp}\u00a0%`, max: `100\u00a0%` })} /><small class={r.flag ? 'h-onflag' : ''}>{r.activity}</small></span>
+            {r.offer && <span class="h-row__pick">{t('hud.mastery.pick')}</span>}
             {r.item && <span class="h-row__item" title={itemName(r.item)}><SpriteImg id={`i/item_${r.item}`} size={2} alt={itemName(r.item)} /></span>}
           </button></li>
         ))}

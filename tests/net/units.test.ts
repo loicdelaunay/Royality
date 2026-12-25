@@ -212,7 +212,8 @@ describe('contrôle des messages', () => {
     expect(parseCommand({ t: 'edict', id: 'human_war2a', x: 1 }, false)).toEqual({ t: 'edict', id: 'human_war2a' });
     expect(parseCommand({ t: 'edictCancel', id: 4 }, false)).toEqual({ t: 'edictCancel' });
     expect(parseCommand({ t: 'giveItem', item: 'dragon_egg', hero: 12, to: 3 }, false)).toEqual({ t: 'giveItem', item: 'dragon_egg', hero: 12 });
-    for (const bad of [{ t: 'edict', id: 4 }, { t: 'edict', id: 'a b' }, { t: 'edict' }, { t: 'giveItem', item: 'dragon_egg' }, { t: 'giveItem', item: {}, hero: 1 }, { t: 'giveItem', item: 'x', hero: -1 }, { t: 'giveItem', item: 'x', hero: 1.5 }]) expect(parseCommand(bad, true)).toBeNull();
+    expect(parseCommand({ t: 'mastery', hero: 4, pick: 'encore', x: 1 }, false)).toEqual({ t: 'mastery', hero: 4, pick: 'encore' });
+    for (const bad of [{ t: 'mastery', hero: 4 }, { t: 'mastery', hero: -1, pick: 'encore' }, { t: 'edict', id: 4 }, { t: 'edict', id: 'a b' }, { t: 'edict' }, { t: 'giveItem', item: 'dragon_egg' }, { t: 'giveItem', item: {}, hero: 1 }, { t: 'giveItem', item: 'x', hero: -1 }, { t: 'giveItem', item: 'x', hero: 1.5 }]) expect(parseCommand(bad, true)).toBeNull();
   });
   it('option des légendes conservée, campagne écartée du réseau', () => {
     const base = { startGold: 1500, monsters: 'normal', fog: true };

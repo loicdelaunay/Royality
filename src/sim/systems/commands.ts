@@ -8,6 +8,7 @@ import { canEdict, cancelEdict, startEdict } from './legends.ts';
 import { realmMod } from './mods.ts';
 import { halt } from './move.ts';
 import { idleRival, placementOf } from './placement.ts';
+import { canMaster, master } from './mastery.ts';
 import { canGive, giveItem } from './relics.ts';
 import { canBuild, canCastAt, canFlag, canRecruit, canResearch, canResurrect, canUpgrade, flagLike, no, priceOf, resurrectCost, resurrectSite } from './rules.ts';
 import { castSpell, spellDef } from './spells.ts';
@@ -118,6 +119,11 @@ function apply(w: World, slot: Slot, c: Command): Verdict {
       return v;
     }
     case 'edictCancel': return cancelEdict(w, slot);
+    case 'mastery': {
+      const v = canMaster(w, slot, c.hero, c.pick);
+      if (v.ok) master(w, w.units.get(c.hero)!, c.pick);
+      return v;
+    }
     case 'giveItem': {
       const v = canGive(w, slot, c.item, c.hero);
       if (v.ok) giveItem(w, slot, c.item, c.hero);

@@ -218,6 +218,8 @@ export interface HeroData {
   item: ItemId | null;
   /** Recharges des capacités venues d'un objet ou d'un édit : [capacité, ticks restants]. */
   extraCd: [AbilityId, number][];
+  mastery: AbilityId | null;     // compétence choisie au niveau de maîtrise
+  masteryBy: number;             // tick où il choisira lui-même ; 0 = choix pas encore ouvert
 }
 
 export interface DeadHero {
@@ -383,6 +385,7 @@ export type Command =
   | { t: 'gift'; to: Slot; gold: number }              // allié uniquement
   | { t: 'edict'; id: DoctrineId }                     // lance la préparation d'un édit
   | { t: 'edictCancel' }                               // rembourse
+  | { t: 'mastery'; hero: EntityId; pick: AbilityId } // une des deux maîtrises de sa classe
   | { t: 'giveItem'; item: ItemId; hero: EntityId }    // du trésor vers un héros ; son objet précédent revient au trésor
   | { t: 'ping'; x: number; y: number }
   | { t: 'surrender' }
@@ -426,6 +429,7 @@ export type SimEvent =
   | { t: 'rejected'; slot: Slot; reason: RejectReason }
   | { t: 'edictDone'; slot: Slot; id: DoctrineId }
   | { t: 'itemGained'; slot: Slot; item: ItemId; x: number; y: number }      // arrive au trésor
+  | { t: 'masteryReady'; id: EntityId } | { t: 'mastered'; id: EntityId; ability: AbilityId }
   | { t: 'itemGiven'; slot: Slot; item: ItemId; hero: EntityId }             // confié ou ramassé
   | { t: 'itemDropped'; id: EntityId; item: ItemId; x: number; y: number }
   | { t: 'itemReturned'; slot: Slot; item: ItemId; x: number; y: number }    // personne ne l'a ramassé
@@ -531,7 +535,11 @@ export interface AbilityDef {
     | { k: 'status'; status: EffectKind; mag: number; ticks: number; radius: number; on: 'enemy' | 'ally' | 'self' }
     | { k: 'summon'; unit: UnitTypeId; count: number; ticks: number }
     | { k: 'charge'; amount: number; stun: number }
-    | { k: 'drain'; amount: number };
+    | { k: 'drain'; amount: number }
+    | { k: 'steal'; gold: number }   // l'or du royaume adverse ; la moitié dans les poches d'un monstre
+    | { k: 'blink'; range: number }; // vers les siens, à cette distance au plus
+  /** Effets de plus, sur la même cible et au même endroit. */
+  also?: readonly AbilityDef['effect'][];
 }
 
 export interface UnitDef {

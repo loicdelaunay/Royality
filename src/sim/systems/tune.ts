@@ -1,5 +1,5 @@
 /** Changements de modificateurs en cours de partie. Les PV suivent leur nouveau maximum : la proportion restante ne bouge pas. */
-import type { ItemId, ModKey, Slot, Unit } from '../types.ts';
+import type { AbilityId, ItemId, ModKey, Slot, Unit } from '../types.ts';
 import { modVar, sheetOf } from './mods.ts';
 import { bMaxHp, done, maxHpOf } from './stats.ts';
 import type { World } from './world.ts';
@@ -34,6 +34,11 @@ export function equip(w: World, u: Unit, item: ItemId | null): ItemId | null {
   w.rebind(u);
   setMax(u, maxHpOf(u.type, h, sheetOf(u).hp));
   return old;
+}
+/** Un héros apprend sa maîtrise. */
+export function learn(w: World, u: Unit, ability: AbilityId): void {
+  u.hero!.mastery = ability; u.hero!.masteryBy = 0;
+  w.rebind(u);
 }
 /** Règle un camp en pleine mission (voir `modVar`). 0 efface le réglage. */
 export function setMod(w: World, slot: Slot, k: ModKey, v: number, who = ''): void {

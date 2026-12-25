@@ -226,6 +226,11 @@ const e: Entries = {
   'sel.seeFlag': ['Voir', 'See'],
   'sel.loot': ['Butin : {gold} or', 'Loot: {gold} gold'],
 
+  'mastery.title': ['Maîtrise : l\'une ou l\'autre', 'Mastery: one or the other'],
+  'mastery.wait': ['Sans réponse, ce héros choisira selon son caractère dans {t}.', 'Without an answer, this hero will choose according to temperament in {t}.'],
+  'mastery.pick': ['À choisir', 'Your pick'],
+  'mastery.ready': ['{hero} peut apprendre une maîtrise : à vous de choisir', '{hero} can learn a mastery: the choice is yours'],
+  'mastery.done': ['{hero} apprend : {ability}', '{hero} learns: {ability}'],
   'hero.follow': ['Suivre', 'Follow'],
   'hero.unfollow': ['Ne plus suivre', 'Stop following'],
   'hero.xp': ['Expérience : {n} %', 'Experience: {n}%'],

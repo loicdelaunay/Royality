@@ -1,3 +1,4 @@
+import { masteryList } from './masteries.ts';
 import type { AbilityDef, UnitDef, UnitTypeId, RaceId } from '../types.ts';
 
 const S = 10; // ticks par seconde
@@ -61,7 +62,7 @@ const abilityList: AbilityDef[] = [
   { id: 'ground_slam', minLevel: 1, cooldown: 12 * S, range: 2, trigger: 'enemyCluster', effect: { k: 'damage', amount: 28, radius: 2.2, type: 'blunt' } },
   { id: 'fire_breath', minLevel: 1, cooldown: 10 * S, range: 4.5, trigger: 'enemyInRange', effect: { k: 'damage', amount: 34, radius: 2, type: 'magic' } },
 ];
-export const ABILITIES: Record<string, AbilityDef> = Object.fromEntries(abilityList.map((a) => [a.id, a]));
+export const ABILITIES: Record<string, AbilityDef> = Object.fromEntries([...abilityList, ...masteryList].map((a) => [a.id, a]));
 
 // ───────────────────────────── Unités ─────────────────────────────
 type HeroSeed = Omit<UnitDef, 'role' | 'xp' | 'bounty' | 'radius' | 'growth'> & { growth?: number };

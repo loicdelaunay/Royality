@@ -8,7 +8,7 @@ import { retune } from './systems/tune.ts';
 import { setupScenario } from './scenario/index.ts';
 import { updateSight } from './systems/sight.ts';
 
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 
 /** Objectifs disputés et quêtes personnelles : en escarmouche, sauf si le salon les a coupés. */
 const legends = (c: MatchConfig): boolean => c.options.legends !== false && !c.scenario;
@@ -114,7 +114,7 @@ export function hashState(s: SimState): number {
     num(u.cooldown); num(u.thinkAt); num(u.inside); num(u.home); num(u.gold); int(u.effects.length);
     for (const e of u.effects) { str(e.kind); num(e.mag); num(e.until); }
     const o = u.hero;
-    if (o) { num(o.xp); int(o.level); int(o.weapon); int(o.armor); int(o.potions); int(o.trinket); num(o.untaxed); for (const c of o.abilityCd) num(c); str(o.item ?? ''); for (const [a, c] of o.extraCd) { str(a); num(c); } }
+    if (o) { num(o.xp); int(o.level); int(o.weapon); int(o.armor); int(o.potions); int(o.trinket); num(o.untaxed); for (const c of o.abilityCd) num(c); str(o.item ?? ''); str(o.mastery ?? ''); num(o.masteryBy); for (const [a, c] of o.extraCd) { str(a); num(c); } }
   }
   for (const f of s.flags) { num(f.id); num(f.gold); num(f.x); num(f.y); int(f.shares.length); for (const [a, b] of f.shares) { num(a); num(b); } }
   for (const p of s.projectiles) { num(p.id); num(p.dst); num(p.hitsAt); num(p.damage); }

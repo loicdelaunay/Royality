@@ -40,6 +40,8 @@ function effectSound(e: SpellDef['effect'] | AbilityDef['effect']): SfxName | nu
     case 'summon': case 'raise': case 'recall': return 'fx.summon';
     case 'charge': return 'hit.blunt';
     case 'drain': return 'fx.debuff';
+    case 'steal': return 'coin.small';
+    case 'blink': return 'fx.buff';
     case 'status': return e.on === 'enemy' ? 'fx.debuff' : 'fx.buff';
     case 'zone': return e.zone === 'quake' ? 'fx.boom' : e.zone === 'plague' || e.zone === 'thorns' ? 'fx.debuff' : 'fx.buff';
     case 'reveal': return null;

@@ -131,12 +131,13 @@ export function useAbility(c: Ctx, fx: Effects, id: AbilityId, src: EntityId, x:
   const def = ABILITIES[id];
   if (!def || useLegend(c, fx, id, src, x, y, radius)) return;
   const u = c.sim.unit(src), e = def.effect, art = SPECIAL[id], r = Math.max(0.9, radius);
+  if (def.also) for (const o of def.also) if (o.k === 'status') { const s = STATUS_FX[o.status], self = o.on === 'self' && u; burst(c, fx, s.art, self ? u.x : x, self ? u.y : y, Math.max(0.4, o.radius * 0.7), 5, s.size, 1.5, 0, 0.8); }
   switch (e.k) {
     case 'damage':
-      if (id === 'fireball' || id === 'bomb' || id === 'fire_breath') { fx.boom(c, x, y, r, true); if (id === 'fire_breath' && u) stream(fx, u.x, u.y, x, y); }
-      else if (id === 'ground_slam' || id === 'sunder') { fx.shock(c, x, y, r * 1.2, EARTH, 0.45); burst(c, fx, 'rock', x, y, r, 8, 0.3, 3.6, 10); c.cam.shake(0.05); fx.play(3, (k, t) => k.decals.put(DECAL.image, x, y, r, r, x, 0, 0, 0.34, 0.25, 0.18, 0.85 * clamp01(3 - t), k.atlas.get('crack'))); }
-      else if (id === 'whirl') { fx.play(0.4, (k, t) => { for (let i = 0; i < 3; i++) { const a = t * 18 + (i * TAU) / 3; k.world.put(k.atlas.get('slash'), x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, 0.5, 0.9, 0.9, a, 0.3, 1, 1, 1, 1); } }); }
-      else if (id === 'wail') { fx.shock(c, x, y, r, SPECTRAL, 0.5); fx.shock(c, x, y, r * 0.6, SPECTRAL, 0.35); burst(c, fx, 'ghost', x, y, r, 3, 0.5, 1.4, 0); }
+      if (id === 'fireball' || id === 'bomb' || id === 'sky_pebble' || id === 'grand_finale' || id === 'site_bolt' || id === 'fire_breath') { fx.boom(c, x, y, r, true); if (id === 'fire_breath' && u) stream(fx, u.x, u.y, x, y); }
+      else if (id === 'ground_slam' || id === 'sunder' || id === 'downstairs_neighbours') { fx.shock(c, x, y, r * 1.2, EARTH, 0.45); burst(c, fx, 'rock', x, y, r, 8, 0.3, 3.6, 10); c.cam.shake(0.05); fx.play(3, (k, t) => k.decals.put(DECAL.image, x, y, r, r, x, 0, 0, 0.34, 0.25, 0.18, 0.85 * clamp01(3 - t), k.atlas.get('crack'))); }
+      else if (id === 'whirl' || id === 'curtain_call' || id === 'fresh_scythe') { fx.play(0.4, (k, t) => { for (let i = 0; i < 3; i++) { const a = t * 18 + (i * TAU) / 3; k.world.put(k.atlas.get('slash'), x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, 0.5, 0.9, 0.9, a, 0.3, 1, 1, 1, 1); } }); }
+      else if (id === 'wail' || id === 'higher_c') { fx.shock(c, x, y, r, SPECTRAL, 0.5); fx.shock(c, x, y, r * 0.6, SPECTRAL, 0.35); burst(c, fx, 'ghost', x, y, r, 3, 0.5, 1.4, 0); }
       else if (id === 'volley') { for (let i = 0; i < 9; i++) { const a = i * 2.4, q = r * Math.sqrt(i / 9); fx.play(0.3, (k, t) => { const h = 4 * (1 - t / 0.26); k.world.put(k.atlas.get('leafDart'), x + Math.cos(a) * q, y + Math.sin(a) * q, Math.max(0.15, h), 0.5, 0.5, 1.35, 0.1, 1, 1, 1, 1); }, i * 0.03); } }
       else burst(c, fx, art ?? 'star', x, y, 0.5, 4, 0.36, 2, 5, 0.6);
       break;
@@ -150,6 +151,8 @@ export function useAbility(c: Ctx, fx: Effects, id: AbilityId, src: EntityId, x:
     case 'summon': fx.shock(c, x, y, 1, SPECTRAL, 0.45); burst(c, fx, 'bone', x, y, 0.6, 5, 0.28, 3, 9); burst(c, fx, 'rune0', x, y, 0.5, 3, 0.3, 1.4, 0); break;
     case 'charge': fx.shock(c, x, y, 1.1, EARTH, 0.35); burst(c, fx, 'puffWhite', x, y, 0.6, 6, 0.34, 0.8, 0, 0.7); fx.word(c, 'pow', x, y, 1.6, 0.75); break;
     case 'drain': if (u) stream(fx, x, y, u.x, u.y, 'heart'); break;
+    case 'steal': if (u) stream(fx, x, y, u.x, u.y, 'coin'); break;
+    case 'blink': burst(c, fx, 'puffWhite', x, y, 0.6, 10, 0.45, 1.2, 0, 0.8); fx.play(0.12, () => { /* le temps d'arriver */ }); if (u) { fx.shock(c, u.x, u.y, 1.2, SPECTRAL, 0.5); burst(c, fx, 'star', u.x, u.y, 0.5, 6, 0.36, 2, 5, 0.6); } break;
   }
 }
 /** File de petites images d'un point à un autre. */

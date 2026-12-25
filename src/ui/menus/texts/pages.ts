@@ -123,6 +123,7 @@ export const pages: Entries = {
   'races.sanctum': ['{name}, niveau {n}', '{name}, level {n}'],
   'races.cooldown': ['Recharge {n} s', '{n}s cooldown'],
   'races.level': ['niveau {n}', 'level {n}'],
+  'races.mastery': ['Au niveau {n}, une maîtrise au choix', 'At level {n}, one mastery of your choice'],
   'races.free': ['Offert', 'Free'],
   'races.recruits': ['Recrute : {name}', 'Recruits: {name}'],
   'races.play': ['Jouer cette race', 'Play this race'],

@@ -6,3 +6,4 @@ export * from './colors.ts';
 export * from './mods.ts';
 export * from './doctrines.ts';
 export * from './items.ts';
+export * from './masteries.ts';

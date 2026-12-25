@@ -9,7 +9,7 @@ import { Bar, Cost, Portrait } from './bits.tsx';
 import { BountyBox, Stats } from './Bounty.tsx';
 import { BuildingBody } from './BuildingCard.tsx';
 import { selectionVM, type FlagVM, type OwnerVM, type SelectionVM, type UnitVM } from './derive.ts';
-import { num, percent } from './format.ts';
+import { num, percent, wait } from './format.ts';
 import { itemName, unitDesc } from './names.ts';
 import { Scores } from './Goals.tsx';
 import { useHud, useSim } from './state.ts';
@@ -98,6 +98,7 @@ function HeroBody({ u, h }: { u: UnitVM; h: NonNullable<UnitVM['hero']> }): JSX.
   return (
     <>
       <div class="h-xp"><Bar tone="night" value={h.xp} label={t('hud.hero.xp', { n: h.xp })} /></div>
+      {h.offer && <MasteryBlock hero={u.id} offer={h.offer} left={h.offerLeft} />}
       {h.item ? <ItemBlock item={h.item} power={h.power} /> : own && <GiveHint hero={u.id} />}
       <ul class="h-gear" aria-label={t('hud.hero.gear')}>
         <Gear icon="weapon" name={t('hud.hero.weapon')} tier={h.weapon} />
@@ -123,6 +124,18 @@ function HeroBody({ u, h }: { u: UnitVM; h: NonNullable<UnitVM['hero']> }): JSX.
         })}</ul>
       </section>
     </>
+  );
+}
+/** Choix de la maîtrise : deux cartes, l'une ou l'autre. */
+function MasteryBlock({ hero, offer, left }: { hero: number; offer: readonly [string, string]; left: number }): JSX.Element {
+  const hud = useHud();
+  return (
+    <section class="h-mastery" data-testid="mastery"><h3>{t('hud.mastery.title')}</h3>
+      <div class="h-mastery__pair">{offer.map((id) => (
+        <button key={id} type="button" class="h-mastery__card" data-testid={`mastery-${id}`} onClick={() => hud.send({ t: 'mastery', hero, pick: id })}>
+          <strong>{t(`ability.${id}.name`)}</strong><span>{t(`ability.${id}.desc`)}</span></button>))}</div>
+      <p class="h-desc">{t('hud.mastery.wait', { t: wait(left) })}</p>
+    </section>
   );
 }
 function Gear({ icon, name, tier }: { icon: string; name: string; tier: number }): JSX.Element {

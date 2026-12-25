@@ -1,4 +1,5 @@
 /** Boucle des unités : temps de recharge, réflexion, action, selon le rôle. */
+import { tickMastery } from './mastery.ts';
 import type { HeroData, Unit } from '../types.ts';
 import { actBuilder, actCaravan, actCollector, actGuard, actSummon, thinkBuilder, thinkCollector, thinkGuard, thinkSummon } from './civilians.ts';
 import { actHero } from './heroAct.ts';
@@ -41,6 +42,7 @@ export function tickUnits(w: World): void {
     if (u.hero) {
       for (let k = 0; k < u.hero.abilityCd.length; k++) if (u.hero.abilityCd[k]! > 0) u.hero.abilityCd[k]!--;
       if (u.hero.extraCd.length > 0) cool(u.hero);
+      if (u.hero.mastery === null) tickMastery(w, u);
     }
     if (u.effects.length > 0) {
       if (has(u, 'stun', t)) continue;

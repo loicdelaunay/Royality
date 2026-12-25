@@ -2,6 +2,7 @@
 import { effect, signal, untracked, type Signal } from '@preact/signals';
 import type { GameSession, GameView } from '../../game/contracts.ts';
 import { spriteUrl } from '../../assets/url.ts';
+import { t } from '../../i18n/index.ts';
 import { BUILD_MENU, HEROES_BY_RACE, RESEARCH, buildingId } from '../../sim/content/index.ts';
 import type { SimEvent } from '../../sim/types.ts';
 import { expose } from '../debug.ts';
@@ -130,6 +131,7 @@ export class Stage {
       else if (e.t === 'rejected' && e.slot === me) hud.toast(`hud.reject.${e.reason}`, 'bad', undefined, true); // le son est déjà joué par l'audio
       else if (e.t === 'ping' && (e.slot === me || hud.sim.isAlly(me, e.slot))) { hud.pings.push({ x: e.x, y: e.y, slot: e.slot, at: now }); hud.queue.last = { x: e.x, y: e.y }; }
       else if ((e.t === 'itemGiven' || e.t === 'itemReturned') && !watching) this.found(e);
+      else if ((e.t === 'masteryReady' || e.t === 'mastered') && !watching) this.mastery(e);
       else if (e.t === 'buildingPlaced' && e.owner === me && hud.sim.building(e.id)?.progress === 0) hud.placed(e.id);
     }
     desk.events(list, now);
@@ -143,6 +145,14 @@ export class Stage {
     if (e.slot === hud.slot && hud.treasury.sent === e.item) hud.treasury.sent = null;
     else if (u && e.slot === hud.slot) hud.toast('hud.item.picked', 'good', { hero: unitLabel(u), item });
     else if (u && !hud.sim.isAlly(e.slot, hud.slot) && hud.sim.isVisible(hud.team, u.x, u.y)) hud.toast('hud.item.taken', 'bad', { name: hud.sim.player(e.slot).name, item });
+  }
+
+  /** Un héros attend un choix ; ou il a fini par choisir lui-même. */
+  private mastery(e: Extract<SimEvent, { t: 'masteryReady' | 'mastered' }>): void {
+    const { hud } = this, u = hud.sim.unit(e.id);
+    if (!u || u.owner !== hud.slot) return;
+    if (e.t === 'masteryReady') hud.toast('hud.mastery.ready', 'good', { hero: unitLabel(u) });
+    else hud.toast('hud.mastery.done', 'good', { hero: unitLabel(u), ability: t(`ability.${e.ability}.name`) });
   }
 
   /** Une démolition voulue fait le même bruit qu'une perte ; seules les pertes entrent dans les statistiques. */

@@ -1,11 +1,13 @@
 /** Capacités des héros, monstres et invocations. */
-import { ABILITIES, UNITS } from '../content/index.ts';
-import type { AbilityDef, Building, DamageType, EffectKind, ProjectileKind, Unit } from '../types.ts';
+import { ABILITIES, RULES, UNITS } from '../content/index.ts';
+import { NEUTRAL, type AbilityDef, type Building, type DamageType, type EffectKind, type ProjectileKind, type Slot, type Unit } from '../types.ts';
 import { attackTicks, shoot, splash, strike, targetable, vsWalls } from './combat.ts';
+import { heroGold, heroXp } from './death.ts';
 import { addEffect, healUnit } from './effects.ts';
 import { realmMod, sheetOf, type Sheet } from './mods.ts';
+import { halt } from './move.ts';
 import { setCd } from './relics.ts';
-import { bDef, effectMul, has, levelMul, monsterGrowth, unitDef } from './stats.ts';
+import { bCx, bCy, bDef, effectMul, has, levelMul, monsterGrowth, unitDef } from './stats.ts';
 import { dist } from './spatial.ts';
 import type { World } from './world.ts';
 
@@ -120,7 +122,10 @@ function cast(w: World, u: Unit, m: Sheet, i: number, a: AbilityDef, tu: Unit | 
   const n = tb ? bDef(tb).size : 0, wx = tb && extra ? Math.max(tb.x + 0.5, Math.min(tb.x + n - 0.5, u.x)) : tb ? tb.x + 1 : 0, wy = tb && extra ? Math.max(tb.y + 0.5, Math.min(tb.y + n - 0.5, u.y)) : tb ? tb.y + 1 : 0;
   const x = own ? px : tu ? tu.x : wx, y = own ? py : tu ? tu.y : wy;
   w.emit({ t: 'ability', src: u.id, ability: a.id, x, y, radius: r });
-  switch (e.k) {
+  apply(e, r);
+  for (const o of a.also ?? []) apply(o, 'radius' in o ? o.radius : 0);
+
+  function apply(e: AbilityDef['effect'], r: number): void { switch (e.k) {
     case 'damage':
       if (r > 0 && own) splash(w, u.x, u.y, r, e.amount * hit, e.type, u.owner, u.id, vsWalls(u), 0);
       else if (tu && (a.range > 2 || dist(u.x, u.y, tu.x, tu.y) > 3)) shoot(w, u, shotKind(u, a, e.type), tu.id, tu.x, tu.y, e.amount * hit, e.type, r);
@@ -128,9 +133,9 @@ function cast(w: World, u: Unit, m: Sheet, i: number, a: AbilityDef, tu: Unit | 
       else strike(w, u, e.amount * hit, e.type, tu, tb, m.vsBuilding);
       break;
     case 'heal':
-      if (r > 0) onUnits(w, u, own ? u.x : x, own ? u.y : y, r, 'ally', (o) => healUnit(w, o, e.amount * mul)); else if (tu) healUnit(w, tu, e.amount * mul);
+      if (r > 0) onUnits(w, u, own ? u.x : x, own ? u.y : y, r, 'ally', (o) => aid(w, u, o, healUnit(w, o, e.amount * mul) * RULES.healXp)); else if (tu) aid(w, u, tu, healUnit(w, tu, e.amount * mul) * RULES.healXp);
       break;
-    case 'status': status(w, u, e, tu, own ? u.x : x, own ? u.y : y); break;
+    case 'status': status(w, u, e, tu, own ? u.x : x, own ? u.y : y); if (e.on === 'ally' && e === a.effect) aid(w, u, tu ?? u, RULES.aidXp); break;
     case 'summon':
       for (let k = 0, lasting = realmMod(w, u.owner, 'summonTime'); k < e.count; k++) {
         const f = w.grid.nearestFree(px, py) ?? { x: Math.floor(px), y: Math.floor(py) };
@@ -155,7 +160,28 @@ function cast(w: World, u: Unit, m: Sheet, i: number, a: AbilityDef, tu: Unit | 
       healUnit(w, u, got);
       break;
     }
-  }
+    case 'steal': rob(w, u, (tu ?? tb)?.owner ?? NEUTRAL, e.gold); break;
+    case 'blink': blink(w, u, e.range); break;
+  } }
+}
+/** Aider les siens fait grandir : sans cela, un soigneur resterait un débutant toute la partie. Se soigner soi-même ne compte pas. */
+const aid = (w: World, u: Unit, o: Unit, xp: number): void => { if (o !== u) heroXp(w, u, xp); };
+/** L'or change de poche : celui d'un royaume s'il en a, sinon la monnaie qui traîne chez un monstre. */
+function rob(w: World, u: Unit, from: Slot, gold: number): void {
+  if (from < 0) { heroGold(u, Math.round(gold / 2)); return; }
+  const p = w.player(from), n = Math.min(gold, Math.floor(p.gold));
+  p.gold -= n;
+  heroGold(u, n);
+}
+/** Vers le palais, à défaut vers sa guilde ; reste sur place si rien n'est libre. */
+function blink(w: World, u: Unit, range: number): void {
+  const b = w.palace(u.owner) ?? w.buildings.get(u.home);
+  if (!b) return;
+  const tx = bCx(b), ty = bCy(b), d = dist(u.x, u.y, tx, ty), k = d > 0 ? Math.min(range, Math.max(0, d - 3)) / d : 0;
+  const f = w.grid.nearestFree(u.x + (tx - u.x) * k, u.y + (ty - u.y) * k);
+  if (!f || dist(f.x + 0.5, f.y + 0.5, tx, ty) >= d) return;
+  u.x = u.px = f.x + 0.5; u.y = u.py = f.y + 0.5;
+  halt(u); u.target = 0; u.thinkAt = w.tick + 1;
 }
 
 function status(w: World, u: Unit, e: { status: EffectKind; mag: number; ticks: number; radius: number; on: 'enemy' | 'ally' | 'self' }, tu: Unit | undefined, x: number, y: number): void {

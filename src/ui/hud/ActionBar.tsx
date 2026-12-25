@@ -12,10 +12,12 @@ import { useHud, useSim, type Drawer } from './state.ts';
 function Tab({ id, icon, label, k, tone }: { id: Drawer; icon: string; label: string; k?: string; tone?: 'gold' }): JSX.Element {
   const hud = useHud();
   const on = hud.drawer.value === id;
+  const waiting = useSim((sim, h) => id === 'heroes' && !h.session.spectating.value && sim.state.units.some((u) => u.owner === h.slot && sim.masteryOffer(u.id) !== null));
   return (
     <button type="button" class={`k-btn h-act${tone ? ` k-btn--${tone}` : ''}`} aria-expanded={on} aria-pressed={on} data-tip={id} data-testid={`act-${id}`}
       title={k ? `${label} (${t('hud.act.key', { k })})` : label} onClick={() => hud.openDrawer(id)}>
       <Icon name={icon} size={1.9} /><span class="h-act__label">{label}</span>
+      {waiting && <i class="h-act__dot" role="img" aria-label={t('hud.mastery.pick')} />}
     </button>
   );
 }

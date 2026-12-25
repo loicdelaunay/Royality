@@ -29,6 +29,13 @@ Non réussi à temps : il disparaît, le suivant viendra. Le joueur y envoie ses
 
 Cible : 2 à 4 objets par partie de 20 minutes à deux royaumes.
 
+## Maîtrises
+- Au **niveau 5**, un héros apprend une maîtrise, à choisir entre deux propres à sa classe (`src/sim/content/masteries.ts`) : l'une attaque, l'autre protège, soigne ou ruse. Choix définitif.
+- Le joueur choisit dans la fiche du héros (pastille sur « Héros »). Sans réponse en une minute, le héros choisit : plus courageux que la moyenne de sa classe, il prend l'attaque. Les IA laissent leurs héros choisir ainsi.
+- Niveau 5 et non 7 : mesuré entre IA, le niveau 7 n'était atteint que par un ou deux héros, vers la 15e minute ; au niveau 5, 3 à 7 maîtrises par partie, dès la 6e.
+- Aider un allié (soin, protection) donne de l'expérience, `RULES.healXp` et `RULES.aidXp`.
+- Une maîtrise peut avoir plusieurs effets (`also`). « Voler » prend l'or du royaume adverse, jamais plus qu'il n'en a.
+
 ## 4. Campagne
 - 12 missions débloquées l'une après l'autre, 3 réglages (Conte, Normal, Héroïque) : ennemis ×0,75 / ×1 / ×1,3 en PV et dégâts, IA d'un niveau de moins ou de plus.
 - Une étoile par mission réussie, une par objectif secondaire (3 au plus). Les objectifs principaux ratés font échouer la mission.

@@ -121,10 +121,10 @@ export function activityText(sim: ISim, u: Unit): string {
 }
 
 // ───────────────────────────── Héros ─────────────────────────────
-export interface HeroRow { id: EntityId; type: string; name: string; level: number; hp: number; activity: string; flag: boolean; inside: boolean; item: ItemId | null }
+export interface HeroRow { id: EntityId; type: string; name: string; level: number; hp: number; activity: string; flag: boolean; inside: boolean; item: ItemId | null; /** Attend le choix de sa maîtrise. */ offer: boolean }
 export function heroRows(sim: ISim, slot: Slot): HeroRow[] {
   return sim.state.units.filter((u) => u.owner === slot && u.hero).map((u): HeroRow => ({
-    id: u.id, type: u.type, name: unitLabel(u), level: u.hero!.level, hp: percent(u.hp, u.maxHp), activity: activityText(sim, u), flag: FLAG_OF[u.activity] !== undefined, inside: u.inside !== 0, item: u.hero!.item,
+    id: u.id, type: u.type, name: unitLabel(u), level: u.hero!.level, hp: percent(u.hp, u.maxHp), activity: activityText(sim, u), flag: FLAG_OF[u.activity] !== undefined, inside: u.inside !== 0, item: u.hero!.item, offer: sim.masteryOffer(u.id) !== null,
   })).sort((a, b) => b.level - a.level || a.id - b.id);
 }
 export interface DeadRow { id: EntityId; type: string; name: string; level: number; cost: number; lock: Lock | null; progress: number | null }
@@ -165,7 +165,7 @@ export interface UnitVM {
   hero: null | {
     level: number; xp: number; weapon: number; gear: number; potions: number; trinket: boolean; kills: number;
     greed: number; courage: number; curiosity: number; loyalty: number; abilities: { id: AbilityId; ready: boolean; minLevel: number }[]; home: EntityId;
-    item: ItemId | null; power: PowerVM | null;
+    item: ItemId | null; power: PowerVM | null; offer: readonly [AbilityId, AbilityId] | null; offerLeft: number;
   };
 }
 export interface FlagVM { k: 'flag'; id: EntityId; kind: FlagKind; gold: number; /** Or rendu si on la retire. */ refund: number; target: string; owner: OwnerVM; followers: { id: EntityId; type: string; name: string }[]; lonely: Lonely }
@@ -247,6 +247,7 @@ function unitVM(sim: ISim, me: Slot, u: Unit, all: boolean): UnitVM {
         const own = def.abilities.indexOf(id), least = ABILITIES[id]?.minLevel ?? 1;
         return { id, minLevel: least, ready: h.level >= least && (own >= 0 ? h.abilityCd[own] ?? 0 : h.extraCd.find(([a]) => a === id)?.[1] ?? 0) <= 0 };
       }),
+      offer: owner.mine ? sim.masteryOffer(u.id) : null, offerLeft: h.masteryBy ? Math.max(0, h.masteryBy - sim.state.tick) : 0,
       item: h.item, power: owner.mine || owner.ally || all ? powerOf(u) : null,
     } : null,
   };

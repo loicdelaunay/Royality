@@ -7,6 +7,7 @@ import { settings } from '../store.ts';
 import { Logo } from '../theme/Logo.tsx';
 import { AccountTag } from './account/Tag.tsx';
 import { latestSave, resumeSaved } from './flow.ts';
+import { VersionLink } from './Changelog.tsx';
 import { canFullscreen, isFullscreen, toggleFullscreen } from './fullscreen.ts';
 import { canInstall, install } from './pwa.ts';
 import { go, type Page } from './route.ts';
@@ -53,6 +54,7 @@ export function Title(): JSX.Element {
       </div>
       <footer class="title__foot">
         <button type="button" class="footlink" onClick={() => go('legal')}>{t('title.legal')}</button>
+        <VersionLink />
         <button type="button" class="footlink" lang={fr ? 'en' : 'fr'} onClick={() => { settings.lang.value = fr ? 'en' : 'fr'; }}>{t('title.lang')}</button>
         {canInstall.value && <button type="button" class="footlink" onClick={() => void install()}>{t('menu.install')}</button>}
         {canFullscreen && <Button tone="bare" class="footlink footlink--icon" icon={isFullscreen.value ? 'shrink' : 'expand'} iconOnly label={t(isFullscreen.value ? 'menu.exitFullscreen' : 'menu.fullscreen')} onClick={() => void toggleFullscreen()} />}

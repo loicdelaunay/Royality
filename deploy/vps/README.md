@@ -16,7 +16,7 @@ Le jeu écoute sur `127.0.0.1:8791`. Incluez ensuite [`nginx.conf`](nginx.conf) 
 
 ## Publier une nouvelle version
 
-1. Changer le numéro `version` dans `package.json`, puis envoyer sur GitHub.
+1. Changer le numéro `version` dans `package.json` (et `package-lock.json`), ajouter ses nouveautés en tête de `src/ui/menus/changelog.ts`, puis envoyer sur GitHub.
 2. GitHub lance tous les essais, construit le paquet et publie la version (`.github/workflows/publier.yml`). Un essai qui échoue ne publie rien.
 3. Le serveur regarde toutes les deux minutes et installe la nouveauté **quand personne n'est relié**. Si elle ne démarre pas, l'ancienne revient, et le paquet fautif n'est réessayé qu'un jour plus tard.
 

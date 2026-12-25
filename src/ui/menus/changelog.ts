@@ -1,0 +1,31 @@
+/**
+ * Journal des versions, montré depuis l'accueil. La première entrée est la version en cours : un essai vérifie qu'elle porte le
+ * numéro de package.json, si bien qu'aucune version ne se publie sans dire ce qu'elle change. Écrit pour les joueurs, pas pour nous.
+ */
+import type { Pair } from '../../i18n/content/kit.ts';
+
+export interface Release { version: string; /** AAAA-MM-JJ */ date: string; notes: readonly Pair[] }
+export const CHANGELOG: readonly Release[] = [
+  { version: '0.3.1', date: '2026-12-25', notes: [
+    ['Le numéro de version et ce journal s\'affichent sur l\'écran d\'accueil.', 'The version number and this journal now appear on the title screen.'],
+  ] },
+  { version: '0.3.0', date: '2026-12-25', notes: [
+    ['Au niveau 5, chaque héros apprend une maîtrise, à choisir entre deux : 32 nouvelles compétences pour les 16 classes.', 'At level 5, every hero learns a mastery, one of two to pick: 32 new skills for the 16 classes.'],
+    ['Soigner et protéger les siens donne de l\'expérience.', 'Healing and protecting allies now grants experience.'],
+    ['Les parties solo commencées avant cette version ne peuvent pas être reprises.', 'Solo games started before this version cannot be resumed.'],
+  ] },
+  { version: '0.2.1', date: '2026-12-25', notes: [
+    ['Les titres de l\'accueil ne débordent plus sur les écrans de portable.', 'Titles on the home screen no longer overflow on laptop screens.'],
+  ] },
+  { version: '0.2.0', date: '2026-12-25', notes: [
+    ['Campagne : une histoire en 12 missions, trois réglages de difficulté.', 'Campaign: one story in 12 missions, with three difficulty settings.'],
+    ['Douze objets légendaires à gagner et à confier au héros de votre choix.', 'Twelve legendary items to win and hand to the hero of your choice.'],
+    ['Un arbre de recherche par race, avec des choix qui s\'excluent.', 'One research tree per race, with choices that rule each other out.'],
+    ['Comptes facultatifs : votre progression vous suit d\'un appareil à l\'autre.', 'Optional accounts: your progress follows you from one device to another.'],
+    ['Résolution réglable, automatique ou fixe.', 'Adjustable resolution, automatic or fixed.'],
+  ] },
+  { version: '0.1.0', date: '2026-12-25', notes: [
+    ['Première version : quatre races, escarmouches contre l\'IA, parties privées et publiques.', 'First version: four races, skirmishes against the AI, private and public games.'],
+  ] },
+];
+export const VERSION = CHANGELOG[0]!.version;

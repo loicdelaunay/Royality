@@ -1,6 +1,6 @@
 {
   "name": "royality",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "Escarmouches de royaumes en papier découpé : contrôle indirect, IA et multijoueur P2P.",

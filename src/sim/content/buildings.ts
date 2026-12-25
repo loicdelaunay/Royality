@@ -7,7 +7,7 @@ type Shape = Omit<BuildingDef, 'id' | 'race' | 'role'>;
 /** Ossature commune. Chaque race la modifie ci-dessous (coûts, solidité, revenus). */
 const BASE: Record<Exclude<BuildingRole, 'lair' | 'quest' | 'unique'>, Shape> = {
   palace: { size: 4, cost: 0, buildTicks: 0, hp: [2400, 3300, 4400], armor: 6, sight: 10, palace: 0, limit: 1, playerBuilt: false,
-    upgrades: [{ cost: 900, ticks: 50 * S, palace: 1 }, { cost: 2200, ticks: 80 * S, palace: 2 }],
+    upgrades: [{ cost: 900, ticks: 50 * S, palace: 1 }, { cost: 1900, ticks: 75 * S, palace: 2 }],
     income: [140, 220, 310],
     attack: [
       { min: 10, max: 16, type: 'pierce', range: 6.5, cooldown: 12, projectile: 'arrow' },

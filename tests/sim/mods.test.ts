@@ -158,7 +158,7 @@ describe('chaque modificateur agit où il doit, et de combien il faut', () => {
     for (const v of [2, 3]) proclaim(world(s), 0, sample('human', { k: 'armor', v }));
     expect(s.realmMod(0, 'dmg')).toBeCloseTo(1.8); expect(s.realmMod(0, 'armor')).toBe(5);
     const u = putHeroType(s, 0, 'human_knight', 24, 24, { item: 'mirror_shield' });
-    expect(s.heroMod(u.id, 'armor')).toBe(9);
+    expect(s.heroMod(u.id, 'armor')).toBe(5 + ITEMS['mirror_shield']!.mods.find((m) => m.k === 'armor')!.v);
     expect(s.heroMod(u.id, 'dmg')).toBeCloseTo(1.8);
   });
   it('force, puissance et revenu affichés en tiennent compte', () => {

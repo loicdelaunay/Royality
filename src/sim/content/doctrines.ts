@@ -6,7 +6,7 @@
 import type { DoctrineBranch, DoctrineDef, DoctrineId, Mod, RaceId } from '../types.ts';
 
 const S = 10;
-const ROW = { 1: { cost: 300, ticks: 30 * S, palace: 1 }, 2: { cost: 650, ticks: 45 * S, palace: 2 }, 3: { cost: 1300, ticks: 70 * S, palace: 3 } } as const;
+const ROW = { 1: { cost: 250, ticks: 30 * S, palace: 1 }, 2: { cost: 550, ticks: 40 * S, palace: 2 }, 3: { cost: 1000, ticks: 60 * S, palace: 3 } } as const;
 type Cell = readonly Mod[];
 /** [rang 1, rang 2 a, rang 2 b, rang 3] */
 type Column = readonly [Cell, Cell, Cell, Cell];
@@ -27,8 +27,8 @@ const TREE: Record<RaceId, Record<DoctrineBranch, Column>> = {
     ],
     lore: [
       [{ k: 'spellCost', v: -0.12 }],
-      [{ k: 'regen', v: 1.2 }, { k: 'resCost', v: -0.35 }],
-      [{ k: 'spellPower', v: 0.3 }, { k: 'spellRadius', v: 0.4 }],
+      [{ k: 'regen', v: 1 }, { k: 'resCost', v: -0.3 }],
+      [{ k: 'spellPower', v: 0.4 }, { k: 'spellRadius', v: 0.6 }],
       [{ k: 'spellCooldown', v: -0.25 }, { k: 'ability', v: 1, who: ['human_cleric'], ability: 'miracle' }],
     ],
   },
@@ -47,7 +47,7 @@ const TREE: Record<RaceId, Record<DoctrineBranch, Column>> = {
     ],
     lore: [
       [{ k: 'regen', v: 0.8 }],
-      [{ k: 'hp', v: 0.25, who: ['elf_druid'] }, { k: 'recruitCost', v: -0.25, who: ['elf_druid'] }, { k: 'spellPower', v: 0.15 }],
+      [{ k: 'hp', v: 0.25, who: ['elf_druid'] }, { k: 'recruitCost', v: -0.25, who: ['elf_druid'] }, { k: 'spellPower', v: 0.3 }],
       [{ k: 'haste', v: 0.25, who: ['elf_bard'] }, { k: 'recruitCost', v: -0.25, who: ['elf_bard'] }, { k: 'flagPull', v: 0.25 }],
       [{ k: 'summonTime', v: 0.6 }, { k: 'spellCost', v: -0.2 }, { k: 'spellCooldown', v: -0.1 }],
     ],
@@ -87,8 +87,8 @@ const TREE: Record<RaceId, Record<DoctrineBranch, Column>> = {
     ],
     lore: [
       [{ k: 'raise', v: 0.08 }],
-      [{ k: 'dmg', v: 0.25, who: ['undead_banshee'] }, { k: 'range', v: 1, who: ['undead_banshee'] }],
-      [{ k: 'summonTime', v: 0.3 }, { k: 'ability', v: 1, who: ['undead_necromancer'], ability: 'raise_many' }],
+      [{ k: 'dmg', v: 0.35, who: ['undead_banshee'] }, { k: 'range', v: 1, who: ['undead_banshee'] }],
+      [{ k: 'summonTime', v: 0.2 }, { k: 'ability', v: 1, who: ['undead_necromancer'], ability: 'raise_many' }],
       [{ k: 'spellPower', v: 0.35 }, { k: 'spellCooldown', v: -0.2 }],
     ],
   },

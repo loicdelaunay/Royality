@@ -106,8 +106,8 @@ export const m03: Mission = {
   setup(k) {
     const home = k.w.map.starts[0]!;
     k.raise(ME, 'guild1', home.x + 6, home.y + 4);
-    k.enroll(ME, [['guild1', 2, 1]]);
-    k.w.player(1).gold = 1100;
+    k.enroll(ME, [['guild1', k.heroic ? 3 : 2, k.heroic ? 2 : 1]]);
+    k.w.player(1).gold = k.heroic ? 500 : 1100;
     // Huit cents ans de service, la main un peu lourde mais lente : il doit effrayer, pas achever un palais à lui seul.
     setMod(k.w, -1, 'dmg', -0.2, 'leg_knight');
     k.cast('foe', k.w.player(1).palace);

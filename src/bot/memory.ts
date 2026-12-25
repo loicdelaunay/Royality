@@ -33,6 +33,10 @@ export interface Memory {
   peaceUntil: number;
   /** Jusqu'à ce tick, on met de côté le trésor de guerre. */
   armingUntil: number;
+  /** Objectif disputé qu'on poursuit : force engagée et tick de départ. */
+  quest: { id: EntityId; force: number; since: number } | null;
+  /** Rassemblements posés au sol pour un objectif ou un objet à terre. */
+  camps: [number, number][];
   builtAt: number;
   giftAt: number;
   castAt: number;
@@ -42,9 +46,9 @@ export interface Memory {
 
 export function recall(p: PlayerState): Memory {
   const raw = p.botMemory;
-  if (raw['v'] !== 1) {
+  if (raw['v'] !== 2) {
     const fresh: Memory = {
-      v: 1, beat: 0, known: [], rivals: {}, shun: [], asked: '', scars: [], war: null, peaceUntil: 0, armingUntil: 0, builtAt: -9999, giftAt: -9999, castAt: -9999, only: '',
+      v: 2, beat: 0, known: [], rivals: {}, shun: [], asked: '', scars: [], war: null, peaceUntil: 0, armingUntil: 0, quest: null, camps: [], builtAt: -9999, giftAt: -9999, castAt: -9999, only: '',
     };
     Object.assign(raw, fresh);
   }

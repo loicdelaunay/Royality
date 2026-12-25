@@ -54,6 +54,8 @@ function chooseFoe(r: Realm): Slot | null {
 
 function declare(r: Realm): void {
   const { prof, mem, tick } = r;
+  // Un objectif disputé se joue en une minute ou deux : la guerre attendra bien jusque-là.
+  if (mem.quest && tick - mem.quest.since < 900) return;
   if (tick < prof.warFrom || tick < mem.peaceUntil) return;
   const foe = chooseFoe(r);
   if (foe === null) return;

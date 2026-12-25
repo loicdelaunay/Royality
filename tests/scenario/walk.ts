@@ -53,6 +53,8 @@ export class Walk {
     this.nudge(() => { for (const u of [...this.sim.state.units]) if (u.owner < 0 && u.hp > 0 && (type ? u.type === type : u.home === 0)) killUnit(this.w, u, slot, 0); });
   }
   fall(slot: number): this { this.safe = false; return this.razeId(this.sim.player(slot).palace, slot === 0 ? -1 : 0); }
+  /** m09 : les deux sylvains en faction quittent leur poste. */
+  disarm(): void { for (const u of [...this.sim.state.units]) if (u.type === 'sum_treant') this.w.dropUnit(u); }
   move(u: Unit, x: number, y: number): void { const f = this.w.grid.nearestFree(x, y)!; this.w.placeAt(u, f.x + 0.5, f.y + 0.5); }
   status(id: string): ObjectiveStatus { return this.sim.state.scenario!.objectives.find((o) => o.id === id)!.status; }
   get winner(): number { return this.sim.state.winner; }
@@ -122,7 +124,9 @@ export const CLEAN: Record<ScenarioId, Tour> = {
 };
 /** Un héros se glisse jusqu'à la Plume et rentre ; la cour elfe est tenue à l'écart. */
 function steal(k: Walk, die = false): void {
-  const p = k.spot('quill'), u = k.hero(p.x, p.y + 1);
+  const p = k.spot('quill');
+  k.disarm();
+  const u = k.hero(p.x, p.y + 1);
   k.run(10);
   if (die) { const t = k.sim.unit(k.actor('thief'))!; k.move(t, p.x - 12, p.y - 2); k.run(3); k.slay('thief', 1).run(3); return; }
   const s = k.sim.map.starts[0]!, t = k.sim.unit(k.actor('thief')) ?? u;

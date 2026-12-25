@@ -3,9 +3,12 @@
  * Une IA donne les mêmes ordres qu'un joueur, et ne juge que sur ce que son équipe voit ou a vu.
  */
 import type { ISim } from '../sim/api.ts';
+import { bMaxHp } from '../sim/systems/stats.ts';
 import type { Command, Slot } from '../sim/types.ts';
 import { alarm, defend, support } from './guard.ts';
+import { repeal } from './edicts.ts';
 import { hunt } from './hunt.ts';
+import { contest, entrust, salvage } from './legends.ts';
 import { enchant } from './magic.ts';
 import { recall } from './memory.ts';
 import { profileOf } from './profile.ts';
@@ -25,12 +28,17 @@ export function thinkBot(sim: ISim, slot: Slot): Command[] {
   if (reflex) {
     const a = alarm(r);
     // Le palais cède pendant que la troupe est au loin : on rappelle tout le monde.
-    if (mem.war && prof.tactics && a?.own && a.b.id === palace.id && palace.hp < sim.buildingDef(palace).hp[palace.level - 1]! * 0.6 && a.threat > a.help) peace(r, 400);
+    if (mem.war && prof.tactics && a?.own && a.b.id === palace.id && palace.hp < bMaxHp(palace) * 0.6 && a.threat > a.help) peace(r, 400);
     defend(r, a);
     enchant(r, a);
-    wage(r, a !== null && a.own && a.threat > a.help);
+    const busy = a !== null && a.own && a.threat > a.help;
+    if (busy && a.b.id === palace.id) repeal(r);
+    contest(r, busy);
+    salvage(r, busy);
+    wage(r, busy);
   }
   if (plan) {
+    entrust(r);
     manage(r);
     scout(r);
     if (prof.hunter) hunt(r);

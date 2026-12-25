@@ -2,6 +2,7 @@
 import { LAIRS, RULES } from '../sim/content/index.ts';
 import { Terrain, type Flag } from '../sim/types.ts';
 import { shun, shunned } from './memory.ts';
+import { questing } from './legends.ts';
 import { bestVein } from './sites.ts';
 import { bCx, bCy, dist, midX, midY, type Realm } from './realm.ts';
 
@@ -15,7 +16,7 @@ const chasers = (r: Realm, f: Flag): number => { let n = 0; for (const u of r.he
 
 export function scout(r: Realm): void {
   const { mem, prof, tick } = r;
-  const mine = r.flags.filter((f) => f.kind === 'explore');
+  const mine = r.flags.filter((f) => f.kind === 'explore' && !questing(r, f));
   // Le drapeau demandé la dernière fois n'est pas là : l'ordre a été refusé, l'endroit est hors d'atteinte.
   if (mem.asked !== '') {
     if (!mine.some((f) => cell(f.x, f.y) === mem.asked)) shun(mem, mem.asked, tick + 6000);

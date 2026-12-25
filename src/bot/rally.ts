@@ -42,6 +42,6 @@ export function mustered(r: Realm, w: War): 'go' | 'no' | 'wait' {
 }
 /** Lève le camp : l'or non distribué rentre au trésor. */
 export function strikeCamp(r: Realm, w: War): void {
-  for (const f of r.flags) if (f.kind === 'defend' && f.target === 0) r.order({ t: 'flagRemove', id: f.id }, -f.gold);
+  for (const f of r.flags) if (f.kind === 'defend' && f.target === 0 && w.rally && dist(f.x, f.y, w.rally[0], w.rally[1]) < 4) r.order({ t: 'flagRemove', id: f.id }, -f.gold);
   w.rally = null;
 }

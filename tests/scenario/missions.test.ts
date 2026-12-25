@@ -129,7 +129,9 @@ describe('mécaniques propres', () => {
     const u = k.sim.unit(k.actor('notary'))!, from = { x: u.x, y: u.y };
     k.run(100);
     expect(Math.abs(u.x - from.x) + Math.abs(u.y - from.y)).toBeLessThan(1);
-    k.hero(u.x + 2, u.y + 2); k.run(60);
+    // Les bêtes du coin, elles, sont priées de rester chez elles.
+    const pal = k.hero(u.x + 2, u.y + 2);
+    for (let i = 0; i < 60; i++) { for (const o of [...k.sim.state.units]) if (o.owner < 0) k.w.dropUnit(o); k.move(pal, u.x + 2, u.y + 2); k.run(1); }
     expect(Math.abs(u.x - from.x) + Math.abs(u.y - from.y)).toBeGreaterThan(3);
     const wolf = k.w.addUnit('mon_slime', -1, u.x + 4, u.y, 0);
     wolf.effects.push({ kind: 'root', mag: 1, until: 1e9, src: -1 });
@@ -144,6 +146,9 @@ describe('mécaniques propres', () => {
     expect(k.sim.state.drops.map((d) => d.item)).toEqual(['quill']);
     const u = k.hero(p.x, p.y + 1);
     k.run(10);
+    // Les sylvains montent la garde : tant qu'ils sont là, la main se referme sur du vent, et l'alarme sonne.
+    expect([k.sim.state.drops.length, k.said.includes('spotted')]).toEqual([1, true]);
+    k.disarm(); k.move(u, p.x, p.y + 1); k.run(10);
     expect(k.sim.state.drops).toEqual([]);
     const thief = k.sim.unit(k.actor('thief'))!;
     expect(thief.owner).toBe(0);

@@ -1,12 +1,14 @@
 /** Intendance : une liste d'envies notées, qu'on satisfait dans l'ordre. Une envie trop chère mais importante fait épargner. */
-import { BUILDINGS, RESEARCH, RULES, UNITS, buildingId } from '../sim/content/index.ts';
+import { BUILDINGS, DOCTRINES, RESEARCH, RULES, buildingId } from '../sim/content/index.ts';
 import type { Building, BuildingRole, Command } from '../sim/types.ts';
+import { decrees, favourites } from './edicts.ts';
+import { errand } from './legends.ts';
 import { bestVein, findSite } from './sites.ts';
 import { shun, shunned } from './memory.ts';
 import { bookOf, type Step } from './plans.ts';
 import { bCx, bCy, dist, done, midX, midY, roleOf, type Realm } from './realm.ts';
 
-interface Wish {
+export interface Wish {
   s: number; cost: number;
   /** Calculé au moment de payer : chercher un emplacement coûte cher. */
   make: () => Command | null;
@@ -27,6 +29,7 @@ export function manage(r: Realm): void {
   if (step !== null) opening(r, list, step);
   else { expansion(r, list); upgrades(r, list); }
   studies(r, list);
+  decrees(r, list);
   list.sort((a, b) => b.s - a.s || a.cost - b.cost);
   // On s'apprête à attaquer : le trésor de guerre ne se dépense pas en tapisseries.
   const chest = r.tick < r.mem.armingUntil ? warChest(r) : 0;
@@ -66,16 +69,19 @@ function recruits(r: Realm, list: Wish[], wanted: boolean): void {
   const want = new Map<string, number>(), got = new Map<string, number>();
   for (const g of r.plan.guilds) { const id = BUILDINGS[buildingId(r.me.race, g)]!.recruits!; want.set(id, (want.get(id) ?? 0) + 1); }
   for (const u of r.heroes) got.set(u.type, (got.get(u.type) ?? 0) + 1);
+  const pets = favourites(r);
   for (const b of r.mine) {
     const type = BUILDINGS[b.type]!.recruits;
     if (!type || !done(b) || b.queue.length >= 2) continue;
     const g = r.sim.guildRoster(b.id), v = r.sim.canRecruit(r.slot, b.id);
     if (!v.ok && v.reason !== 'gold') continue;
-    const share = ((got.get(type) ?? 0) + g.queued) / Math.max(1, have), fair = (want.get(type) ?? 0.5) / r.plan.guilds.length;
+    const share = ((got.get(type) ?? 0) + g.queued) / Math.max(1, have), fair = (want.get(type) ?? 0.5) / r.plan.guilds.length + (pets.has(type) ? 0.2 : 0);
     const s = (wanted ? 90 : have < need ? r.w.recruit + (1 - have / need) * r.w.recruitNeed : r.w.recruitIdle) + (fair - share) * r.w.variety - b.queue.length * 7;
-    list.push({ s: s * (have < need ? 1 : r.prof.army), cost: UNITS[type]!.cost ?? 0, make: () => ({ t: 'recruit', id: b.id }) });
+    list.push({ s: s * (have < need ? 1 : r.prof.army), cost: r.sim.priceOf(r.slot, 'recruit', type), make: () => (manned(r) ? null : { t: 'recruit', id: b.id }) });
   }
 }
+/** Un ancien relevé dans la même réflexion a peut-être pris la dernière place : on recomptera au prochain tour. */
+const manned = (r: Realm): boolean => r.out.some((c) => c.t === 'resurrect');
 /** Relever un ancien vaut mieux qu'engager un débutant : il garde son niveau et ses armes. */
 function fallen(r: Realm, list: Wish[]): void {
   if (!r.prof.mourns) return;
@@ -86,17 +92,17 @@ function fallen(r: Realm, list: Wish[]): void {
     if (!v.ok && v.reason !== 'gold') continue;
     n++;
     const gear = d.hero.weapon + d.hero.armor + d.hero.trinket;
-    list.push({ s: r.w.fallen + d.hero.level * r.w.fallenLevel + gear * r.w.fallenGear, cost: r.sim.resurrectCost(r.slot, d.id), make: () => ({ t: 'resurrect', hero: d.id }) });
+    list.push({ s: r.w.fallen + d.hero.level * r.w.fallenLevel + gear * r.w.fallenGear, cost: r.sim.resurrectCost(r.slot, d.id), make: () => (manned(r) ? null : { t: 'resurrect', hero: d.id }) });
   }
 }
 
 // ───────────── Chantiers ─────────────
 function raise(r: Realm, list: Wish[], role: BuildingRole, s: number): void {
-  const type = buildingId(r.me.race, role), d = BUILDINGS[type]!;
+  const type = buildingId(r.me.race, role);
   const v = r.sim.canBuild(r.slot, type);
   if (!v.ok && v.reason !== 'gold') return;
   if (r.tick - r.mem.builtAt < r.prof.buildGap || shunned(r.mem, `b${role}`)) return;
-  list.push({ s, cost: d.cost, make: () => {
+  list.push({ s, cost: r.sim.priceOf(r.slot, 'build', type), make: () => {
     // Un seul chantier par réflexion : deux recherches d'emplacement ignoreraient l'une l'autre.
     if (r.mem.builtAt === r.tick) return null;
     const at = findSite(r, role);
@@ -147,7 +153,7 @@ const isStudy = (s: Step): s is 'potions' | 'weapon1' | 'armor1' => s === 'potio
 function opening(r: Realm, list: Wish[], step: Step): void {
   if (step === 'hero') return;
   if (isStudy(step)) { const b = r.ready(RESEARCH[step]!.role)!; list.push({ s: 82, cost: RESEARCH[step]!.cost, make: () => ({ t: 'research', id: b.id, what: step }) }); return; }
-  if (step === 'palace') { const up = BUILDINGS[r.palace.type]!.upgrades[0]!; list.push({ s: 82, cost: up.cost, make: () => ({ t: 'upgrade', id: r.palace.id }) }); return; }
+  if (step === 'palace') { list.push({ s: 82, cost: r.sim.priceOf(r.slot, 'upgrade', r.palace.type, 1), make: () => ({ t: 'upgrade', id: r.palace.id }) }); return; }
   raise(r, list, step, 82);
 }
 
@@ -162,8 +168,9 @@ function expansion(r: Realm, list: Wish[]): void {
     const role = nextGuild(r);
     if (role) raise(r, list, role, (m.alive + m.queued < quota(r) + 2 || rich ? w.guildNeed : w.guildIdle) * (0.6 + 0.4 * prof.army));
   }
-  const posts = r.count('post');
-  if (posts < prof.posts && bestVein(r)) raise(r, list, 'post', (w.post - posts * w.postStep) * (0.5 + 0.5 * prof.trade) * (0.7 + 0.3 * plan.posts));
+  // Plus qu'un comptoir ou deux pour honorer la quête du royaume : on fait un effort.
+  const posts = r.count('post'), vow = errand(r) === 'posts' ? 1 : 0;
+  if (posts < prof.posts + vow && bestVein(r)) raise(r, list, 'post', (w.post - posts * w.postStep) * (0.5 + 0.5 * prof.trade) * (0.7 + 0.3 * plan.posts) + vow * 12);
   const markets = r.count('market');
   if (markets < (prof.trade > 1 || min > 9 ? 2 : 1)) raise(r, list, 'market', (markets === 0 ? w.market : w.market2) * (0.5 + 0.5 * prof.trade));
   if (r.count('forge') === 0 && m.alive >= 3) raise(r, list, 'forge', w.forge);
@@ -178,7 +185,12 @@ function expansion(r: Realm, list: Wish[]): void {
 }
 /** Prochaine guilde du livre qui manque, sous sa limite et accessible au niveau du palais. */
 function nextGuild(r: Realm): BuildingRole | null {
-  const have = roles(r);
+  const have = roles(r), pets = favourites(r);
+  // Un édit favorise une classe qu'on n'emploie pas encore : sa guilde d'abord.
+  if (pets.size > 0) for (const g of r.plan.guilds) {
+    const d = BUILDINGS[buildingId(r.me.race, g)]!;
+    if (pets.has(d.recruits!) && !have.has(g) && d.palace <= r.palace.level && !forbidden(r, g)) return g;
+  }
   for (const g of r.plan.guilds) {
     const n = have.get(g) ?? 0;
     if (n > 0) { have.set(g, n - 1); continue; }
@@ -208,7 +220,9 @@ function upgrades(r: Realm, list: Wish[]): void {
         if (b.level >= prof.palace) continue;
         // Le palais ouvre tout le reste : il finit par passer devant, quelle que soit l'armée.
         s = b.level === 1 ? Math.min(82, w.palace2 + Math.max(0, min - 4) * w.palace2Slope) : Math.min(w.hoard - 1, w.palace3 + Math.max(0, min - 11) * w.palace3Slope);
-        if (r.heroes.length < 4 + b.level * 3) s -= w.palaceThin;
+        // Une branche ouverte appelle son rang suivant : le palais qui y mène vaut davantage.
+        if (r.me.doctrines.some((id) => DOCTRINES[id]!.row === b.level)) s += b.level === 1 ? w.edictHall * 0.5 : w.edictHall;
+        else if (r.heroes.length < 4 + b.level * 3) s -= w.palaceThin;
         s *= 0.6 + 0.4 * prof.trade;
         break;
       case 'post': s = (w.upPost + (r.me.race === 'dwarf' ? 8 : 0)) * (0.5 + 0.5 * prof.trade); break;
@@ -223,7 +237,7 @@ function upgrades(r: Realm, list: Wish[]): void {
     // Le bois elfe pousse tout seul : on ne paie que ce qui presse.
     if (elf && role !== 'palace') s -= 4 + (b.timer2 / RULES.elfGrowTicks) * 24;
     if (b.queue.length > 0 && role !== 'palace') s -= 8;
-    list.push({ s, cost: up.cost, make: () => ({ t: 'upgrade', id: b.id }) });
+    list.push({ s, cost: r.sim.priceOf(r.slot, 'upgrade', b.type, b.level), make: () => ({ t: 'upgrade', id: b.id }) });
   }
 }
 const burning = (r: Realm, b: Building): number => { let n = 0; for (const s of r.mem.scars) if (dist(s[0], s[1], bCx(b), bCy(b)) < 9) n++; return Math.min(3, n); };

@@ -1,6 +1,7 @@
 /** Défense : repère l'endroit menacé, met les assaillants à prix, protège les alliés, aide un voisin ruiné. */
 import { BUILDINGS, RULES } from '../sim/content/index.ts';
 import type { Building, Unit } from '../sim/types.ts';
+import { questing } from './legends.ts';
 import { avoidVein } from './sites.ts';
 import { bCx, bCy, buildingPower, dist, roleOf, strength, type Realm } from './realm.ts';
 
@@ -41,7 +42,7 @@ export function defend(r: Realm, a: Alarm | null): void {
     r.order({ t: 'flag', kind: 'defend', x, y, target: a.b.id, gold }, gold);
   }
   // Le chef des assaillants mis à prix : tout le monde se retourne contre lui.
-  if (!prof.tactics || r.gold < 150 || r.flags.some((f) => f.kind === 'attack' && r.sim.unit(f.target))) return;
+  if (!prof.tactics || r.gold < 150 || r.flags.some((f) => f.kind === 'attack' && !questing(r, f) && r.sim.unit(f.target))) return;
   let chief: Unit | null = null, top = 0;
   for (const u of a.foes) {
     if (u.owner < 0 || !u.hero) continue;
@@ -56,6 +57,7 @@ export function defend(r: Realm, a: Alarm | null): void {
 /** Le calme revenu, on récupère les primes de garde et les têtes hors d'atteinte. */
 function tidy(r: Realm): void {
   for (const f of r.flags) {
+    if (questing(r, f)) continue;
     if (f.kind === 'defend') {
       if (f.target === 0) continue;
       const b = r.sim.building(f.target);

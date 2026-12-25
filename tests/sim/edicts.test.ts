@@ -65,7 +65,7 @@ describe('arbre des édits', () => {
     s.step([]);
     const g = s.player(0).gold;
     give(s, { t: 'edict', id: 'human_lore1' });
-    expect(s.player(0).gold).toBe(g - 300);
+    expect(s.player(0).gold).toBe(g - DOCTRINES['human_lore1']!.cost);
     give(s, { t: 'edictCancel' });
     expect(s.player(0).gold).toBe(g); expect(s.player(0).stats.goldSpent).toBe(0); expect(s.player(0).edict).toBeNull();
     expect(refused(give(s, { t: 'edictCancel' }))).toBe('invalid');

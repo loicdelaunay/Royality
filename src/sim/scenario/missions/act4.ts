@@ -14,8 +14,8 @@ const RAISED = 60, SCRIBES = 8;
 const SPENT = 170 * SEC;
 const ASSAULTS: readonly (readonly [number, readonly (readonly ['west' | 'south' | 'north', Pack])[]])[] = [
   [300, [['west', { ink_blot: 10, ink_quill: 3, ink_scribe: 1 }]]],
-  [600, [['south', { ink_blot: 11, ink_quill: 4, ink_scribe: 2 }], ['west', { ink_blot: 7, ink_quill: 2, ink_scribe: 1 }]]],
-  [900, [['north', { ink_blot: 11, ink_quill: 5, ink_scribe: 2 }], ['south', { ink_blot: 11, ink_quill: 4, ink_scribe: 2 }], ['west', { ink_blot: 10, ink_quill: 4, ink_scribe: 1 }]]],
+  [600, [['south', { ink_blot: 10, ink_quill: 4, ink_scribe: 2 }], ['west', { ink_blot: 6, ink_quill: 2, ink_scribe: 1 }]]],
+  [900, [['north', { ink_blot: 9, ink_quill: 4, ink_scribe: 2 }], ['south', { ink_blot: 9, ink_quill: 3, ink_scribe: 1 }], ['west', { ink_blot: 7, ink_quill: 2, ink_scribe: 1 }]]],
 ];
 function assault(k: Stage, i: number): void {
   const first = k.w.s.nextId;
@@ -24,14 +24,14 @@ function assault(k: Stage, i: number): void {
   k.note(`assault${i}`);
 }
 export const m10: Mission = {
-  gold: 1500,
-  realms: [{ race: 'elf', team: 1, color: 6, level: 2, mood: 'aggressive' }],
+  gold: 1900,
+  realms: [{ race: 'elf', team: 1, color: 6, level: 2, mood: 'balanced' }],
   goals: { raised: { need: RAISED }, assaults: { need: ASSAULTS.length }, scribes: { need: SCRIBES }, raze: {} },
   setup(k) {
     k.settle(ME, 2, [['guild2', 6, -5, 1], ['guild3', -6, -5, 1], ['market', -7, 3, 1]]);
-    k.enroll(ME, [['guild2', 3, 3], ['guild3', 1, 3]]);
+    k.enroll(ME, k.heroic ? [['guild2', 4, 4], ['guild3', 2, 3]] : [['guild2', 3, 3], ['guild3', 1, 3]]);
     k.settle(1, 2, [['guild1', -6, 5, 1], ['guild2', -7, -3, 1], ['market', 6, 3, 1]]);
-    k.enroll(1, [['guild1', 2, 2], ['guild2', 2, 2]]);
+    k.enroll(1, [['guild1', k.heroic ? 1 : 2, 2], ['guild2', 2, 2]]);
     k.cast('foe', k.w.player(1).palace);
     k.markActor('raze', 'foe');
   },
@@ -61,7 +61,7 @@ export const m10: Mission = {
 const WELLS = ['well1', 'well2', 'well3'] as const;
 const GUARD: readonly Pack[] = [{ ink_blot: 8, ink_quill: 4, ink_scribe: 2 }, { ink_blot: 9, ink_quill: 5, ink_scribe: 2 }, { ink_blot: 10, ink_quill: 6, ink_scribe: 3 }];
 /** Chaque Encrier debout déborde à son tour, de plus en plus : les tarir est la seule façon d'avoir la paix. */
-const SPILL = { from: 180 * SEC, every: 110 * SEC };
+const SPILL = { from: 180 * SEC, every: 125 * SEC };
 const ALLY = 1, INK = 2;
 export const m11: Mission = {
   gold: 1800, might: 0.3,

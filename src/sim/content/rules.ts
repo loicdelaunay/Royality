@@ -4,9 +4,9 @@ export const RULES = {
   /** Part de l'or gagné par un héros reversée à sa guilde quand il y repasse. */
   guildTax: 0.25,
   /** Les humains prélèvent plus. */
-  humanTaxBonus: 1.2,
+  humanTaxBonus: 1.12,
   /** Revenu elfe : or par minute et par tuile de forêt à moins de forestRadius d'un bâtiment, plafonné. */
-  elfForestGold: 0.48, elfForestRadius: 5, elfForestCap: 170,
+  elfForestGold: 0.55, elfForestRadius: 5, elfForestCap: 195,
   /** Bâtiments elfes : régénération (PV/s) et amélioration spontanée possible. */
   elfRegen: 1.5,
   /** Les bâtiments elfes améliorés seuls : gratuit après ce délai si le palais le permet. */
@@ -41,11 +41,11 @@ export const RULES = {
   suddenDeathTick: 45 * 60 * S, suddenDeathDps: 4,
   innHealMul: 2, guildHealPerSecond: 0.05,
   corpseTicks: 30 * S,
-  /** Objectifs disputés : premier vers 5 min 30, puis environ toutes les 6 min, un seul à la fois, 4 min pour le réussir. */
-  questFirstTick: 330 * S, questEveryTicks: 360 * S, questJitterTicks: 60 * S, questLifeTicks: 240 * S,
+  /** Objectifs disputés : premier vers 7 min 30, puis environ toutes les 7 min, un seul à la fois, 4 min pour le réussir. */
+  questFirstTick: 450 * S, questEveryTicks: 420 * S, questJitterTicks: 60 * S, questLifeTicks: 240 * S,
   altarRadius: 2.8, altarTicks: 25 * S,
-  /** Quête personnelle : remise à 4 min, la suivante 8 min après une réussite ; deux au plus par partie. */
-  royalFirstTick: 240 * S, royalEveryTicks: 480 * S, royalMax: 2,
+  /** Quête personnelle : remise à 2 min 30, avant le premier objectif disputé : l'armée la plus forte n'est pas la première servie. La suivante 8 min après une réussite ; deux au plus par partie. */
+  royalFirstTick: 150 * S, royalEveryTicks: 480 * S, royalMax: 2,
   dropRadius: 1.1, dropReturnTicks: 90 * S,
   rebirthTicks: 240 * S, rebirthHp: 0.6,
   tyrantGoldPerMinute: 150,

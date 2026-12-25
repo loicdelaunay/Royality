@@ -50,7 +50,7 @@ const abilityList: AbilityDef[] = [
   { id: 'time_stop', minLevel: 1, cooldown: 26 * S, range: 4, trigger: 'enemyCluster', effect: { k: 'status', status: 'stun', mag: 1, ticks: 25, radius: 4, on: 'enemy' } },
   { id: 'hatch', minLevel: 1, cooldown: 60 * S, range: 6, trigger: 'enemyInRange', effect: { k: 'summon', unit: 'sum_whelp', count: 1, ticks: 45 * S } },
   { id: 'kings_call', minLevel: 1, cooldown: 15 * S, range: 6, trigger: 'enemyInRange', effect: { k: 'status', status: 'bless', mag: 0.35, ticks: 9 * S, radius: 6, on: 'ally' } },
-  { id: 'fang_drain', minLevel: 1, cooldown: 10 * S, range: 1.8, trigger: 'enemyInRange', effect: { k: 'drain', amount: 70 } },
+  { id: 'fang_drain', minLevel: 1, cooldown: 10 * S, range: 1.8, trigger: 'enemyInRange', effect: { k: 'drain', amount: 42 } },
   { id: 'avalanche', minLevel: 1, cooldown: 24 * S, range: 5, trigger: 'enemyCluster', effect: { k: 'status', status: 'fear', mag: 1, ticks: 35, radius: 5, on: 'enemy' } },
   // Monstres d'encre et bêtes légendaires
   { id: 'ink_spit', minLevel: 1, cooldown: 11 * S, range: 5, trigger: 'enemyInRange', effect: { k: 'status', status: 'curse', mag: 0.25, ticks: 6 * S, radius: 1.5, on: 'enemy' } },
@@ -82,7 +82,7 @@ const heroes: UnitDef[] = [
     attack: { min: 15, max: 22, type: 'magic', range: 5.5, cooldown: 16, projectile: 'magic', vsBuilding: 0.8 }, abilities: ['fireball', 'frost_nova'],
     traits: { greed: 45, courage: 40, curiosity: 70, loyalty: 55 } }),
   // ── Elfes : rapides, fragiles, à distance
-  hero({ id: 'elf_blade', race: 'elf', hp: 112, speed: 2.5, armor: 3, resist: 3, sight: 7, cost: 280, recruitTicks: 15 * S,
+  hero({ id: 'elf_blade', race: 'elf', hp: 115, speed: 2.5, armor: 3, resist: 3, sight: 7, cost: 280, recruitTicks: 15 * S,
     attack: { min: 9, max: 13, type: 'blade', range: 1.2, cooldown: 9, vsBuilding: 0.7 }, abilities: ['whirl', 'wind_step'],
     traits: { greed: 25, courage: 75, curiosity: 55, loyalty: 65 } }),
   hero({ id: 'elf_archer', race: 'elf', hp: 86, speed: 2.5, armor: 1, resist: 2, sight: 9, cost: 290, recruitTicks: 15 * S,
@@ -95,10 +95,10 @@ const heroes: UnitDef[] = [
     attack: { min: 7, max: 12, type: 'magic', range: 5, cooldown: 13, projectile: 'magic', vsBuilding: 0.45 }, abilities: ['war_song', 'lullaby'],
     traits: { greed: 70, courage: 35, curiosity: 80, loyalty: 40 } }),
   // ── Nains : lents, très résistants, forts contre les bâtiments
-  hero({ id: 'dwarf_breaker', race: 'dwarf', hp: 195, speed: 1.85, armor: 8, resist: 2, sight: 6, cost: 290, recruitTicks: 18 * S,
+  hero({ id: 'dwarf_breaker', race: 'dwarf', hp: 199, speed: 1.85, armor: 8, resist: 2, sight: 6, cost: 290, recruitTicks: 18 * S,
     attack: { min: 14, max: 20, type: 'blunt', range: 1.2, cooldown: 13, vsBuilding: 1.35 }, abilities: ['sunder', 'stomp'],
     traits: { greed: 60, courage: 90, curiosity: 20, loyalty: 70 } }),
-  hero({ id: 'dwarf_crossbow', race: 'dwarf', hp: 128, speed: 1.9, armor: 4, resist: 1, sight: 7, cost: 270, recruitTicks: 16 * S,
+  hero({ id: 'dwarf_crossbow', race: 'dwarf', hp: 133, speed: 1.9, armor: 4, resist: 1, sight: 7, cost: 270, recruitTicks: 16 * S,
     attack: { min: 15, max: 21, type: 'pierce', range: 6, cooldown: 15, projectile: 'bolt', vsBuilding: 0.6 }, abilities: ['heavy_bolt'],
     traits: { greed: 75, courage: 60, curiosity: 40, loyalty: 60 } }),
   hero({ id: 'dwarf_priest', race: 'dwarf', hp: 140, speed: 1.85, armor: 6, resist: 5, sight: 6, cost: 310, recruitTicks: 18 * S,

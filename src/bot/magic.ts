@@ -13,6 +13,8 @@ const NOTHING: Aim = { v: 0, x: 0, y: 0, target: 0 };
 /** Rendement exigé (valeur / coût) et pause entre deux sorts, selon le talent. */
 const YIELD = [99, 1.9, 1.5, 1.05], PAUSE = [0, 260, 70, 0];
 
+const price = (r: Realm, sp: SpellDef): number => r.sim.priceOf(r.slot, 'spell', sp.id);
+
 function gather(r: Realm): Fray {
   const all = [...r.heroes, ...r.allyHeroes].filter((u) => u.inside === 0), hostile = [...r.foes, ...r.beasts];
   const friends = all.filter((u) => r.tick - u.hurtAt < 40 || u.activity === 'fight' || ((u.activity === 'flagAttack' || u.activity === 'raid') && hostile.some((o) => dist(o.x, o.y, u.x, u.y) < 8)));
@@ -32,7 +34,7 @@ function gather(r: Realm): Fray {
 export function enchant(r: Realm, a: Alarm | null): void {
   const { prof, mem, tick } = r;
   if (prof.magic === 0 || tick - mem.castAt < PAUSE[prof.magic]!) return;
-  const ready = SPELLS_BY_RACE[r.me.race].map((id) => SPELLS[id]!).filter((sp) => sp.cost <= r.gold && r.sim.canCast(r.slot, sp.id).ok && (prof.magic > 1 || sp.sanctum === 0));
+  const ready = SPELLS_BY_RACE[r.me.race].map((id) => SPELLS[id]!).filter((sp) => price(r, sp) <= r.gold && r.sim.canCast(r.slot, sp.id).ok && (prof.magic > 1 || sp.sanctum === 0));
   if (ready.length === 0) return;
   if (seek(r, ready)) return;
   const f = gather(r);
@@ -41,12 +43,12 @@ export function enchant(r: Realm, a: Alarm | null): void {
   const wealth = 1 + Math.min(1, Math.max(0, r.gold - 600) / 2500);
   let best: SpellDef | undefined, at = NOTHING, score = YIELD[prof.magic]! * r.w.yield;
   for (const sp of ready) {
-    const m = appraise(r, sp, f, a), s = (m.v / sp.cost) * wealth;
+    const m = appraise(r, sp, f, a), s = (m.v / price(r, sp)) * wealth;
     if (s > score && r.sim.canCastAt(r.slot, sp.id, m.x, m.y, m.target).ok) { score = s; best = sp; at = m; }
   }
   if (!best) return;
   mem.castAt = tick;
-  r.order({ t: 'cast', spell: best.id, x: at.x, y: at.y, target: at.target }, best.cost);
+  r.order({ t: 'cast', spell: best.id, x: at.x, y: at.y, target: at.target }, price(r, best));
 }
 
 /** Point où la somme des valeurs à portée est la plus forte, en ne visant que le centre d'une unité. */
@@ -79,8 +81,13 @@ const soaked = (u: Unit, amount: number, magic: boolean): number => {
 };
 const wallWorth = (b: Building, amount: number): number => Math.min(b.hp, amount) * (roleOf(b.type) === 'palace' ? 0.8 : 0.45);
 
+/** Effet du sort, édits compris. */
+function boosted(r: Realm, sp: SpellDef): SpellDef['effect'] {
+  const e = sp.effect, k = r.sim.realmMod(r.slot, 'spellPower');
+  return k === 1 ? e : e.k === 'heal' || e.k === 'damage' || e.k === 'repair' ? { ...e, amount: e.amount * k } : e.k === 'zone' && e.zone !== 'fog' ? { ...e, mag: e.mag * k } : e;
+}
 function appraise(r: Realm, sp: SpellDef, f: Fray, a: Alarm | null): Aim {
-  const e = sp.effect, rad = sp.radius;
+  const e = boosted(r, sp), rad = sp.radius + r.sim.realmMod(r.slot, 'spellRadius');
   switch (e.k) {
     case 'heal': return spread(f.friends, rad, (u) => Math.min(e.amount, u.maxHp - u.hp) * (u.hp < u.maxHp * 0.45 ? 1.5 : 1));
     case 'damage': {
@@ -152,7 +159,7 @@ function seek(r: Realm, ready: readonly SpellDef[]): boolean {
   for (const [x, y] of [[w - px, h - py], [w - px, py], [px, h - py], [w - py, px], [py, h - px], [w / 2, h / 2]] as const) {
     if (r.sight(x, y) !== 0) continue;
     r.mem.castAt = r.tick;
-    r.order({ t: 'cast', spell: sp.id, x, y, target: 0 }, sp.cost);
+    r.order({ t: 'cast', spell: sp.id, x, y, target: 0 }, price(r, sp));
     return true;
   }
   return false;

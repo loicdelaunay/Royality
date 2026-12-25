@@ -19,8 +19,6 @@ export function missionOf(id: ScenarioId): Mission {
 }
 /** Couleur du joueur : le bleu, celui que l'interface met en avant. */
 const MY_COLOR = 1;
-/** Entre la réplique de fin et le rideau. */
-const CURTAIN = 10;
 /** Les bandes sans but sont relancées à cette cadence. */
 const DRIVE = 30;
 
@@ -59,8 +57,6 @@ export function setup(w: World, c: ScenarioConfig): ScenarioState {
 
 export function tick(w: World): void {
   const s = w.s.scenario!, c = w.s.config.scenario!, m = missionOf(s.id), k = new Stage(w, c, s);
-  // Le mot de la fin est dit : on baisse le rideau, quoi qu'il arrive encore.
-  if (s.vars['over'] !== undefined) { if (w.tick >= s.vars['over']) end(w, 0); return; }
   m.each?.(k);
   m.rules.forEach((r, i) => { if (!s.fired.includes(i) && r.when(k)) { s.fired.push(i); r.then(k); } });
   if (w.tick % DRIVE === 0) k.drive();
@@ -76,7 +72,8 @@ function judge(k: Stage, m: Mission): void {
   for (const o of goals) if (o.status === 'active' || o.status === 'hidden') { if (held(o.id)) k.done(o.id); else k.fail(o.id); }
   k.say('outro');
   if (MISSION[k.s.id]!.dialogs.some((d) => d.id === 'epilogue')) k.say('epilogue');
-  k.set('over', k.tick + CURTAIN);
+  // La réplique part avant la victoire, dans le même tick : l'interface la dit d'abord, puis montre le résultat.
+  end(k.w, 0);
 }
 /** `team` 0 = le joueur. Sinon la victoire revient à l'équipe adverse encore debout, ou à personne. */
 function end(w: World, team: number): void {

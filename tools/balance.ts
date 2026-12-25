@@ -6,6 +6,7 @@
  *   npm run balance -- --mode mood                  tempéraments entre eux
  *   npm run balance -- --mode heroes --race elf     une seule classe de héros, ou toutes sauf une, contre l'armée variée
  *   npm run balance -- --mode teams                 grandes parties à 4 et 6 royaumes, en équipes ou non
+ *   npm run balance -- --mode gifts --what items    un objet (alone : à un seul camp ; summits ; choices : édits « a » contre « b ») offert à chaque royaume à la même minute : lequel fait gagner ?
  *   npm run balance -- --mode watch --races human,elf --map oasis --seed 7   raconte une partie minute par minute
  *
  * Options : --games N (parties en tout), --level 0..4, --jobs N, --seed N, --minutes N (plafond), --map id|small|medium|large, --json fichier.
@@ -17,20 +18,30 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { recall } from '../src/bot/memory.ts';
-import { BUILDINGS, HEROES_BY_RACE, RULES } from '../src/sim/content/index.ts';
+import { BUILDINGS, DOCTRINES, DOCTRINES_BY_RACE, HEROES_BY_RACE, ITEMS, ITEM_IDS, RULES } from '../src/sim/content/index.ts';
 import { createSim } from '../src/sim/sim.ts';
+import { proclaim } from '../src/sim/systems/legends.ts';
+import type { World } from '../src/sim/systems/world.ts';
 import { strength } from '../src/sim/systems/stats.ts';
 import { BIOMES, RACES, type BotLevel, type BotTemperament, type MapSize, type MapSpec, type MatchConfig, type RaceId, type Slot } from '../src/sim/types.ts';
 
 // ───────────── Une partie ─────────────
-interface Seat { race: RaceId; level: BotLevel; mood: BotTemperament; start: number; team: number; /** 0..3 = cette seule classe, 4..7 = toutes sauf elle, -1 = armée variée. */ mono: number }
+interface Seat { race: RaceId; level: BotLevel; mood: BotTemperament; start: number; team: number; /** 0..3 = cette seule classe, 4..7 = toutes sauf elle, -1 = armée variée. */ mono: number;
+  /** Mode « gifts » : objet offert au trésor à 8 min, édit de rang 2 proclamé à 10 min, ou sommet à 14 min. */ gift?: string }
 interface Job { n: number; seed: number; map: MapSpec; seats: Seat[]; minutes: number }
 type Cause = 'siège' | 'monstres' | 'mort subite' | 'nul' | 'inachevée';
 interface SeatResult { gold: number; heroes: number; lost: number; kills: number; razed: number; level: number; spells: number; flags: number;
   /** Bâtiments posés, et minute de la première prime sur un bâtiment ennemi (NaN si jamais). */
   towers: number; posts: number; all: number; war: number;
   types: Record<string, { made: number; kills: number; levels: number; end: number }> }
-interface Result { n: number; winner: number; ticks: number; cause: Cause; ms: number; seats: SeatResult[] }
+/** Ce que chaque royaume avait gagné d'or quand l'événement est arrivé : on ne compare que des royaumes de même richesse. */
+interface Mark { slot: Slot; id: string; at: number; gold: number[]; /** Objets : genre d'objectif disputé, ou de quête personnelle. */ from?: string }
+interface Result { n: number; winner: number; ticks: number; cause: Cause; ms: number; seats: SeatResult[];
+  edicts: Mark[]; items: Mark[];
+  /** Édits que chaque royaume a pu proclamer à un moment ou un autre. */
+  open: string[][];
+  /** Objectifs disputés : apparus, réussis par un royaume. */
+  quests: [number, number] }
 
 const configOf = (j: Job): MatchConfig => ({
   seed: j.seed, map: j.map,
@@ -38,6 +49,16 @@ const configOf = (j: Job): MatchConfig => ({
   options: { startGold: 1500, monsters: 'normal', fog: true },
 });
 
+/** Mode « gifts » : même cadeau, même minute, des deux côtés. */
+function give(s: ReturnType<typeof createSim>, j: Job): void {
+  const { tick } = s.state;
+  if (tick !== 4800 && tick !== 6000 && tick !== 8400) return;
+  j.seats.forEach(({ gift }, i) => {
+    const p = s.state.players[i]!;
+    if (!gift || !p.alive || tick !== (ITEMS[gift] ? 4800 : DOCTRINES[gift]!.row === 3 ? 8400 : 6000)) return;
+    if (ITEMS[gift]) { if (!s.state.itemsSeen.includes(gift)) { s.state.itemsSeen.push(gift); p.relics.push(gift); } } else proclaim((s as unknown as { w: World }).w, i, gift);
+  });
+}
 function play(j: Job, minute?: (s: ReturnType<typeof createSim>) => void): Result {
   const s = createSim(configOf(j)), t0 = performance.now();
   j.seats.forEach((seat, i) => { if (seat.mono >= 0) recall(s.state.players[i]!).only = seat.mono < 4 ? `guild${seat.mono + 1}` : `!guild${seat.mono - 3}`; });
@@ -45,15 +66,25 @@ function play(j: Job, minute?: (s: ReturnType<typeof createSim>) => void): Resul
   const heroes = new Map<number, { slot: Slot; type: string; kills: number; level: number }>();
   /** Le dernier royaume tombé l'a-t-il été sous les griffes des monstres ? */
   let beasts = false;
+  const edicts: Mark[] = [], items: Mark[] = [], open = j.seats.map(() => new Set<string>()), quests: [number, number] = [0, 0];
+  const vows = new Map<string, string>();
+  const mark = (slot: Slot, id: string): Mark => ({ slot, id, at: s.state.tick, gold: s.state.players.map((p) => p.stats.goldEarned) });
   const built = j.seats.map(() => ({ towers: 0, posts: 0, all: 0, war: NaN }));
   while (s.state.winner === -1 && s.state.tick < j.minutes * 600) {
     s.step([]);
+    give(s, j);
+    if (s.state.tick % 10 === 5) { for (const p of s.state.players) if (p.royalQuest) vows.set(p.royalQuest.item, p.royalQuest.kind); for (const q of s.state.quests) vows.set(q.item, q.kind); }
     for (const e of s.drainEvents()) {
+      if (e.t === 'edictDone') edicts.push(mark(e.slot, e.id));
+      else if ((e.t === 'itemGained' || e.t === 'itemGiven') && !items.some((m) => m.id === e.item)) items.push({ ...mark(e.slot, e.item), from: vows.get(e.item) ?? '' });
+      else if (e.t === 'questStarted') quests[0]++;
+      else if (e.t === 'questEnded' && e.slot >= 0) quests[1]++;
       if (e.t === 'eliminated') beasts = e.by < 0 && s.state.tick < RULES.suddenDeathTick;
       else if (e.t === 'buildingPlaced') { const role = BUILDINGS[e.type]!.role, b = built[e.owner]!; if (BUILDINGS[e.type]!.playerBuilt) b.all++; if (role === 'tower') b.towers++; else if (role === 'post') b.posts++; }
       else if (e.t === 'flagPlaced' && Number.isNaN(built[e.slot]!.war)) { const f = s.flag(e.id); if (f?.kind === 'attack' && (s.building(f.target)?.owner ?? -1) >= 0) built[e.slot]!.war = s.state.tick / 600; }
     }
     if (s.state.tick % 20 === 0) for (const u of s.state.units) if (u.hero) heroes.set(u.id, { slot: u.owner, type: u.type, kills: u.hero.kills, level: u.hero.level });
+    if (s.state.tick % 20 === 0) for (const p of s.state.players) if (p.alive) for (const d of DOCTRINES_BY_RACE[p.race]) if (!open[p.slot]!.has(d.id)) { const v = s.canEdict(p.slot, d.id); if (v.ok || v.reason === 'gold' || v.reason === 'queueFull') open[p.slot]!.add(d.id); }
     if (minute && s.state.tick % 600 === 0) minute(s);
   }
   const { winner, tick } = s.state;
@@ -65,7 +96,7 @@ function play(j: Job, minute?: (s: ReturnType<typeof createSim>) => void): Resul
   }
   const cause: Cause = winner === -1 ? 'inachevée' : winner === -2 ? 'nul' : tick >= RULES.suddenDeathTick ? 'mort subite' : beasts ? 'monstres' : 'siège';
   return {
-    n: j.n, winner, ticks: tick, cause, ms: performance.now() - t0,
+    n: j.n, winner, ticks: tick, cause, ms: performance.now() - t0, edicts, items, open: open.map((o) => [...o]), quests,
     seats: s.state.players.map((p) => {
       const hs = [...heroes.values()].filter((h) => h.slot === p.slot);
       return {
@@ -188,18 +219,53 @@ function heroTable(jobs: Job[], rs: Result[]): void {
   }
 }
 
+/** Or par minute habituel de chaque race dans ce tournoi : les elfes gagnent moins et n'en ont pas besoin de plus. */
+const usual = new Map<RaceId, number>();
+/** Victoires des royaumes marqués ; `even` = seulement quand l'or gagné jusque-là était comparable, à 25 % près, compte tenu de la race. */
+function wins(jobs: Job[], rs: Result[], pick: (r: Result) => Mark[], even: boolean): [number, number] {
+  let n = 0, won = 0;
+  for (const r of rs) for (const m of pick(r)) {
+    const rate = (i: number): number => usual.get(jobs[r.n]!.seats[i]!.race) ?? 1;
+    const team = (i: number): number => jobs[r.n]!.seats[i]!.team, foe = Math.max(...m.gold.map((g, i) => (team(i) !== team(m.slot) ? g / rate(i) : 0))), k = m.gold[m.slot]! / rate(m.slot) / Math.max(0.01, foe);
+    if (even && (k < 0.8 || k > 1.25)) continue;
+    n++; if (r.winner === team(m.slot)) won++;
+  }
+  return [won, n];
+}
+function legendTable(jobs: Job[], rs: Result[]): void {
+  for (const race of RACES) usual.set(race, mean(rs.flatMap((r) => r.seats.filter((_, i) => jobs[r.n]!.seats[i]!.race === race).map((s) => s.gold / r.ticks))));
+  const show = ([won, n]: [number, number]): string => (n ? `${pct(won, n).padStart(5)} ${margin(won, n).padStart(4)} (${String(n).padStart(3)})` : '—'.padStart(16));
+  const seats = rs.flatMap((r) => r.seats.map((_, i) => ({ r, i }))), first = (r: Result): Mark[] => r.items.slice(0, 1);
+  console.log(`\nlégendes : ${mean(rs.map((r) => r.items.length)).toFixed(1)} objets par partie (${pct(rs.filter((r) => r.items.length >= 2 && r.items.length <= 4).length, rs.length)} des parties entre 2 et 4), objectifs disputés gagnés ${rs.reduce((a, r) => a + r.quests[1], 0)}/${rs.reduce((a, r) => a + r.quests[0], 0)}, ${mean(seats.map(({ r, i }) => r.edicts.filter((m) => m.slot === i).length)).toFixed(1)} édits par royaume`);
+  console.log(`premier objet : ${show(wins(jobs, rs, first, false))}, à or comparable ${show(wins(jobs, rs, first, true))}, vers ${mins(median(rs.flatMap((r) => first(r).map((m) => m.at))))} min`);
+  console.log(`premier sommet : ${show(wins(jobs, rs, (r) => r.edicts.filter((m) => DOCTRINES[m.id]!.row === 3).slice(0, 1), false))}, à or comparable ${show(wins(jobs, rs, (r) => r.edicts.filter((m) => DOCTRINES[m.id]!.row === 3).slice(0, 1), true))}`);
+  console.log('origine               victoires          à or comparable');
+  for (const k of ['altar', 'beast', 'chest', 'slay', 'raze', 'mentor', 'wealth', 'posts', 'bounties']) console.log(`  ${k.padEnd(18)} ${show(wins(jobs, rs, (r) => r.items.filter((m) => m.from === k), false))} ${show(wins(jobs, rs, (r) => r.items.filter((m) => m.from === k), true))}`);
+  console.log('objet                 victoires          à or comparable');
+  for (const id of ITEM_IDS) console.log(`  ${id.padEnd(18)} ${show(wins(jobs, rs, (r) => r.items.filter((m) => m.id === id), false))} ${show(wins(jobs, rs, (r) => r.items.filter((m) => m.id === id), true))}`);
+  console.log('édit                  pris / accessible     minute  victoires          à or comparable');
+  for (const d of Object.values(DOCTRINES)) {
+    const could = seats.filter(({ r, i }) => r.open[i]!.includes(d.id)), did = (r: Result): Mark[] => r.edicts.filter((m) => m.id === d.id), marks = rs.flatMap(did);
+    if (could.length) console.log(`  ${d.id.padEnd(18)} ${pct(marks.length, could.length).padStart(6)} de ${String(could.length).padStart(3)}  ${mins(median(marks.map((m) => m.at))).padStart(10)}   ${show(wins(jobs, rs, did, false))} ${show(wins(jobs, rs, did, true))}`);
+  }
+}
+function giftTable(jobs: Job[], rs: Result[]): void {
+  const gifts = [...new Set(jobs.flatMap((j) => j.seats.map((s) => s.gift ?? '')))].filter((g) => g);
+  table('cadeaux', jobs, rs, gifts.map((g) => ({ label: g, pick: (j, i) => j.seats[i]!.gift === g })));
+}
+
 // ───────────── Commandes ─────────────
-interface Options { mode: string; games: number; level: BotLevel; /** `--level` donné explicitement. */ pair: boolean; jobs: number; seed: number; minutes: number; map: string | undefined; race: RaceId | undefined; races: RaceId[]; json: string | undefined }
+interface Options { mode: string; what: string; games: number; level: BotLevel; /** `--level` donné explicitement. */ pair: boolean; jobs: number; seed: number; minutes: number; map: string | undefined; race: RaceId | undefined; races: RaceId[]; json: string | undefined }
 const raceOf = (s: string | undefined): RaceId | undefined => RACES.find((r) => r === s);
 function options(): Options {
   const { values: v } = parseArgs({ options: {
     mode: { type: 'string', default: 'race' }, games: { type: 'string' }, level: { type: 'string' }, jobs: { type: 'string' }, seed: { type: 'string', default: '1' },
-    minutes: { type: 'string', default: '60' }, map: { type: 'string' }, race: { type: 'string' }, races: { type: 'string' }, json: { type: 'string' },
+    minutes: { type: 'string', default: '60' }, map: { type: 'string' }, race: { type: 'string' }, races: { type: 'string' }, json: { type: 'string' }, what: { type: 'string', default: 'items' },
   } });
   const level = Number(v.level ?? 2) as BotLevel;
   if (![0, 1, 2, 3, 4].includes(level)) throw new Error('--level : 0 à 4');
   return {
-    mode: v.mode, games: Number(v.games ?? (v.mode === 'level' ? 240 : v.mode === 'teams' ? 24 : 240)), level, pair: v.level !== undefined, jobs: Number(v.jobs ?? Math.max(1, availableParallelism() - 1)),
+    mode: v.mode, what: v.what, games: Number(v.games ?? (v.mode === 'level' ? 240 : v.mode === 'teams' ? 24 : 240)), level, pair: v.level !== undefined, jobs: Number(v.jobs ?? Math.max(1, availableParallelism() - 1)),
     seed: Number(v.seed), minutes: Number(v.minutes), map: v.map, race: raceOf(v.race), races: (v.races ?? '').split(',').map(raceOf).filter((r): r is RaceId => r !== undefined), json: v.json,
   };
 }
@@ -221,6 +287,17 @@ async function main(): Promise<void> {
       table(`races, niveau ${LEVEL_NAMES[o.level]}`, jobs, rs, RACES.map((r) => ({ label: r, pick: (j, i) => j.seats[i]!.race === r })));
       matrix('races', jobs, rs, [...RACES], (s) => s.race);
       heroTable(jobs, rs);
+      legendTable(jobs, rs);
+      return;
+    }
+    case 'gifts': {
+      // Tous les objets l'un contre l'autre, ou les trois sommets d'une race entre eux, ou les deux voies de chaque branche.
+      const items = ITEM_IDS.flatMap((a, i) => ITEM_IDS.slice(i + 1).map((b, k): Duel => ({ a: { ...seat(RACES[(i + k) % 4]!, o.level), gift: a }, b: { ...seat(RACES[(i + k + 1 + (k % 3)) % 4]!, o.level), gift: b } })));
+      const tops = RACES.flatMap((race) => (['wealth', 'war', 'lore'] as const).flatMap((x, i, all) => all.slice(i + 1).map((y): Duel => ({ a: { ...seat(race, o.level), gift: `${race}_${x}3` }, b: { ...seat(race, o.level), gift: `${race}_${y}3` } }))));
+      const alone = ITEM_IDS.map((gift, i): Duel => ({ a: { ...seat(RACES[i % 4]!, o.level), gift }, b: seat(RACES[(i + 1 + Math.floor(i / 4)) % 4]!, o.level) }));
+      const forks = RACES.flatMap((race) => (['wealth', 'war', 'lore'] as const).map((x): Duel => ({ a: { ...seat(race, o.level), gift: `${race}_${x}2a` }, b: { ...seat(race, o.level), gift: `${race}_${x}2b` } })));
+      const jobs = schedule(o.what === 'alone' ? alone : o.what === 'choices' ? forks : o.what === 'summits' ? tops : items, o.games, o), rs = await out(jobs);
+      giftTable(jobs, rs);
       return;
     }
     case 'level': {
@@ -257,6 +334,7 @@ async function main(): Promise<void> {
       const rs = await out(jobs);
       for (const id of maps) { const mine = rs.filter((r) => JSON.stringify([(jobs[r.n]!.map as { id: string }).id, jobs[r.n]!.seats.map((s) => s.team)]) === JSON.stringify(id)); if (mine.length) console.log(`${id[0]} [${id[1].join('')}] : ${mine.map((r) => `${mins(r.ticks)}m ${r.cause}`).join(', ')}`); }
       table('races', jobs, rs, RACES.map((r) => ({ label: r, pick: (j, i) => j.seats[i]!.race === r })));
+      legendTable(jobs, rs);
       return;
     }
     case 'watch': {
@@ -279,7 +357,7 @@ function narrate(s: ReturnType<typeof createSim>): void {
     const count = (o: Record<string, number>): string => Object.keys(o).sort().map((k) => (o[k]! > 1 ? `${k}×${o[k]}` : k)).join(' ');
     const flags = s.state.flags.filter((f) => f.owner === p.slot).map((f) => `${f.kind}:${f.gold}${f.kind === 'attack' ? `→${(s.building(f.target)?.type ?? s.unit(f.target)?.type ?? '?').replace(/^\w+?_/, '')}` : ''}`).join(' ');
     console.log(` ${p.race} or ${Math.floor(p.gold)} (+${s.incomePerMinute(p.slot)}/min, ${p.stats.goldEarned} gagnés) palais ${Math.ceil(s.building(p.palace)?.hp ?? 0)} — ${hs.length} héros niv ${(hs.reduce((a, u) => a + u.hero!.level, 0) / Math.max(1, hs.length)).toFixed(1)} force ${Math.round(hs.reduce((a, u) => a + strength(u), 0))}, ${p.dead.length} morts`);
-    console.log(`   ${count(has)}\n   ${count(acts)} | ${flags || 'sans prime'} | ${p.research.join(' ')} | sorts ${p.stats.spellsCast}`);
+    console.log(`   ${count(has)}\n   ${count(acts)} | ${flags || 'sans prime'} | ${p.research.join(' ')} | sorts ${p.stats.spellsCast} | édits ${p.doctrines.map((d) => d.replace(/^\w+?_/, '')).join(' ')}${p.edict ? ` (${p.edict.id})` : ''} | objets ${hs.flatMap((u) => u.hero!.item ?? []).concat(p.relics.map((i) => `[${i}]`)).join(' ')}`);
   }
 }
 

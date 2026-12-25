@@ -57,7 +57,7 @@ Le coût des voix suppose 25 jetons par seconde d'audio : la doc ne le dit pas, 
 
 ## Accès
 
-- Les scripts envoient `Authorization: Bearer proxy-injected` : dans l'environnement cloud, un proxy y met le vrai jeton. Ailleurs : `export GOOGLE_ACCESS_TOKEN="$(gcloud auth print-access-token)"`.
+- Les scripts envoient `Authorization: Bearer proxy-injected` : dans l'environnement cloud, un proxy y met le vrai jeton. Ailleurs : `export GOOGLE_TOKEN_CMD="gcloud auth print-access-token"` (jeton renouvelé à chaque appel).
 - Le compte appelant a besoin de `roles/aiplatform.user` sur le projet et d'écrire/lire dans le bucket (`roles/storage.objectAdmin`).
 - Le lot, lui, lit et écrit le bucket avec l'agent de service `service-<n° projet>@gcp-sa-aiplatform.iam.gserviceaccount.com`. S'il répond 403, lui donner `roles/storage.objectAdmin` sur le bucket.
 - Google déconseille la suppression réversible (« soft delete ») sur un bucket de lots : elle fait payer le stockage de fichiers effacés.

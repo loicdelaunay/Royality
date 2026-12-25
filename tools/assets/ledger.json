@@ -1,0 +1,2237 @@
+{
+  "capUsd": 60,
+  "entries": [
+    {
+      "id": "image-my2yucfg-gvjv",
+      "at": "2026-12-25T12:27:44.620Z",
+      "kind": "image",
+      "what": "essais de style (12 images synchrones)",
+      "units": 12,
+      "estimated": 0.6,
+      "actual": 0.6
+    },
+    {
+      "id": "image-my2yudtu-dhl5",
+      "at": "2026-12-25T12:27:46.434Z",
+      "kind": "image",
+      "what": "b/elf_guild3_1 (direct)",
+      "units": 1,
+      "estimated": 0.04269,
+      "actual": 0.06033
+    },
+    {
+      "id": "image-my2yutzc-c982",
+      "at": "2026-12-25T12:28:07.368Z",
+      "kind": "image",
+      "what": "u/mon_wolf (direct)",
+      "units": 1,
+      "estimated": 0.04255,
+      "actual": 0.05504
+    },
+    {
+      "id": "image-my2yv9ie-sl8y",
+      "at": "2026-12-25T12:28:27.494Z",
+      "kind": "image",
+      "what": "d/meadow_tree1 (direct)",
+      "units": 1,
+      "estimated": 0.04256,
+      "actual": 0.05223
+    },
+    {
+      "id": "image-my2yvnmy-8l3y",
+      "at": "2026-12-25T12:28:45.802Z",
+      "kind": "image",
+      "what": "t/meadow_grass (direct)",
+      "units": 1,
+      "estimated": 0.04059,
+      "actual": 0.04127
+    },
+    {
+      "id": "image-my2yvur7-l06v",
+      "at": "2026-12-25T12:28:55.027Z",
+      "kind": "image",
+      "what": "p/human_advisor (direct)",
+      "units": 1,
+      "estimated": 0.04258,
+      "actual": 0.05688
+    },
+    {
+      "id": "music-my2ywnnh-xrkd",
+      "at": "2026-12-25T12:29:32.477Z",
+      "kind": "music",
+      "what": "menu",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "image-my2ywnos-rfeq",
+      "at": "2026-12-25T12:29:32.524Z",
+      "kind": "image",
+      "what": "images-20261225T122932",
+      "units": 236,
+      "estimated": 4.99802,
+      "actual": null
+    },
+    {
+      "id": "music-my2yx5z6-rrqp",
+      "at": "2026-12-25T12:29:56.226Z",
+      "kind": "music",
+      "what": "lobby",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2yxnq2-bz7n",
+      "at": "2026-12-25T12:30:19.226Z",
+      "kind": "music",
+      "what": "human_calm",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2yy4o1-k6iz",
+      "at": "2026-12-25T12:30:41.185Z",
+      "kind": "music",
+      "what": "human_battle",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2yymw0-fhes",
+      "at": "2026-12-25T12:31:04.800Z",
+      "kind": "music",
+      "what": "elf_calm",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2yz5th-eovx",
+      "at": "2026-12-25T12:31:29.333Z",
+      "kind": "music",
+      "what": "elf_battle",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0
+    },
+    {
+      "id": "music-my2yz69b-jmgf",
+      "at": "2026-12-25T12:31:29.903Z",
+      "kind": "music",
+      "what": "dwarf_calm",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2yzp77-e9vf",
+      "at": "2026-12-25T12:31:54.451Z",
+      "kind": "music",
+      "what": "dwarf_battle",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2z08xu-ala1",
+      "at": "2026-12-25T12:32:20.034Z",
+      "kind": "music",
+      "what": "undead_calm",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2z0pz6-5zh2",
+      "at": "2026-12-25T12:32:42.114Z",
+      "kind": "music",
+      "what": "undead_battle",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2z15m1-ci0p",
+      "at": "2026-12-25T12:33:02.377Z",
+      "kind": "music",
+      "what": "victory",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2z1i4c-qnc0",
+      "at": "2026-12-25T12:33:18.588Z",
+      "kind": "music",
+      "what": "defeat",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "voice-my2z1xl3-24yt",
+      "at": "2026-12-25T12:33:38.631Z",
+      "kind": "voice",
+      "what": "human/welcome_0",
+      "units": 1,
+      "estimated": 0.00251,
+      "actual": 0.00289
+    },
+    {
+      "id": "voice-my2z1xla-u92i",
+      "at": "2026-12-25T12:33:38.638Z",
+      "kind": "voice",
+      "what": "human/welcome_1",
+      "units": 1,
+      "estimated": 0.00272,
+      "actual": 0.00267
+    },
+    {
+      "id": "voice-my2z1xld-ootn",
+      "at": "2026-12-25T12:33:38.641Z",
+      "kind": "voice",
+      "what": "human/welcome_2",
+      "units": 1,
+      "estimated": 0.00212,
+      "actual": 0.00236
+    },
+    {
+      "id": "voice-my2z1zjc-9m43",
+      "at": "2026-12-25T12:33:41.160Z",
+      "kind": "voice",
+      "what": "human/victory_0",
+      "units": 1,
+      "estimated": 0.00261,
+      "actual": 0.00285
+    },
+    {
+      "id": "voice-my2z1zp0-3amu",
+      "at": "2026-12-25T12:33:41.364Z",
+      "kind": "voice",
+      "what": "human/victory_1",
+      "units": 1,
+      "estimated": 0.00265,
+      "actual": 0.00271
+    },
+    {
+      "id": "voice-my2z1zr9-jmxb",
+      "at": "2026-12-25T12:33:41.445Z",
+      "kind": "voice",
+      "what": "human/victory_2",
+      "units": 1,
+      "estimated": 0.00268,
+      "actual": 0.00269
+    },
+    {
+      "id": "voice-my2z21ki-iivv",
+      "at": "2026-12-25T12:33:43.794Z",
+      "kind": "voice",
+      "what": "human/defeat_0",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00235
+    },
+    {
+      "id": "voice-my2z21mp-hp3s",
+      "at": "2026-12-25T12:33:43.873Z",
+      "kind": "voice",
+      "what": "human/defeat_1",
+      "units": 1,
+      "estimated": 0.00184,
+      "actual": 0.00191
+    },
+    {
+      "id": "voice-my2z21om-plbu",
+      "at": "2026-12-25T12:33:43.942Z",
+      "kind": "voice",
+      "what": "human/defeat_2",
+      "units": 1,
+      "estimated": 0.00205,
+      "actual": 0.00212
+    },
+    {
+      "id": "voice-my2z23b8-ixop",
+      "at": "2026-12-25T12:33:46.052Z",
+      "kind": "voice",
+      "what": "human/palaceAttacked_0",
+      "units": 1,
+      "estimated": 0.00205,
+      "actual": 0.00182
+    },
+    {
+      "id": "voice-my2z23dl-4cs1",
+      "at": "2026-12-25T12:33:46.137Z",
+      "kind": "voice",
+      "what": "human/palaceAttacked_1",
+      "units": 1,
+      "estimated": 0.00258,
+      "actual": 0.00186
+    },
+    {
+      "id": "voice-my2z23hu-q2sj",
+      "at": "2026-12-25T12:33:46.290Z",
+      "kind": "voice",
+      "what": "human/palaceAttacked_2",
+      "units": 1,
+      "estimated": 0.00209,
+      "actual": 0.00154
+    },
+    {
+      "id": "voice-my2z24ta-qgv6",
+      "at": "2026-12-25T12:33:47.998Z",
+      "kind": "voice",
+      "what": "human/buildingAttacked_0",
+      "units": 1,
+      "estimated": 0.00258,
+      "actual": 0.00208
+    },
+    {
+      "id": "voice-my2z253v-r579",
+      "at": "2026-12-25T12:33:48.379Z",
+      "kind": "voice",
+      "what": "human/buildingAttacked_1",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.0017
+    },
+    {
+      "id": "voice-my2z256r-gq18",
+      "at": "2026-12-25T12:33:48.483Z",
+      "kind": "voice",
+      "what": "human/buildingAttacked_2",
+      "units": 1,
+      "estimated": 0.00163,
+      "actual": 0.00151
+    },
+    {
+      "id": "voice-my2z26kq-nsh0",
+      "at": "2026-12-25T12:33:50.282Z",
+      "kind": "voice",
+      "what": "human/heroDied_0",
+      "units": 1,
+      "estimated": 0.00202,
+      "actual": 0.00255
+    },
+    {
+      "id": "voice-my2z26ml-cjqm",
+      "at": "2026-12-25T12:33:50.349Z",
+      "kind": "voice",
+      "what": "human/heroDied_1",
+      "units": 1,
+      "estimated": 0.00226,
+      "actual": 0.00216
+    },
+    {
+      "id": "voice-my2z26pn-uyjs",
+      "at": "2026-12-25T12:33:50.459Z",
+      "kind": "voice",
+      "what": "human/heroDied_2",
+      "units": 1,
+      "estimated": 0.0023,
+      "actual": 0.00267
+    },
+    {
+      "id": "voice-my2z28dv-y1j9",
+      "at": "2026-12-25T12:33:52.627Z",
+      "kind": "voice",
+      "what": "human/collectorKilled_0",
+      "units": 1,
+      "estimated": 0.0023,
+      "actual": 0.00254
+    },
+    {
+      "id": "voice-my2z28r3-mre3",
+      "at": "2026-12-25T12:33:53.103Z",
+      "kind": "voice",
+      "what": "human/collectorKilled_1",
+      "units": 1,
+      "estimated": 0.00223,
+      "actual": 0.00249
+    },
+    {
+      "id": "voice-my2z28tf-1no9",
+      "at": "2026-12-25T12:33:53.187Z",
+      "kind": "voice",
+      "what": "human/collectorKilled_2",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00234
+    },
+    {
+      "id": "voice-my2z2ae3-0ua1",
+      "at": "2026-12-25T12:33:55.227Z",
+      "kind": "voice",
+      "what": "human/flagDone_0",
+      "units": 1,
+      "estimated": 0.00275,
+      "actual": 0.00294
+    },
+    {
+      "id": "voice-my2z2aib-9ryh",
+      "at": "2026-12-25T12:33:55.379Z",
+      "kind": "voice",
+      "what": "human/flagDone_1",
+      "units": 1,
+      "estimated": 0.00212,
+      "actual": 0.00204
+    },
+    {
+      "id": "voice-my2z2ar1-02ph",
+      "at": "2026-12-25T12:33:55.693Z",
+      "kind": "voice",
+      "what": "human/flagDone_2",
+      "units": 1,
+      "estimated": 0.00226,
+      "actual": 0.00231
+    },
+    {
+      "id": "voice-my2z2byf-ihmr",
+      "at": "2026-12-25T12:33:57.255Z",
+      "kind": "voice",
+      "what": "human/buildDone_0",
+      "units": 1,
+      "estimated": 0.00177,
+      "actual": 0.00217
+    },
+    {
+      "id": "voice-my2z2cdc-ecmt",
+      "at": "2026-12-25T12:33:57.792Z",
+      "kind": "voice",
+      "what": "human/buildDone_1",
+      "units": 1,
+      "estimated": 0.00244,
+      "actual": 0.00294
+    },
+    {
+      "id": "voice-my2z2cf6-ge1n",
+      "at": "2026-12-25T12:33:57.858Z",
+      "kind": "voice",
+      "what": "human/buildDone_2",
+      "units": 1,
+      "estimated": 0.00226,
+      "actual": 0.00229
+    },
+    {
+      "id": "voice-my2z2dk7-7brr",
+      "at": "2026-12-25T12:33:59.335Z",
+      "kind": "voice",
+      "what": "human/upgradeDone_0",
+      "units": 1,
+      "estimated": 0.00226,
+      "actual": 0.00227
+    },
+    {
+      "id": "voice-my2z2e4o-5cqk",
+      "at": "2026-12-25T12:34:00.072Z",
+      "kind": "voice",
+      "what": "human/upgradeDone_1",
+      "units": 1,
+      "estimated": 0.00209,
+      "actual": 0.00222
+    },
+    {
+      "id": "voice-my2z2e8f-r5s2",
+      "at": "2026-12-25T12:34:00.207Z",
+      "kind": "voice",
+      "what": "human/upgradeDone_2",
+      "units": 1,
+      "estimated": 0.00226,
+      "actual": 0.00247
+    },
+    {
+      "id": "voice-my2z2f2e-dh97",
+      "at": "2026-12-25T12:34:01.286Z",
+      "kind": "voice",
+      "what": "human/recruitDone_0",
+      "units": 1,
+      "estimated": 0.00223,
+      "actual": 0.00195
+    },
+    {
+      "id": "voice-my2z2fqu-tdsu",
+      "at": "2026-12-25T12:34:02.166Z",
+      "kind": "voice",
+      "what": "human/recruitDone_1",
+      "units": 1,
+      "estimated": 0.00223,
+      "actual": 0.002
+    },
+    {
+      "id": "voice-my2z2g3u-lwjj",
+      "at": "2026-12-25T12:34:02.634Z",
+      "kind": "voice",
+      "what": "human/recruitDone_2",
+      "units": 1,
+      "estimated": 0.00247,
+      "actual": 0.00213
+    },
+    {
+      "id": "voice-my2z2ghp-1cp9",
+      "at": "2026-12-25T12:34:03.133Z",
+      "kind": "voice",
+      "what": "human/researchDone_0",
+      "units": 1,
+      "estimated": 0.00247,
+      "actual": 0.00238
+    },
+    {
+      "id": "voice-my2z2he1-bn19",
+      "at": "2026-12-25T12:34:04.297Z",
+      "kind": "voice",
+      "what": "human/researchDone_1",
+      "units": 1,
+      "estimated": 0.00209,
+      "actual": 0.00222
+    },
+    {
+      "id": "voice-my2z2hv1-2r48",
+      "at": "2026-12-25T12:34:04.909Z",
+      "kind": "voice",
+      "what": "human/researchDone_2",
+      "units": 1,
+      "estimated": 0.00247,
+      "actual": 0.0025
+    },
+    {
+      "id": "voice-my2z2icv-p2px",
+      "at": "2026-12-25T12:34:05.551Z",
+      "kind": "voice",
+      "what": "human/resurrectDone_0",
+      "units": 1,
+      "estimated": 0.00223,
+      "actual": 0.00276
+    },
+    {
+      "id": "voice-my2z2j3i-ybk6",
+      "at": "2026-12-25T12:34:06.510Z",
+      "kind": "voice",
+      "what": "human/resurrectDone_1",
+      "units": 1,
+      "estimated": 0.0016,
+      "actual": 0.00168
+    },
+    {
+      "id": "voice-my2z2jjm-0vgs",
+      "at": "2026-12-25T12:34:07.090Z",
+      "kind": "voice",
+      "what": "human/resurrectDone_2",
+      "units": 1,
+      "estimated": 0.0024,
+      "actual": 0.00267
+    },
+    {
+      "id": "voice-my2z2k9v-kdlv",
+      "at": "2026-12-25T12:34:08.035Z",
+      "kind": "voice",
+      "what": "human/monsterRaid_0",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00186
+    },
+    {
+      "id": "voice-my2z2kfu-zbp9",
+      "at": "2026-12-25T12:34:08.250Z",
+      "kind": "voice",
+      "what": "human/monsterRaid_1",
+      "units": 1,
+      "estimated": 0.00226,
+      "actual": 0.00218
+    },
+    {
+      "id": "voice-my2z2l9f-qlnx",
+      "at": "2026-12-25T12:34:09.315Z",
+      "kind": "voice",
+      "what": "human/monsterRaid_2",
+      "units": 1,
+      "estimated": 0.00212,
+      "actual": 0.00189
+    },
+    {
+      "id": "voice-my2z2m1i-9q4u",
+      "at": "2026-12-25T12:34:10.326Z",
+      "kind": "voice",
+      "what": "human/enemySighted_0",
+      "units": 1,
+      "estimated": 0.00219,
+      "actual": 0.00226
+    },
+    {
+      "id": "voice-my2z2m62-o1wa",
+      "at": "2026-12-25T12:34:10.490Z",
+      "kind": "voice",
+      "what": "human/enemySighted_1",
+      "units": 1,
+      "estimated": 0.00244,
+      "actual": 0.00213
+    },
+    {
+      "id": "voice-my2z2mwh-b1p7",
+      "at": "2026-12-25T12:34:11.441Z",
+      "kind": "voice",
+      "what": "human/enemySighted_2",
+      "units": 1,
+      "estimated": 0.00233,
+      "actual": 0.00215
+    },
+    {
+      "id": "voice-my2z2nqk-yr6p",
+      "at": "2026-12-25T12:34:12.524Z",
+      "kind": "voice",
+      "what": "human/allyAttacked_0",
+      "units": 1,
+      "estimated": 0.00237,
+      "actual": 0.00258
+    },
+    {
+      "id": "voice-my2z2nwf-30oj",
+      "at": "2026-12-25T12:34:12.735Z",
+      "kind": "voice",
+      "what": "human/allyAttacked_1",
+      "units": 1,
+      "estimated": 0.00156,
+      "actual": 0.00141
+    },
+    {
+      "id": "voice-my2z2olp-1r7b",
+      "at": "2026-12-25T12:34:13.645Z",
+      "kind": "voice",
+      "what": "human/allyAttacked_2",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00197
+    },
+    {
+      "id": "voice-my2z2p38-f5zp",
+      "at": "2026-12-25T12:34:14.276Z",
+      "kind": "voice",
+      "what": "human/gift_0",
+      "units": 1,
+      "estimated": 0.00251,
+      "actual": 0.0021
+    },
+    {
+      "id": "voice-my2z2pq7-429s",
+      "at": "2026-12-25T12:34:15.103Z",
+      "kind": "voice",
+      "what": "human/gift_1",
+      "units": 1,
+      "estimated": 0.00202,
+      "actual": 0.00238
+    },
+    {
+      "id": "voice-my2z2q88-d799",
+      "at": "2026-12-25T12:34:15.752Z",
+      "kind": "voice",
+      "what": "human/gift_2",
+      "units": 1,
+      "estimated": 0.00188,
+      "actual": 0.00209
+    },
+    {
+      "id": "voice-my2z2qs9-zvov",
+      "at": "2026-12-25T12:34:16.473Z",
+      "kind": "voice",
+      "what": "human/notEnoughGold_0",
+      "units": 1,
+      "estimated": 0.00223,
+      "actual": 0.00239
+    },
+    {
+      "id": "voice-my2z2rl7-snp8",
+      "at": "2026-12-25T12:34:17.515Z",
+      "kind": "voice",
+      "what": "human/notEnoughGold_1",
+      "units": 1,
+      "estimated": 0.00226,
+      "actual": 0.00238
+    },
+    {
+      "id": "voice-my2z2rve-4kja",
+      "at": "2026-12-25T12:34:17.882Z",
+      "kind": "voice",
+      "what": "human/notEnoughGold_2",
+      "units": 1,
+      "estimated": 0.0017,
+      "actual": 0.00227
+    },
+    {
+      "id": "voice-my2z2sga-izt5",
+      "at": "2026-12-25T12:34:18.634Z",
+      "kind": "voice",
+      "what": "elf/welcome_0",
+      "units": 1,
+      "estimated": 0.00324,
+      "actual": 0.00376
+    },
+    {
+      "id": "voice-my2z2tbq-4cm6",
+      "at": "2026-12-25T12:34:19.766Z",
+      "kind": "voice",
+      "what": "elf/welcome_1",
+      "units": 1,
+      "estimated": 0.00317,
+      "actual": 0.00325
+    },
+    {
+      "id": "voice-my2z2tip-m8un",
+      "at": "2026-12-25T12:34:20.017Z",
+      "kind": "voice",
+      "what": "elf/welcome_2",
+      "units": 1,
+      "estimated": 0.00254,
+      "actual": 0.00287
+    },
+    {
+      "id": "voice-my2z2usb-2kj2",
+      "at": "2026-12-25T12:34:21.659Z",
+      "kind": "voice",
+      "what": "elf/victory_0",
+      "units": 1,
+      "estimated": 0.00282,
+      "actual": 0.00292
+    },
+    {
+      "id": "voice-my2z2vcl-ccrd",
+      "at": "2026-12-25T12:34:22.389Z",
+      "kind": "voice",
+      "what": "elf/victory_1",
+      "units": 1,
+      "estimated": 0.0031,
+      "actual": 0.003
+    },
+    {
+      "id": "voice-my2z2vjj-sjq3",
+      "at": "2026-12-25T12:34:22.639Z",
+      "kind": "voice",
+      "what": "elf/victory_2",
+      "units": 1,
+      "estimated": 0.0016,
+      "actual": 0.00186
+    },
+    {
+      "id": "voice-my2z2wq2-jn0l",
+      "at": "2026-12-25T12:34:24.170Z",
+      "kind": "voice",
+      "what": "elf/defeat_0",
+      "units": 1,
+      "estimated": 0.00258,
+      "actual": 0.00318
+    },
+    {
+      "id": "voice-my2z2x2k-ugel",
+      "at": "2026-12-25T12:34:24.620Z",
+      "kind": "voice",
+      "what": "elf/defeat_1",
+      "units": 1,
+      "estimated": 0.00244,
+      "actual": 0.00257
+    },
+    {
+      "id": "voice-my2z2xcn-y9qv",
+      "at": "2026-12-25T12:34:24.983Z",
+      "kind": "voice",
+      "what": "elf/defeat_2",
+      "units": 1,
+      "estimated": 0.00209,
+      "actual": 0.00273
+    },
+    {
+      "id": "voice-my2z2ywd-fyma",
+      "at": "2026-12-25T12:34:26.989Z",
+      "kind": "voice",
+      "what": "elf/palaceAttacked_0",
+      "units": 1,
+      "estimated": 0.00247,
+      "actual": 0.00196
+    },
+    {
+      "id": "voice-my2z2z33-s6yt",
+      "at": "2026-12-25T12:34:27.231Z",
+      "kind": "voice",
+      "what": "elf/palaceAttacked_1",
+      "units": 1,
+      "estimated": 0.00226,
+      "actual": 0.00183
+    },
+    {
+      "id": "voice-my2z2zai-924g",
+      "at": "2026-12-25T12:34:27.498Z",
+      "kind": "voice",
+      "what": "elf/palaceAttacked_2",
+      "units": 1,
+      "estimated": 0.00149,
+      "actual": 0.00148
+    },
+    {
+      "id": "voice-my2z30ka-1fi3",
+      "at": "2026-12-25T12:34:29.146Z",
+      "kind": "voice",
+      "what": "elf/buildingAttacked_0",
+      "units": 1,
+      "estimated": 0.00244,
+      "actual": 0.00199
+    },
+    {
+      "id": "voice-my2z30ls-m8cf",
+      "at": "2026-12-25T12:34:29.200Z",
+      "kind": "voice",
+      "what": "elf/buildingAttacked_1",
+      "units": 1,
+      "estimated": 0.00184,
+      "actual": 0.00148
+    },
+    {
+      "id": "voice-my2z30n3-06qc",
+      "at": "2026-12-25T12:34:29.247Z",
+      "kind": "voice",
+      "what": "elf/buildingAttacked_2",
+      "units": 1,
+      "estimated": 0.00212,
+      "actual": 0.00184
+    },
+    {
+      "id": "voice-my2z320x-f8ub",
+      "at": "2026-12-25T12:34:31.041Z",
+      "kind": "voice",
+      "what": "elf/heroDied_0",
+      "units": 1,
+      "estimated": 0.00212,
+      "actual": 0.0026
+    },
+    {
+      "id": "voice-my2z322s-mkto",
+      "at": "2026-12-25T12:34:31.108Z",
+      "kind": "voice",
+      "what": "elf/heroDied_1",
+      "units": 1,
+      "estimated": 0.00251,
+      "actual": 0.00299
+    },
+    {
+      "id": "voice-my2z3252-li9f",
+      "at": "2026-12-25T12:34:31.190Z",
+      "kind": "voice",
+      "what": "elf/heroDied_2",
+      "units": 1,
+      "estimated": 0.00209,
+      "actual": 0.00287
+    },
+    {
+      "id": "voice-my2z33yz-nhry",
+      "at": "2026-12-25T12:34:33.563Z",
+      "kind": "voice",
+      "what": "elf/collectorKilled_0",
+      "units": 1,
+      "estimated": 0.00247,
+      "actual": 0.00255
+    },
+    {
+      "id": "voice-my2z348d-zvdn",
+      "at": "2026-12-25T12:34:33.901Z",
+      "kind": "voice",
+      "what": "elf/collectorKilled_1",
+      "units": 1,
+      "estimated": 0.00191,
+      "actual": 0.00166
+    },
+    {
+      "id": "voice-my2z34a0-5ix3",
+      "at": "2026-12-25T12:34:33.960Z",
+      "kind": "voice",
+      "what": "elf/collectorKilled_2",
+      "units": 1,
+      "estimated": 0.00188,
+      "actual": 0.00215
+    },
+    {
+      "id": "voice-my2z35ly-q89q",
+      "at": "2026-12-25T12:34:35.686Z",
+      "kind": "voice",
+      "what": "elf/flagDone_0",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00262
+    },
+    {
+      "id": "voice-my2z35uz-hqhu",
+      "at": "2026-12-25T12:34:36.011Z",
+      "kind": "voice",
+      "what": "elf/flagDone_1",
+      "units": 1,
+      "estimated": 0.00247,
+      "actual": 0.00229
+    },
+    {
+      "id": "voice-my2z360j-ulse",
+      "at": "2026-12-25T12:34:36.211Z",
+      "kind": "voice",
+      "what": "elf/flagDone_2",
+      "units": 1,
+      "estimated": 0.00177,
+      "actual": 0.00186
+    },
+    {
+      "id": "voice-my2z37kd-bw1i",
+      "at": "2026-12-25T12:34:38.221Z",
+      "kind": "voice",
+      "what": "elf/buildDone_0",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00247
+    },
+    {
+      "id": "voice-my2z37m3-p9f2",
+      "at": "2026-12-25T12:34:38.283Z",
+      "kind": "voice",
+      "what": "elf/buildDone_1",
+      "units": 1,
+      "estimated": 0.00293,
+      "actual": 0.00285
+    },
+    {
+      "id": "voice-my2z37nk-nqig",
+      "at": "2026-12-25T12:34:38.336Z",
+      "kind": "voice",
+      "what": "elf/buildDone_2",
+      "units": 1,
+      "estimated": 0.0017,
+      "actual": 0.0019
+    },
+    {
+      "id": "voice-my2z397l-5g5a",
+      "at": "2026-12-25T12:34:40.353Z",
+      "kind": "voice",
+      "what": "elf/upgradeDone_0",
+      "units": 1,
+      "estimated": 0.00212,
+      "actual": 0.00242
+    },
+    {
+      "id": "voice-my2z39b0-ncuy",
+      "at": "2026-12-25T12:34:40.476Z",
+      "kind": "voice",
+      "what": "elf/upgradeDone_1",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00238
+    },
+    {
+      "id": "voice-my2z39km-peoe",
+      "at": "2026-12-25T12:34:40.822Z",
+      "kind": "voice",
+      "what": "elf/upgradeDone_2",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00225
+    },
+    {
+      "id": "voice-my2z3b8x-oedi",
+      "at": "2026-12-25T12:34:42.993Z",
+      "kind": "voice",
+      "what": "elf/recruitDone_0",
+      "units": 1,
+      "estimated": 0.00223,
+      "actual": 0.00246
+    },
+    {
+      "id": "voice-my2z3bau-fuwq",
+      "at": "2026-12-25T12:34:43.062Z",
+      "kind": "voice",
+      "what": "elf/recruitDone_1",
+      "units": 1,
+      "estimated": 0.00247,
+      "actual": 0.00289
+    },
+    {
+      "id": "voice-my2z3bax-j51l",
+      "at": "2026-12-25T12:34:43.065Z",
+      "kind": "voice",
+      "what": "elf/recruitDone_2",
+      "units": 1,
+      "estimated": 0.00181,
+      "actual": 0.0019
+    },
+    {
+      "id": "voice-my2z3cqq-4nmd",
+      "at": "2026-12-25T12:34:44.930Z",
+      "kind": "voice",
+      "what": "elf/researchDone_0",
+      "units": 1,
+      "estimated": 0.00303,
+      "actual": 0.00305
+    },
+    {
+      "id": "voice-my2z3d5v-75lj",
+      "at": "2026-12-25T12:34:45.475Z",
+      "kind": "voice",
+      "what": "elf/researchDone_1",
+      "units": 1,
+      "estimated": 0.00254,
+      "actual": 0.0028
+    },
+    {
+      "id": "voice-my2z3dmo-koj8",
+      "at": "2026-12-25T12:34:46.080Z",
+      "kind": "voice",
+      "what": "elf/researchDone_2",
+      "units": 1,
+      "estimated": 0.00202,
+      "actual": 0.00186
+    },
+    {
+      "id": "voice-my2z3ewq-este",
+      "at": "2026-12-25T12:34:47.738Z",
+      "kind": "voice",
+      "what": "elf/resurrectDone_0",
+      "units": 1,
+      "estimated": 0.00233,
+      "actual": 0.0028
+    },
+    {
+      "id": "voice-my2z3f3p-0d99",
+      "at": "2026-12-25T12:34:47.989Z",
+      "kind": "voice",
+      "what": "elf/resurrectDone_1",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00231
+    },
+    {
+      "id": "voice-my2z3f5c-d9en",
+      "at": "2026-12-25T12:34:48.048Z",
+      "kind": "voice",
+      "what": "elf/resurrectDone_2",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00234
+    },
+    {
+      "id": "voice-my2z3gvj-5au1",
+      "at": "2026-12-25T12:34:50.287Z",
+      "kind": "voice",
+      "what": "elf/monsterRaid_0",
+      "units": 1,
+      "estimated": 0.00233,
+      "actual": 0.00201
+    },
+    {
+      "id": "voice-my2z3gxr-mauy",
+      "at": "2026-12-25T12:34:50.367Z",
+      "kind": "voice",
+      "what": "elf/monsterRaid_1",
+      "units": 1,
+      "estimated": 0.00191,
+      "actual": 0.00202
+    },
+    {
+      "id": "voice-my2z3h0d-n9sf",
+      "at": "2026-12-25T12:34:50.461Z",
+      "kind": "voice",
+      "what": "elf/monsterRaid_2",
+      "units": 1,
+      "estimated": 0.0023,
+      "actual": 0.00195
+    },
+    {
+      "id": "voice-my2z3iqo-za39",
+      "at": "2026-12-25T12:34:52.704Z",
+      "kind": "voice",
+      "what": "elf/enemySighted_0",
+      "units": 1,
+      "estimated": 0.00226,
+      "actual": 0.00276
+    },
+    {
+      "id": "voice-my2z3isr-565u",
+      "at": "2026-12-25T12:34:52.779Z",
+      "kind": "voice",
+      "what": "elf/enemySighted_1",
+      "units": 1,
+      "estimated": 0.00268,
+      "actual": 0.00231
+    },
+    {
+      "id": "voice-my2z3iuq-q96q",
+      "at": "2026-12-25T12:34:52.850Z",
+      "kind": "voice",
+      "what": "elf/enemySighted_2",
+      "units": 1,
+      "estimated": 0.0017,
+      "actual": 0.00184
+    },
+    {
+      "id": "voice-my2z3ka7-u84s",
+      "at": "2026-12-25T12:34:54.703Z",
+      "kind": "voice",
+      "what": "elf/allyAttacked_0",
+      "units": 1,
+      "estimated": 0.00223,
+      "actual": 0.00244
+    },
+    {
+      "id": "voice-my2z3kmq-ygou",
+      "at": "2026-12-25T12:34:55.154Z",
+      "kind": "voice",
+      "what": "elf/allyAttacked_1",
+      "units": 1,
+      "estimated": 0.00181,
+      "actual": 0.00168
+    },
+    {
+      "id": "voice-my2z3kop-09iv",
+      "at": "2026-12-25T12:34:55.225Z",
+      "kind": "voice",
+      "what": "elf/allyAttacked_2",
+      "units": 1,
+      "estimated": 0.00139,
+      "actual": 0.00169
+    },
+    {
+      "id": "voice-my2z3lzs-segk",
+      "at": "2026-12-25T12:34:56.920Z",
+      "kind": "voice",
+      "what": "elf/gift_0",
+      "units": 1,
+      "estimated": 0.00244,
+      "actual": 0.00279
+    },
+    {
+      "id": "voice-my2z3m8m-5nh8",
+      "at": "2026-12-25T12:34:57.238Z",
+      "kind": "voice",
+      "what": "elf/gift_1",
+      "units": 1,
+      "estimated": 0.00212,
+      "actual": 0.00269
+    },
+    {
+      "id": "voice-my2z3mkz-xhye",
+      "at": "2026-12-25T12:34:57.683Z",
+      "kind": "voice",
+      "what": "elf/gift_2",
+      "units": 1,
+      "estimated": 0.00251,
+      "actual": 0.0025
+    },
+    {
+      "id": "voice-my2z3o48-fi5y",
+      "at": "2026-12-25T12:34:59.672Z",
+      "kind": "voice",
+      "what": "elf/notEnoughGold_0",
+      "units": 1,
+      "estimated": 0.00268,
+      "actual": 0.00264
+    },
+    {
+      "id": "voice-my2z3o6d-hlpq",
+      "at": "2026-12-25T12:34:59.749Z",
+      "kind": "voice",
+      "what": "elf/notEnoughGold_1",
+      "units": 1,
+      "estimated": 0.0017,
+      "actual": 0.00227
+    },
+    {
+      "id": "voice-my2z3oe8-ct1t",
+      "at": "2026-12-25T12:35:00.032Z",
+      "kind": "voice",
+      "what": "elf/notEnoughGold_2",
+      "units": 1,
+      "estimated": 0.00156,
+      "actual": 0.00179
+    },
+    {
+      "id": "voice-my2z3pp5-bmec",
+      "at": "2026-12-25T12:35:01.721Z",
+      "kind": "voice",
+      "what": "dwarf/welcome_0",
+      "units": 1,
+      "estimated": 0.00296,
+      "actual": 0.00285
+    },
+    {
+      "id": "voice-my2z3pth-r7s8",
+      "at": "2026-12-25T12:35:01.877Z",
+      "kind": "voice",
+      "what": "dwarf/welcome_1",
+      "units": 1,
+      "estimated": 0.00247,
+      "actual": 0.00222
+    },
+    {
+      "id": "voice-my2z3q2h-kcrx",
+      "at": "2026-12-25T12:35:02.201Z",
+      "kind": "voice",
+      "what": "dwarf/welcome_2",
+      "units": 1,
+      "estimated": 0.00223,
+      "actual": 0.0021
+    },
+    {
+      "id": "voice-my2z3rf7-0hkr",
+      "at": "2026-12-25T12:35:03.955Z",
+      "kind": "voice",
+      "what": "dwarf/victory_0",
+      "units": 1,
+      "estimated": 0.0023,
+      "actual": 0.00229
+    },
+    {
+      "id": "voice-my2z3riz-gx1z",
+      "at": "2026-12-25T12:35:04.091Z",
+      "kind": "voice",
+      "what": "dwarf/victory_1",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00226
+    },
+    {
+      "id": "voice-my2z3rkl-nc4h",
+      "at": "2026-12-25T12:35:04.149Z",
+      "kind": "voice",
+      "what": "dwarf/victory_2",
+      "units": 1,
+      "estimated": 0.0023,
+      "actual": 0.00213
+    },
+    {
+      "id": "voice-my2z3swq-93gx",
+      "at": "2026-12-25T12:35:05.882Z",
+      "kind": "voice",
+      "what": "dwarf/defeat_0",
+      "units": 1,
+      "estimated": 0.00251,
+      "actual": 0.00251
+    },
+    {
+      "id": "voice-my2z3t8n-1d31",
+      "at": "2026-12-25T12:35:06.311Z",
+      "kind": "voice",
+      "what": "dwarf/defeat_1",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00172
+    },
+    {
+      "id": "voice-my2z3tg1-rxdq",
+      "at": "2026-12-25T12:35:06.577Z",
+      "kind": "voice",
+      "what": "dwarf/defeat_2",
+      "units": 1,
+      "estimated": 0.00198,
+      "actual": 0.00265
+    },
+    {
+      "id": "voice-my2z3uo2-6jp8",
+      "at": "2026-12-25T12:35:08.162Z",
+      "kind": "voice",
+      "what": "dwarf/palaceAttacked_0",
+      "units": 1,
+      "estimated": 0.00223,
+      "actual": 0.00159
+    },
+    {
+      "id": "voice-my2z3uwe-j23r",
+      "at": "2026-12-25T12:35:08.462Z",
+      "kind": "voice",
+      "what": "dwarf/palaceAttacked_1",
+      "units": 1,
+      "estimated": 0.00209,
+      "actual": 0.00197
+    },
+    {
+      "id": "voice-my2z3vaj-8n8t",
+      "at": "2026-12-25T12:35:08.971Z",
+      "kind": "voice",
+      "what": "dwarf/palaceAttacked_2",
+      "units": 1,
+      "estimated": 0.00233,
+      "actual": 0.00165
+    },
+    {
+      "id": "voice-my2z3w4a-5zgq",
+      "at": "2026-12-25T12:35:10.042Z",
+      "kind": "voice",
+      "what": "dwarf/buildingAttacked_0",
+      "units": 1,
+      "estimated": 0.00209,
+      "actual": 0.00177
+    },
+    {
+      "id": "voice-my2z3wgu-vczu",
+      "at": "2026-12-25T12:35:10.494Z",
+      "kind": "voice",
+      "what": "dwarf/buildingAttacked_1",
+      "units": 1,
+      "estimated": 0.00188,
+      "actual": 0.00172
+    },
+    {
+      "id": "voice-my2z3wq8-vvc9",
+      "at": "2026-12-25T12:35:10.832Z",
+      "kind": "voice",
+      "what": "dwarf/buildingAttacked_2",
+      "units": 1,
+      "estimated": 0.00219,
+      "actual": 0.00192
+    },
+    {
+      "id": "voice-my2z3xjp-y3px",
+      "at": "2026-12-25T12:35:11.893Z",
+      "kind": "voice",
+      "what": "dwarf/heroDied_0",
+      "units": 1,
+      "estimated": 0.00219,
+      "actual": 0.00249
+    },
+    {
+      "id": "voice-my2z3xx5-4acx",
+      "at": "2026-12-25T12:35:12.377Z",
+      "kind": "voice",
+      "what": "dwarf/heroDied_1",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00209
+    },
+    {
+      "id": "voice-my2z3yds-xzbj",
+      "at": "2026-12-25T12:35:12.976Z",
+      "kind": "voice",
+      "what": "dwarf/heroDied_2",
+      "units": 1,
+      "estimated": 0.00254,
+      "actual": 0.00282
+    },
+    {
+      "id": "voice-my2z3zgm-jhft",
+      "at": "2026-12-25T12:35:14.374Z",
+      "kind": "voice",
+      "what": "dwarf/collectorKilled_0",
+      "units": 1,
+      "estimated": 0.00219,
+      "actual": 0.00219
+    },
+    {
+      "id": "voice-my2z3zpc-3cr7",
+      "at": "2026-12-25T12:35:14.688Z",
+      "kind": "voice",
+      "what": "dwarf/collectorKilled_1",
+      "units": 1,
+      "estimated": 0.0024,
+      "actual": 0.00227
+    },
+    {
+      "id": "voice-my2z40bu-1ym3",
+      "at": "2026-12-25T12:35:15.498Z",
+      "kind": "voice",
+      "what": "dwarf/collectorKilled_2",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00215
+    },
+    {
+      "id": "voice-my2z412e-a31u",
+      "at": "2026-12-25T12:35:16.454Z",
+      "kind": "voice",
+      "what": "dwarf/flagDone_0",
+      "units": 1,
+      "estimated": 0.00198,
+      "actual": 0.00217
+    },
+    {
+      "id": "voice-my2z41gy-jh0z",
+      "at": "2026-12-25T12:35:16.978Z",
+      "kind": "voice",
+      "what": "dwarf/flagDone_1",
+      "units": 1,
+      "estimated": 0.0016,
+      "actual": 0.00137
+    },
+    {
+      "id": "voice-my2z41xc-mx2q",
+      "at": "2026-12-25T12:35:17.568Z",
+      "kind": "voice",
+      "what": "dwarf/flagDone_2",
+      "units": 1,
+      "estimated": 0.00149,
+      "actual": 0.00164
+    },
+    {
+      "id": "voice-my2z42nm-tkhr",
+      "at": "2026-12-25T12:35:18.514Z",
+      "kind": "voice",
+      "what": "dwarf/buildDone_0",
+      "units": 1,
+      "estimated": 0.00212,
+      "actual": 0.00195
+    },
+    {
+      "id": "voice-my2z42ru-z3h6",
+      "at": "2026-12-25T12:35:18.666Z",
+      "kind": "voice",
+      "what": "dwarf/buildDone_1",
+      "units": 1,
+      "estimated": 0.00163,
+      "actual": 0.00198
+    },
+    {
+      "id": "voice-my2z43do-pvi0",
+      "at": "2026-12-25T12:35:19.452Z",
+      "kind": "voice",
+      "what": "dwarf/buildDone_2",
+      "units": 1,
+      "estimated": 0.00223,
+      "actual": 0.00199
+    },
+    {
+      "id": "voice-my2z44ae-toi4",
+      "at": "2026-12-25T12:35:20.630Z",
+      "kind": "voice",
+      "what": "dwarf/upgradeDone_0",
+      "units": 1,
+      "estimated": 0.00219,
+      "actual": 0.00242
+    },
+    {
+      "id": "voice-my2z44he-wdg3",
+      "at": "2026-12-25T12:35:20.882Z",
+      "kind": "voice",
+      "what": "dwarf/upgradeDone_1",
+      "units": 1,
+      "estimated": 0.00191,
+      "actual": 0.00179
+    },
+    {
+      "id": "voice-my2z44rp-rbv4",
+      "at": "2026-12-25T12:35:21.253Z",
+      "kind": "voice",
+      "what": "dwarf/upgradeDone_2",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00204
+    },
+    {
+      "id": "voice-my2z462j-bzgj",
+      "at": "2026-12-25T12:35:22.939Z",
+      "kind": "voice",
+      "what": "dwarf/recruitDone_0",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00198
+    },
+    {
+      "id": "voice-my2z467g-mlmd",
+      "at": "2026-12-25T12:35:23.116Z",
+      "kind": "voice",
+      "what": "dwarf/recruitDone_1",
+      "units": 1,
+      "estimated": 0.00191,
+      "actual": 0.00198
+    },
+    {
+      "id": "voice-my2z46f6-q40r",
+      "at": "2026-12-25T12:35:23.394Z",
+      "kind": "voice",
+      "what": "dwarf/recruitDone_2",
+      "units": 1,
+      "estimated": 0.00184,
+      "actual": 0.00152
+    },
+    {
+      "id": "voice-my2z47h0-19ho",
+      "at": "2026-12-25T12:35:24.756Z",
+      "kind": "voice",
+      "what": "dwarf/researchDone_0",
+      "units": 1,
+      "estimated": 0.00237,
+      "actual": 0.00215
+    },
+    {
+      "id": "voice-my2z47sj-nfid",
+      "at": "2026-12-25T12:35:25.171Z",
+      "kind": "voice",
+      "what": "dwarf/researchDone_1",
+      "units": 1,
+      "estimated": 0.00209,
+      "actual": 0.00153
+    },
+    {
+      "id": "voice-my2z480f-c9yt",
+      "at": "2026-12-25T12:35:25.455Z",
+      "kind": "voice",
+      "what": "dwarf/researchDone_2",
+      "units": 1,
+      "estimated": 0.00212,
+      "actual": 0.00186
+    },
+    {
+      "id": "voice-my2z493p-eyf8",
+      "at": "2026-12-25T12:35:26.869Z",
+      "kind": "voice",
+      "what": "dwarf/resurrectDone_0",
+      "units": 1,
+      "estimated": 0.00237,
+      "actual": 0.00218
+    },
+    {
+      "id": "voice-my2z4964-zj2z",
+      "at": "2026-12-25T12:35:26.956Z",
+      "kind": "voice",
+      "what": "dwarf/resurrectDone_1",
+      "units": 1,
+      "estimated": 0.00198,
+      "actual": 0.00204
+    },
+    {
+      "id": "voice-my2z49pc-hksc",
+      "at": "2026-12-25T12:35:27.648Z",
+      "kind": "voice",
+      "what": "dwarf/resurrectDone_2",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00211
+    },
+    {
+      "id": "voice-my2z4arv-ywvb",
+      "at": "2026-12-25T12:35:29.035Z",
+      "kind": "voice",
+      "what": "dwarf/monsterRaid_0",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00166
+    },
+    {
+      "id": "voice-my2z4ato-ss8t",
+      "at": "2026-12-25T12:35:29.100Z",
+      "kind": "voice",
+      "what": "dwarf/monsterRaid_1",
+      "units": 1,
+      "estimated": 0.00153,
+      "actual": 0.00159
+    },
+    {
+      "id": "voice-my2z4bdv-gqa3",
+      "at": "2026-12-25T12:35:29.827Z",
+      "kind": "voice",
+      "what": "dwarf/monsterRaid_2",
+      "units": 1,
+      "estimated": 0.00177,
+      "actual": 0.00173
+    },
+    {
+      "id": "voice-my2z4c4q-i5wj",
+      "at": "2026-12-25T12:35:30.794Z",
+      "kind": "voice",
+      "what": "dwarf/enemySighted_0",
+      "units": 1,
+      "estimated": 0.00198,
+      "actual": 0.00258
+    },
+    {
+      "id": "voice-my2z4c9b-1m06",
+      "at": "2026-12-25T12:35:30.959Z",
+      "kind": "voice",
+      "what": "dwarf/enemySighted_1",
+      "units": 1,
+      "estimated": 0.00202,
+      "actual": 0.00186
+    },
+    {
+      "id": "voice-my2z4cxm-m29r",
+      "at": "2026-12-25T12:35:31.834Z",
+      "kind": "voice",
+      "what": "dwarf/enemySighted_2",
+      "units": 1,
+      "estimated": 0.00205,
+      "actual": 0.00157
+    },
+    {
+      "id": "voice-my2z4dt0-2hic",
+      "at": "2026-12-25T12:35:32.964Z",
+      "kind": "voice",
+      "what": "dwarf/allyAttacked_0",
+      "units": 1,
+      "estimated": 0.00181,
+      "actual": 0.00135
+    },
+    {
+      "id": "voice-my2z4dzk-e5kx",
+      "at": "2026-12-25T12:35:33.200Z",
+      "kind": "voice",
+      "what": "dwarf/allyAttacked_1",
+      "units": 1,
+      "estimated": 0.00153,
+      "actual": 0.00133
+    },
+    {
+      "id": "voice-my2z4eee-f08t",
+      "at": "2026-12-25T12:35:33.734Z",
+      "kind": "voice",
+      "what": "dwarf/allyAttacked_2",
+      "units": 1,
+      "estimated": 0.00212,
+      "actual": 0.00183
+    },
+    {
+      "id": "voice-my2z4f6p-y6ip",
+      "at": "2026-12-25T12:35:34.753Z",
+      "kind": "voice",
+      "what": "dwarf/gift_0",
+      "units": 1,
+      "estimated": 0.00212,
+      "actual": 0.00188
+    },
+    {
+      "id": "voice-my2z4fbu-926y",
+      "at": "2026-12-25T12:35:34.938Z",
+      "kind": "voice",
+      "what": "dwarf/gift_1",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00224
+    },
+    {
+      "id": "voice-my2z4fyf-50l8",
+      "at": "2026-12-25T12:35:35.751Z",
+      "kind": "voice",
+      "what": "dwarf/gift_2",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00217
+    },
+    {
+      "id": "voice-my2z4gjf-ghll",
+      "at": "2026-12-25T12:35:36.507Z",
+      "kind": "voice",
+      "what": "dwarf/notEnoughGold_0",
+      "units": 1,
+      "estimated": 0.00191,
+      "actual": 0.00161
+    },
+    {
+      "id": "voice-my2z4h36-4sjf",
+      "at": "2026-12-25T12:35:37.218Z",
+      "kind": "voice",
+      "what": "dwarf/notEnoughGold_1",
+      "units": 1,
+      "estimated": 0.00177,
+      "actual": 0.00218
+    },
+    {
+      "id": "voice-my2z4huk-2whr",
+      "at": "2026-12-25T12:35:38.204Z",
+      "kind": "voice",
+      "what": "dwarf/notEnoughGold_2",
+      "units": 1,
+      "estimated": 0.00198,
+      "actual": 0.00181
+    },
+    {
+      "id": "voice-my2z4hum-3m0k",
+      "at": "2026-12-25T12:35:38.206Z",
+      "kind": "voice",
+      "what": "undead/welcome_0",
+      "units": 1,
+      "estimated": 0.0023,
+      "actual": 0.00278
+    },
+    {
+      "id": "voice-my2z4iph-hwe6",
+      "at": "2026-12-25T12:35:39.317Z",
+      "kind": "voice",
+      "what": "undead/welcome_1",
+      "units": 1,
+      "estimated": 0.00244,
+      "actual": 0.00302
+    },
+    {
+      "id": "voice-my2z4jb1-ydpf",
+      "at": "2026-12-25T12:35:40.093Z",
+      "kind": "voice",
+      "what": "undead/welcome_2",
+      "units": 1,
+      "estimated": 0.0024,
+      "actual": 0.00244
+    },
+    {
+      "id": "voice-my2z4jv1-52lh",
+      "at": "2026-12-25T12:35:40.813Z",
+      "kind": "voice",
+      "what": "undead/victory_0",
+      "units": 1,
+      "estimated": 0.00198,
+      "actual": 0.00345
+    },
+    {
+      "id": "voice-my2z4kl8-basj",
+      "at": "2026-12-25T12:35:41.756Z",
+      "kind": "voice",
+      "what": "undead/victory_1",
+      "units": 1,
+      "estimated": 0.0023,
+      "actual": 0.00307
+    },
+    {
+      "id": "voice-my2z4l41-cp8h",
+      "at": "2026-12-25T12:35:42.433Z",
+      "kind": "voice",
+      "what": "undead/victory_2",
+      "units": 1,
+      "estimated": 0.00219,
+      "actual": 0.00264
+    },
+    {
+      "id": "voice-my2z4m03-gtsk",
+      "at": "2026-12-25T12:35:43.587Z",
+      "kind": "voice",
+      "what": "undead/defeat_0",
+      "units": 1,
+      "estimated": 0.0023,
+      "actual": 0.0023
+    },
+    {
+      "id": "voice-my2z4mwc-m2e3",
+      "at": "2026-12-25T12:35:44.748Z",
+      "kind": "voice",
+      "what": "undead/defeat_1",
+      "units": 1,
+      "estimated": 0.00142,
+      "actual": 0.0024
+    },
+    {
+      "id": "voice-my2z4n1b-whfb",
+      "at": "2026-12-25T12:35:44.927Z",
+      "kind": "voice",
+      "what": "undead/defeat_2",
+      "units": 1,
+      "estimated": 0.00202,
+      "actual": 0.00166
+    },
+    {
+      "id": "voice-my2z4nnx-6a6f",
+      "at": "2026-12-25T12:35:45.741Z",
+      "kind": "voice",
+      "what": "undead/palaceAttacked_0",
+      "units": 1,
+      "estimated": 0.0023,
+      "actual": 0.00181
+    },
+    {
+      "id": "voice-my2z4oca-un4v",
+      "at": "2026-12-25T12:35:46.618Z",
+      "kind": "voice",
+      "what": "undead/palaceAttacked_1",
+      "units": 1,
+      "estimated": 0.00338,
+      "actual": 0.00321
+    },
+    {
+      "id": "voice-my2z4p3i-mg7z",
+      "at": "2026-12-25T12:35:47.598Z",
+      "kind": "voice",
+      "what": "undead/palaceAttacked_2",
+      "units": 1,
+      "estimated": 0.00205,
+      "actual": 0.00152
+    },
+    {
+      "id": "voice-my2z4p6e-l15a",
+      "at": "2026-12-25T12:35:47.702Z",
+      "kind": "voice",
+      "what": "undead/buildingAttacked_0",
+      "units": 1,
+      "estimated": 0.00268,
+      "actual": 0.00214
+    },
+    {
+      "id": "voice-my2z4qdi-fgwz",
+      "at": "2026-12-25T12:35:49.254Z",
+      "kind": "voice",
+      "what": "undead/buildingAttacked_1",
+      "units": 1,
+      "estimated": 0.00265,
+      "actual": 0.00273
+    },
+    {
+      "id": "voice-my2z4qgs-ywi7",
+      "at": "2026-12-25T12:35:49.372Z",
+      "kind": "voice",
+      "what": "undead/buildingAttacked_2",
+      "units": 1,
+      "estimated": 0.00244,
+      "actual": 0.00241
+    },
+    {
+      "id": "voice-my2z4qyo-kg83",
+      "at": "2026-12-25T12:35:50.016Z",
+      "kind": "voice",
+      "what": "undead/heroDied_0",
+      "units": 1,
+      "estimated": 0.00219,
+      "actual": 0.00289
+    },
+    {
+      "id": "voice-my2z4sc8-nur8",
+      "at": "2026-12-25T12:35:51.800Z",
+      "kind": "voice",
+      "what": "undead/heroDied_1",
+      "units": 1,
+      "estimated": 0.00226,
+      "actual": 0.00327
+    },
+    {
+      "id": "voice-my2z4sdq-z6it",
+      "at": "2026-12-25T12:35:51.854Z",
+      "kind": "voice",
+      "what": "undead/heroDied_2",
+      "units": 1,
+      "estimated": 0.00205,
+      "actual": 0.0021
+    },
+    {
+      "id": "voice-my2z4soc-octy",
+      "at": "2026-12-25T12:35:52.236Z",
+      "kind": "voice",
+      "what": "undead/collectorKilled_0",
+      "units": 1,
+      "estimated": 0.00216,
+      "actual": 0.00334
+    },
+    {
+      "id": "voice-my2z4txa-uaj5",
+      "at": "2026-12-25T12:35:53.854Z",
+      "kind": "voice",
+      "what": "undead/collectorKilled_1",
+      "units": 1,
+      "estimated": 0.00226,
+      "actual": 0.0024
+    },
+    {
+      "id": "voice-my2z4ua2-lq9i",
+      "at": "2026-12-25T12:35:54.314Z",
+      "kind": "voice",
+      "what": "undead/collectorKilled_2",
+      "units": 1,
+      "estimated": 0.00247,
+      "actual": 0.00367
+    },
+    {
+      "id": "voice-my2z4urg-bcnr",
+      "at": "2026-12-25T12:35:54.940Z",
+      "kind": "voice",
+      "what": "undead/flagDone_0",
+      "units": 1,
+      "estimated": 0.00181,
+      "actual": 0.00197
+    },
+    {
+      "id": "voice-my2z4vyo-thws",
+      "at": "2026-12-25T12:35:56.496Z",
+      "kind": "voice",
+      "what": "undead/flagDone_1",
+      "units": 1,
+      "estimated": 0.00233,
+      "actual": 0.00255
+    },
+    {
+      "id": "voice-my2z4wap-oju4",
+      "at": "2026-12-25T12:35:56.929Z",
+      "kind": "voice",
+      "what": "undead/flagDone_2",
+      "units": 1,
+      "estimated": 0.00205,
+      "actual": 0.00274
+    },
+    {
+      "id": "voice-my2z4wcq-0v7d",
+      "at": "2026-12-25T12:35:57.002Z",
+      "kind": "voice",
+      "what": "undead/buildDone_0",
+      "units": 1,
+      "estimated": 0.0017,
+      "actual": 0.00334
+    },
+    {
+      "id": "voice-my2z4xqe-6fz2",
+      "at": "2026-12-25T12:35:58.790Z",
+      "kind": "voice",
+      "what": "undead/buildDone_1",
+      "units": 1,
+      "estimated": 0.00174,
+      "actual": 0.00236
+    },
+    {
+      "id": "voice-my2z4y8b-vbb3",
+      "at": "2026-12-25T12:35:59.435Z",
+      "kind": "voice",
+      "what": "undead/buildDone_2",
+      "units": 1,
+      "estimated": 0.00233,
+      "actual": 0.00328
+    },
+    {
+      "id": "voice-my2z4yg7-pk0u",
+      "at": "2026-12-25T12:35:59.719Z",
+      "kind": "voice",
+      "what": "undead/upgradeDone_0",
+      "units": 1,
+      "estimated": 0.0023,
+      "actual": 0.00377
+    },
+    {
+      "id": "voice-my2z4zsw-wz7k",
+      "at": "2026-12-25T12:36:01.472Z",
+      "kind": "voice",
+      "what": "undead/upgradeDone_1",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00226
+    },
+    {
+      "id": "voice-my2z50ct-8esr",
+      "at": "2026-12-25T12:36:02.189Z",
+      "kind": "voice",
+      "what": "undead/upgradeDone_2",
+      "units": 1,
+      "estimated": 0.00233,
+      "actual": 0.00277
+    },
+    {
+      "id": "voice-my2z50pm-z4pc",
+      "at": "2026-12-25T12:36:02.650Z",
+      "kind": "voice",
+      "what": "undead/recruitDone_0",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00216
+    },
+    {
+      "id": "voice-my2z51l9-d1y2",
+      "at": "2026-12-25T12:36:03.789Z",
+      "kind": "voice",
+      "what": "undead/recruitDone_1",
+      "units": 1,
+      "estimated": 0.00233,
+      "actual": 0.00311
+    },
+    {
+      "id": "voice-my2z529z-661a",
+      "at": "2026-12-25T12:36:04.679Z",
+      "kind": "voice",
+      "what": "undead/recruitDone_2",
+      "units": 1,
+      "estimated": 0.00233,
+      "actual": 0.00271
+    },
+    {
+      "id": "voice-my2z52b0-kuaq",
+      "at": "2026-12-25T12:36:04.716Z",
+      "kind": "voice",
+      "what": "undead/researchDone_0",
+      "units": 1,
+      "estimated": 0.00237,
+      "actual": 0.00247
+    },
+    {
+      "id": "voice-my2z53ki-b4jw",
+      "at": "2026-12-25T12:36:06.354Z",
+      "kind": "voice",
+      "what": "undead/researchDone_1",
+      "units": 1,
+      "estimated": 0.00181,
+      "actual": 0.00175
+    },
+    {
+      "id": "voice-my2z53xj-45qe",
+      "at": "2026-12-25T12:36:06.823Z",
+      "kind": "voice",
+      "what": "undead/researchDone_2",
+      "units": 1,
+      "estimated": 0.00247,
+      "actual": 0.00255
+    },
+    {
+      "id": "voice-my2z54b0-ao93",
+      "at": "2026-12-25T12:36:07.308Z",
+      "kind": "voice",
+      "what": "undead/resurrectDone_0",
+      "units": 1,
+      "estimated": 0.00254,
+      "actual": 0.00298
+    },
+    {
+      "id": "voice-my2z552e-yyq5",
+      "at": "2026-12-25T12:36:08.294Z",
+      "kind": "voice",
+      "what": "undead/resurrectDone_1",
+      "units": 1,
+      "estimated": 0.00244,
+      "actual": 0.00249
+    },
+    {
+      "id": "voice-my2z55nt-nb2o",
+      "at": "2026-12-25T12:36:09.066Z",
+      "kind": "voice",
+      "what": "undead/resurrectDone_2",
+      "units": 1,
+      "estimated": 0.00163,
+      "actual": 0.00236
+    },
+    {
+      "id": "voice-my2z569b-f5a4",
+      "at": "2026-12-25T12:36:09.839Z",
+      "kind": "voice",
+      "what": "undead/monsterRaid_0",
+      "units": 1,
+      "estimated": 0.00223,
+      "actual": 0.003
+    },
+    {
+      "id": "voice-my2z571u-vtb3",
+      "at": "2026-12-25T12:36:10.866Z",
+      "kind": "voice",
+      "what": "undead/monsterRaid_1",
+      "units": 1,
+      "estimated": 0.00219,
+      "actual": 0.00199
+    },
+    {
+      "id": "voice-my2z57qd-rd1r",
+      "at": "2026-12-25T12:36:11.749Z",
+      "kind": "voice",
+      "what": "undead/monsterRaid_2",
+      "units": 1,
+      "estimated": 0.00139,
+      "actual": 0.0015
+    },
+    {
+      "id": "voice-my2z585h-fmym",
+      "at": "2026-12-25T12:36:12.293Z",
+      "kind": "voice",
+      "what": "undead/enemySighted_0",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00278
+    },
+    {
+      "id": "voice-my2z58oj-1xcm",
+      "at": "2026-12-25T12:36:12.979Z",
+      "kind": "voice",
+      "what": "undead/enemySighted_1",
+      "units": 1,
+      "estimated": 0.00226,
+      "actual": 0.00264
+    },
+    {
+      "id": "voice-my2z58y7-znti",
+      "at": "2026-12-25T12:36:13.327Z",
+      "kind": "voice",
+      "what": "undead/enemySighted_2",
+      "units": 1,
+      "estimated": 0.00205,
+      "actual": 0.00227
+    },
+    {
+      "id": "voice-my2z59w2-4gp6",
+      "at": "2026-12-25T12:36:14.546Z",
+      "kind": "voice",
+      "what": "undead/allyAttacked_0",
+      "units": 1,
+      "estimated": 0.00233,
+      "actual": 0.00233
+    },
+    {
+      "id": "voice-my2z5ane-ajhw",
+      "at": "2026-12-25T12:36:15.530Z",
+      "kind": "voice",
+      "what": "undead/allyAttacked_1",
+      "units": 1,
+      "estimated": 0.00244,
+      "actual": 0.00244
+    },
+    {
+      "id": "voice-my2z5atq-1ef5",
+      "at": "2026-12-25T12:36:15.758Z",
+      "kind": "voice",
+      "what": "undead/allyAttacked_2",
+      "units": 1,
+      "estimated": 0.00191,
+      "actual": 0.0023
+    },
+    {
+      "id": "voice-my2z5blq-12si",
+      "at": "2026-12-25T12:36:16.766Z",
+      "kind": "voice",
+      "what": "undead/gift_0",
+      "units": 1,
+      "estimated": 0.00219,
+      "actual": 0.00318
+    },
+    {
+      "id": "voice-my2z5cle-mvhb",
+      "at": "2026-12-25T12:36:18.050Z",
+      "kind": "voice",
+      "what": "undead/gift_1",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00271
+    },
+    {
+      "id": "voice-my2z5csw-8dmk",
+      "at": "2026-12-25T12:36:18.320Z",
+      "kind": "voice",
+      "what": "undead/gift_2",
+      "units": 1,
+      "estimated": 0.00223,
+      "actual": 0.00273
+    },
+    {
+      "id": "voice-my2z5dl5-ihzm",
+      "at": "2026-12-25T12:36:19.337Z",
+      "kind": "voice",
+      "what": "undead/notEnoughGold_0",
+      "units": 1,
+      "estimated": 0.00254,
+      "actual": 0.00354
+    },
+    {
+      "id": "voice-my2z5egb-wtrf",
+      "at": "2026-12-25T12:36:20.459Z",
+      "kind": "voice",
+      "what": "undead/notEnoughGold_1",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00193
+    },
+    {
+      "id": "voice-my2z5eur-hhb0",
+      "at": "2026-12-25T12:36:20.979Z",
+      "kind": "voice",
+      "what": "undead/notEnoughGold_2",
+      "units": 1,
+      "estimated": 0.00219,
+      "actual": 0.00222
+    },
+    {
+      "id": "music-my2z7frj-1624",
+      "at": "2026-12-25T12:37:55.471Z",
+      "kind": "music",
+      "what": "essais de format (2 clips/titres hors registre)",
+      "units": 2,
+      "estimated": 0.12,
+      "actual": 0.12
+    },
+    {
+      "id": "music-my2z7gcw-hexe",
+      "at": "2026-12-25T12:37:56.240Z",
+      "kind": "music",
+      "what": "menu",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2z7xzo-k9xa",
+      "at": "2026-12-25T12:38:19.092Z",
+      "kind": "music",
+      "what": "lobby",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2z8f8c-9wuh",
+      "at": "2026-12-25T12:38:41.436Z",
+      "kind": "music",
+      "what": "human_calm",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2z8vf6-ksz6",
+      "at": "2026-12-25T12:39:02.418Z",
+      "kind": "music",
+      "what": "human_battle",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2z9c2w-bjb4",
+      "at": "2026-12-25T12:39:24.008Z",
+      "kind": "music",
+      "what": "elf_calm",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2z9vgn-ziup",
+      "at": "2026-12-25T12:39:49.127Z",
+      "kind": "music",
+      "what": "elf_battle",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2zac50-d98h",
+      "at": "2026-12-25T12:40:10.740Z",
+      "kind": "music",
+      "what": "dwarf_calm",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2zawjl-oi72",
+      "at": "2026-12-25T12:40:37.185Z",
+      "kind": "music",
+      "what": "dwarf_battle",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2zbea1-y4du",
+      "at": "2026-12-25T12:41:00.170Z",
+      "kind": "music",
+      "what": "undead_calm",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2zbv74-q8jh",
+      "at": "2026-12-25T12:41:22.096Z",
+      "kind": "music",
+      "what": "undead_battle",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2zcccn-l46s",
+      "at": "2026-12-25T12:41:44.327Z",
+      "kind": "music",
+      "what": "victory",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "music-my2zcoqn-tt4f",
+      "at": "2026-12-25T12:42:00.383Z",
+      "kind": "music",
+      "what": "defeat",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    }
+  ]
+}

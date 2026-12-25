@@ -2,14 +2,21 @@
  * Appels HTTPS à Google. On passe par curl : il respecte déjà le proxy et ses certificats, et il écrit les très gros
  * résultats directement sur disque. Le jeton voyage par l'entrée standard, jamais dans la liste des processus.
  */
-import { spawn } from 'node:child_process';
+import { execSync, spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { BUCKET, PROJECT } from './config.ts';
 
-/** Par défaut, un proxy remplace ce jeton factice par le vrai ; hors de ce cadre, fournir GOOGLE_ACCESS_TOKEN. */
-const token = (): string => process.env['GOOGLE_ACCESS_TOKEN']?.trim() || 'proxy-injected';
+/**
+ * Par défaut, un proxy remplace ce jeton factice par le vrai ; hors de ce cadre, fournir GOOGLE_ACCESS_TOKEN (1 h),
+ * ou GOOGLE_TOKEN_CMD : une commande qui affiche un jeton frais, relancée avant chaque appel (lots de plusieurs heures).
+ */
+const token = (): string => {
+  const cmd = process.env['GOOGLE_TOKEN_CMD'];
+  if (cmd) return execSync(cmd, { encoding: 'utf8' }).trim();
+  return process.env['GOOGLE_ACCESS_TOKEN']?.trim() || 'proxy-injected';
+};
 
 export class HttpError extends Error {
   readonly status: number;

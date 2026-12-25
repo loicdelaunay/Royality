@@ -24,7 +24,7 @@ export const MUSIC_PROMPTS: Record<MusicId, string> = {
   human_calm: calm('Gentle medieval folk for a prosperous little human kingdom. Mood: sunny, proud, a bit naive. Instruments: recorder lead, lute arpeggios, soft fiddle, light frame drum. 84 BPM, 3/4, D major.'),
   human_battle: battle('Energetic medieval skirmish music for brave and slightly incompetent knights. Mood: heroic with a wink. Instruments: field drums, natural trumpets, fast fiddles, strummed lute, tambourine. 132 BPM, 4/4, D dorian, built on a heroic variation of a simple folk melody.'),
   elf_calm: calm('Airy elven forest music. Mood: serene, elegant, faintly smug. Instruments: Celtic harp, wooden flute, soft hammered dulcimer, glassy wind chimes, low strings held very softly. 72 BPM, 4/4, E lydian.'),
-  elf_battle: battle('Swift elven battle dance. Mood: graceful, precise, urgent. Instruments: rapid harp figures, staccato wooden flutes, light hand percussion, shakers, agile violins. 126 BPM, 6/8, E dorian.'),
+  elf_battle: battle('Quick-footed elven skirmish dance. Mood: graceful, precise, urgent. Instruments: rapid harp figures, staccato wooden flutes, light hand percussion, shakers, agile violins. 126 BPM, 6/8, E dorian.'),
   dwarf_calm: calm('Cosy dwarven work song without words from deep inside a mountain. Mood: hearty, stubborn, content. Instruments: low bassoon and tuba melody, plucked cittern, soft anvil on beat three, deep frame drum, concertina. 92 BPM, 4/4, G dorian.'),
   dwarf_battle: battle('Stomping dwarven war march. Mood: massive, gleeful, unstoppable. Instruments: big drums, anvil hits in rhythm, low brass, bagpipe drone, hurdy-gurdy. 116 BPM, 4/4, G minor.'),
   undead_calm: calm('Comical macabre waltz for polite skeletons. Mood: spooky, dry, charming. Instruments: music box melody, pizzicato double bass, soft xylophone like bones, muted cello, distant glass harmonica. 96 BPM, 3/4, C sharp harmonic minor.'),
@@ -39,10 +39,12 @@ async function generate(id: MusicId): Promise<void> {
   const ledger = reserve('music', id, 1, PRICE.song);
   let r: unknown;
   try {
-    r = await callJson({ method: 'POST', url: vertex('v1', 'interactions'), timeout: 600, json: { model: MODELS.music, input: [{ type: 'user_input', content: [{ type: 'text', text: MUSIC_PROMPTS[id] }] }] } }, 4);
+    r = await callJson({ method: 'POST', url: vertex('v1beta1', 'interactions'), timeout: 600, json: { model: MODELS.music, input: [{ type: 'user_input', content: [{ type: 'text', text: MUSIC_PROMPTS[id] }] }] } }, 4);
   } catch (e) { if (e instanceof HttpError) settle(ledger, 0); throw e; }
   settle(ledger, PRICE.song);
-  const steps = at(r, 'steps'), audio = (Array.isArray(steps) ? steps as unknown[] : []).flatMap((s) => { const c = at(s, 'content'); return Array.isArray(c) ? c as unknown[] : []; }).filter((c) => at(c, 'type') === 'audio' && typeof at(c, 'data') === 'string').at(-1);
+  // v1 répond « completed » sans le son (constaté le 25/12/2026) ; v1beta1 le rend dans `outputs`, la doc annonce `steps[].content`.
+  const list = (v: unknown): unknown[] => (Array.isArray(v) ? v as unknown[] : []);
+  const audio = [...list(at(r, 'outputs')), ...list(at(r, 'steps')).flatMap((s) => list(at(s, 'content')))].filter((c) => at(c, 'type') === 'audio' && typeof at(c, 'data') === 'string').at(-1);
   if (!audio) throw new Error(`pas d'audio dans la réponse (état : ${String(at(r, 'status'))})`);
   await mkdir(path.dirname(rawFile(id)), { recursive: true });
   if (existsSync(rawFile(id))) await copyFile(rawFile(id), rawFile(id).replace(/\.mp3$/, `.old-${Date.now().toString(36)}.mp3`));

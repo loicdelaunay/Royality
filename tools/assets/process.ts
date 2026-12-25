@@ -9,6 +9,7 @@ import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp, { type Sharp } from 'sharp';
 import { CATALOG, SPRITES, type AtlasFile, type SpriteSpec } from '../../src/assets/catalog.ts';
+import { isLegend } from '../../src/assets/placeholder/plan.ts';
 import { BIOMES, RACES } from '../../src/sim/types.ts';
 import { clean, load, toSharp, type CleanMeta } from './clean.ts';
 import { fileOf, isMain, OUT, parseArgs, RAW, ROOT, WORK } from './config.ts';
@@ -22,14 +23,16 @@ const OVERRIDES = path.join(ROOT, 'tools/assets/overrides.json');
 const overrides: Record<string, Override> = existsSync(OVERRIDES) ? JSON.parse(readFileSync(OVERRIDES, 'utf8')) as Record<string, Override> : {};
 
 const GROUPS: { name: string; has: (s: SpriteSpec) => boolean }[] = [
-  ...RACES.map((r) => ({ name: `race_${r}`, has: (s: SpriteSpec) => s.race === r && s.cutout && (s.kind === 'building' || s.kind === 'unit' || s.id.startsWith('ui/emblem')) })),
-  { name: 'neutral', has: (s) => !s.race && !s.biome && s.cutout && (s.kind === 'building' || s.kind === 'unit' || s.kind === 'decor' || s.kind === 'icon') },
+  ...RACES.map((r) => ({ name: `race_${r}`, has: (s: SpriteSpec) => s.race === r && s.cutout && !isLegend(s) && (s.kind === 'building' || s.kind === 'unit' || s.id.startsWith('ui/emblem')) })),
+  // Chargée seulement si la partie peut avoir des légendes (voir plan.ts).
+  { name: 'legends', has: isLegend },
+  { name: 'neutral', has: (s) => !s.race && !s.biome && s.cutout && !isLegend(s) && (s.kind === 'building' || s.kind === 'unit' || s.kind === 'decor' || s.kind === 'icon') },
   ...BIOMES.map((b) => ({ name: `decor_${b}`, has: (s: SpriteSpec) => s.kind === 'decor' && s.biome === b })),
 ];
 /** Pixels par tuile (page 2048) : maximum utile, et coup de pouce par genre (un héros est petit mais très regardé). */
 const PPT_MAX = 118, PPT_MIN = 14;
 const BOOST: Partial<Record<SpriteSpec['kind'], number>> = { building: 1, unit: 1.6, decor: 1.15 };
-const FIXED = (s: SpriteSpec): number | null => (s.kind === 'icon' ? 72 : s.kind === 'ui' ? 144 : null);
+const FIXED = (s: SpriteSpec): number | null => (s.id.startsWith('i/item_') ? 144 : s.kind === 'icon' ? 72 : s.kind === 'ui' ? 144 : null);
 const PAGES: readonly (readonly [number, number])[] = [[1024, 1024], [2048, 1024], [2048, 2048]];
 
 export interface Framed { id: string; img: Img; ax: number; ay: number; meta: CleanMeta }

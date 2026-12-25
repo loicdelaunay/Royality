@@ -1,4 +1,6 @@
 /** Sujets des personnages et créatures : [au repos, geste d'attaque]. Une phrase, 3 à 5 grandes pièces. */
+import { INK, NOTARY_FULL } from './legends.ts';
+
 type Pose = readonly [idle: string, attack?: string];
 
 export const UNIT_SUBJECTS: Record<string, Pose> = {
@@ -51,4 +53,15 @@ export const UNIT_SUBJECTS: Record<string, Pose> = {
   sum_skeleton: ['a cheerful skeleton warrior: round ivory skull with green eyes, pot lid as a shield, short rusty sword, rag around the hips.', 'swinging the sword to the right so hard that its own arm comes loose'],
   sum_treant: ['a huge walking tree: thick brown trunk with a slow wise face, two branch arms, round green crown, root feet, ribbon around the trunk.', 'sweeping one massive branch arm to the right'],
   sum_golem: ['a bulky forge golem: black iron body with a round glowing orange furnace belly, copper fists, one chimney on the shoulder, cloth on the other.', 'punching to the right with one glowing copper fist'],
+
+  // ── Campagne et légendes
+  ink_blot: [`a small round blob creature made of ink: one plump drop shape with a pointed top, two big round cream eyes looking in different directions, two stubby feet, a mischievous little smile. ${INK}`, 'stretching forward to the right with one long round ink arm and an open mouth'],
+  ink_quill: [`a grumpy living quill: one tall cream feather standing upright on its pointed copper nib like on one leg, the lower half of the feather soaked in ink, two frowning eyes in the middle, one small round puddle of ink around the nib. ${INK}`, 'bending backwards like a spring and flicking three big round ink drops to the right'],
+  ink_scribe: [`a tall silent clerk made of ink: one long flowing robe of ink that melts into a round puddle instead of feet, one blank cream sheet of paper as a face with only two dot eyes, a high pointed hood, one long cream quill held upright like a staff. ${INK}`, 'pointing the long quill to the right with one big round splash of ink flying from its tip'],
+  ink_boss: [`a colossal wobbly mountain of ink: one huge wide dome with thick round drips along the bottom, two very big round cream eyes of different sizes, one wide silly grin with four square cream teeth, two fat rounded arms, one tiny gold crown lost on top, one little paper house roof and one lost boot half swallowed in its belly. Imposing and funny. The creature fills the whole frame. ${INK}`, 'rearing up and slamming both fat round arms forward to the right, mouth wide open; the creature is drawn slightly smaller so that both arms stay well inside the frame with an empty margin on every side'],
+  leg_boar: ['a massive boar folded out of thick brown cardboard: one big angular body in three large folded pieces, a crest of zigzag cardboard along the back, two long curved cream tusks, one strip of beige packing tape across the side, small furious eyes, short strong legs.', 'charging to the right with the head low, tusks forward and hind legs in the air'],
+  leg_owl: ['a huge haughty eagle owl standing upright: one big egg-shaped body in slate grey and cream, two tall ear tufts, two enormous round amber eyes with heavy eyelids, a wide cream chest like a ruff, one small gold ducal coronet between the tufts, strong talons.', 'spreading two huge wings and leaning to the right with an open beak, three curved cream sound waves in front of it'],
+  leg_knight: ['a giant walking suit of armour with nobody inside: very broad dark steel plates, a tall open helmet showing only empty darkness, no face and no eyes at all, one torn grey plume, one long ragged cream cape, both gauntlets resting on a huge straight sword planted in front. Solemn and slightly absurd.', 'swinging the huge sword to the right in a wide low arc, the empty helmet slipping sideways'],
+  npc_notary: [`${NOTARY_FULL}, walking with tiny worried steps.`],
+  sum_whelp: ['a chubby baby dragon: round brick-red body, cream belly, very big head with two dot eyes, two tiny orange wings, short tail, one piece of cream eggshell still sitting on its head like a hat, overexcited smile.', 'sneezing one small round puff of orange and yellow flame to the right, eyes squeezed shut, all four feet off the ground'],
 };

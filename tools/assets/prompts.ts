@@ -3,10 +3,11 @@
  *   npx tsx tools/assets/prompts.ts [--only motif]   → affiche les consignes complètes
  */
 import { CATALOG, type SpriteSpec } from '../../src/assets/catalog.ts';
-import { UNITS } from '../../src/sim/content/index.ts';
+import { DOCTRINES, UNITS } from '../../src/sim/content/index.ts';
 import { RACES, type BiomeId, type RaceId } from '../../src/sim/types.ts';
 import { isMain, matcher, parseArgs } from './config.ts';
 import { BUILDING_SUBJECTS } from './prompts/buildings.ts';
+import { CAMPAIGN_MAP, CAST_SUBJECTS, EDICT_ICONS, edictGround, INK, ITEM_ICONS, MISSION_SCENES } from './prompts/legends.ts';
 import { ADVISOR_SUBJECTS, COMMON_SUBJECTS, DECOR_SUBJECTS, EMBLEM_SUBJECTS, groundSubject, PAPER_SUBJECT, PARCHMENT_SUBJECT, RESEARCH_ICONS, SCENE_SUBJECTS, SPELL_ICONS, SYMBOL_ICONS } from './prompts/scenery.ts';
 import { BEAST_VIEW, BIOME_STYLE, BUILDING_VIEW, CRAFT, CUTOUT, FULL_FRAME, NO_TEAM, PROP_VIEW, RACE_STYLE, TEAM, UNIT_VIEW } from './prompts/style.ts';
 import { UNIT_SUBJECTS } from './prompts/units.ts';
@@ -49,9 +50,12 @@ function unit(s: SpriteSpec): Body {
   const line = atk
     ? `Subject: the very same character as in the first reference image (${bare(subject[0])}), now attacking: ${subject[1]}. ${SAME}, same size, still facing right, feet on the same level.`
     : `Subject: ${subject[0]} Relaxed standing pose.`;
-  const view = UNITS[type]?.role === 'monster' ? BEAST_VIEW : UNIT_VIEW;
+  const base = UNITS[type]?.role === 'monster' || type === 'sum_whelp' ? BEAST_VIEW : UNIT_VIEW;
+  const view = subject[0].includes('no eyes') ? base.replace(' dot eyes,', '') : base;
   return { ref: atk ? `u/${type}` : null, text: join(CRAFT, line, s.race && RACE_STYLE[s.race], view, s.team ? TEAM : NO_TEAM, CUTOUT) };
 }
+/** Le portrait d'un personnage déjà dessiné en pied part de cette image, comme ceux des héros. */
+const castRef = (name: string): string | null => (UNIT_SUBJECTS[`npc_${name}`] ? `u/npc_${name}` : null);
 function other(s: SpriteSpec): string {
   const [zone, name] = s.id.split('/') as [string, string];
   const [, b, part] = /^(meadow|snow|desert|swamp)_(\w+)$/.exec(name) ?? [], biome = b as BiomeId | undefined;
@@ -64,19 +68,30 @@ function other(s: SpriteSpec): string {
     return join(`Seamless tileable flat ground texture for a cut-paper board game, seen exactly from above: ${subject}.`, 'Real coloured construction paper, crisp scissor-cut edges, tiny hard shadows, subtle grain. Very low contrast, very calm, mostly empty, uniform density over the whole square so that repetition is not noticeable, flat even lighting without vignette, no large or unique feature, no object, no drawn outline.', NO_TEAM, FULL_FRAME);
   }
   if (s.kind === 'icon') {
-    const subject = (name.startsWith('spell_') ? SPELL_ICONS[name.slice(6)] : name.startsWith('research_') ? RESEARCH_ICONS[name.slice(9)] : SYMBOL_ICONS[name]) ?? missing(s.id);
+    const edict = name.startsWith('edict_') ? DOCTRINES[name.slice(6)] : undefined;
+    if (edict) {
+      const motif = EDICT_ICONS[edict.id] ?? missing(s.id);
+      // Fond décrit à part et mot pour mot : les 48 icônes doivent se lire comme un seul jeu de cartes.
+      return join(CRAFT, `Subject: square game icon. In the centre, ${motif}. One bold simple motif of 2 to 5 pieces, big, centred on the disc and standing out strongly against it, instantly recognisable at 48 pixels.`, edictGround(edict.race, edict.branch, edict.row === 3), NO_TEAM, FULL_FRAME);
+    }
+    const subject = (name.startsWith('item_') ? ITEM_ICONS[name.slice(5)] : name.startsWith('spell_') ? SPELL_ICONS[name.slice(6)] : name.startsWith('research_') ? RESEARCH_ICONS[name.slice(9)] : SYMBOL_ICONS[name]) ?? missing(s.id);
     const race = RACES.find((r) => name.startsWith(`spell_${r}_`));
     return s.cutout
       ? join(CRAFT, `Subject: game icon of ${subject}. One bold simple object, instantly recognisable at 32 pixels.`, NO_TEAM, CUTOUT)
       : join(CRAFT, `Subject: square game icon of ${subject}. One bold simple motif of 2 to 4 pieces in the central circle, instantly recognisable at 48 pixels, on one plain sheet of paper in a single muted dark colour that fills the whole square.`, race && RACE_STYLE[race], NO_TEAM, FULL_FRAME);
   }
   if (s.kind === 'portrait') {
+    const cast = CAST_SUBJECTS[name];
+    if (cast) return join(CRAFT, castRef(name) ? `Subject: the very same character as in the first reference image, closer: ${cast}. Same face, same costume, same paper colours. Facing slightly left, theatrical and comical, dot eyes.` : `Subject: ${cast}. Facing slightly left, theatrical and comical, dot eyes.`, name === 'rature' && INK, NO_TEAM, CUTOUT);
     const race = s.race ?? missing(s.id);
     if (name.endsWith('_advisor')) return join(CRAFT, `Subject: ${ADVISOR_SUBJECTS[race]}. Facing slightly left, theatrical and comical, dot eyes.`, RACE_STYLE[race], NO_TEAM, CUTOUT);
     const subject = (UNIT_SUBJECTS[name]?.[0] ?? missing(s.id)).replace(/ in magenta fabric/g, '');
     // Les portraits ne sont pas teintés : la couleur de royaume devient un rouge sceau neutre.
     return join(CRAFT, `Subject: head-and-shoulders portrait of the character in the first reference image (${bare(subject)}). Same face, same costume, same paper colours, looking slightly right, very expressive, on one plain sheet of paper in a muted tone of the kingdom that fills the whole square. Every fabric that is magenta in the reference image becomes dark seal red (#b3372b).`, RACE_STYLE[race], NO_TEAM, FULL_FRAME);
   }
+  if (name === 'campaign') return join(CRAFT, `Subject: ${CAMPAIGN_MAP}.`, INK, NO_TEAM, FULL_FRAME);
+  const mission = MISSION_SCENES[name];
+  if (mission) return join(CRAFT, `Wide scene: ${mission}. A few big overlapping paper layers give depth, large calm empty areas.`, s.race && RACE_STYLE[s.race], /\bink\b/.test(mission) && INK, NO_TEAM, FULL_FRAME);
   if (s.kind === 'scene') return join(CRAFT, `Wide scene: ${SCENE_SUBJECTS[name] ?? missing(s.id)}. A few big overlapping paper layers give depth, large calm empty areas.`, s.race && RACE_STYLE[s.race], NO_TEAM, FULL_FRAME);
   if (zone === 'ui' && name === 'logo') return join(CRAFT, 'Subject: a wide title ornament without any lettering: one big blank cream ribbon banner with folded ends and one simple gold paper crown on top. The ribbon stays perfectly empty.', NO_TEAM, CUTOUT);
   const r = RACES.find((x) => name === `emblem_${x}`) ?? missing(s.id);
@@ -85,7 +100,7 @@ function other(s: SpriteSpec): string {
 
 export function promptFor(s: SpriteSpec): ImagePrompt {
   const body = s.kind === 'building' ? building(s) : s.kind === 'unit' ? unit(s)
-    : { text: other(s), ref: s.kind === 'portrait' && !s.cutout ? `u/${s.id.slice(2)}` : null };
+    : { text: other(s), ref: s.kind !== 'portrait' ? null : s.cutout ? castRef(s.id.slice(2)) : `u/${s.id.slice(2)}` };
   return { id: s.id, aspect: nearestAspect(s.aspect), background: s.cutout ? 'TRANSPARENT' : 'OPAQUE', race: s.race ?? null, ...body };
 }
 export const PROMPTS: readonly ImagePrompt[] = CATALOG.map(promptFor);

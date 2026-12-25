@@ -1,4 +1,6 @@
 /** Sujets des bâtiments : une phrase, 3 à 5 grandes pièces. Les textes suivants = ce que chaque amélioration ajoute, une seule idée. */
+import { INK } from './legends.ts';
+
 type Levels = readonly [base: string, ...upgrades: string[]];
 
 export const BUILDING_SUBJECTS: Record<string, Levels> = {
@@ -114,4 +116,8 @@ export const BUILDING_SUBJECTS: Record<string, Levels> = {
   lair_crypt: ['a forgotten crypt: one sandstone doorway half buried in sand, two dark steps, one simple jackal statue, one loose bandage.'],
   lair_cave: ['a troll cave: one grey rocky hill shaped like a grumpy face with a dark open mouth, one huge wooden club, one bone.'],
   lair_dragon: ['a dragon lair: one dark red rocky crag with one glowing orange cave, one big heap of gold coins, one burnt knight helmet.'],
+  lair_inkwell: [`a giant tipped-over inkwell: one huge squat cream ceramic ink pot lying on its side with a thick copper rim, one wide round puddle of ink pouring out of it, one broken cream quill as tall as the pot stuck in the puddle. ${INK}`],
+  // ── Lieux d'objectif
+  quest_altar: ['an ancient open-air altar: one low round cream stone platform with two broad steps, two short plain columns at the back, one gold bowl with a tall pale yellow light rising from it in the middle. The front of the platform is empty, no inscription.'],
+  quest_chest: ['a cursed treasure chest that is secretly alive: one very big dark wooden chest with thick gold bands wrapped in one heavy iron chain, the lid slightly open like a mouth with a row of square cream teeth and two suspicious yellow eyes in the dark gap.'],
 };

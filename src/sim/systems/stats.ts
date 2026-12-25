@@ -1,5 +1,5 @@
 /** Valeurs dérivées des unités : effets, niveau, équipement. Fonctions pures de l'état. */
-import { SHOP, UNITS, BUILDINGS } from '../content/index.ts';
+import { RULES, SHOP, UNITS, BUILDINGS } from '../content/index.ts';
 import type { Building, BuildingDef, DamageType, EffectKind, HeroData, Unit, UnitDef, UnitTypeId } from '../types.ts';
 
 export const unitDef = (u: Unit): UnitDef => UNITS[u.type]!;
@@ -8,6 +8,11 @@ export const bMaxHp = (b: Building): number => { const d = bDef(b); return d.hp[
 export const bCx = (b: Building): number => b.x + bDef(b).size / 2;
 export const bCy = (b: Building): number => b.y + bDef(b).size / 2;
 export const done = (b: Building): boolean => b.hp > 0 && b.progress >= 1;
+/** PV d'un chantier intact à ce stade d'avancement. */
+export const siteHp = (d: BuildingDef, progress: number): number => Math.max(1, Math.round(d.hp[0]! * 0.1)) + progress * d.hp[0]! * 0.9;
+/** Or rendu par une démolition, file comprise. Un chantier rend son prix, moins la part que l'ennemi en a abattue. */
+export const razeRefund = (b: Building): number => Math.floor(b.queue.reduce((n, q) => n + q.paid, 0)
+  + (b.progress < 1 ? Math.round(bDef(b).cost * Math.min(1, b.hp / siteHp(bDef(b), b.progress))) : bDef(b).cost * RULES.demolishRefund));
 
 export function mag(u: Unit, kind: EffectKind, tick: number): number {
   let m = 0;

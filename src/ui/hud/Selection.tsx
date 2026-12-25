@@ -135,6 +135,7 @@ function FlagBody({ f }: { f: FlagVM }): JSX.Element {
     <>
       <p class="h-flagsum"><Icon name="gold" size={2} /><strong class="num" data-testid="flag-sum">{num(f.gold)}</strong></p>
       <p class="h-desc">{t(`hud.flags.${f.kind}.desc`)}</p>
+      {f.owner.mine && f.refund < f.gold && <p class="h-desc">{t('hud.flag.earned', { gold: num(f.gold - f.refund) })}</p>}
       <section><h3>{f.followers.length ? t('hud.flags.followers', { n: f.followers.length }) : t(`hud.flags.${f.lonely}`)}</h3>
         {f.followers.length > 0 && <ul class="h-crew">{f.followers.map((u) => <li key={u.id}><button type="button" title={u.name} aria-label={u.name} onClick={() => hud.show(u.id)}><Portrait type={u.type} hex={f.owner.hex} /></button></li>)}</ul>}
         {f.followers.length === 0 && f.owner.mine && f.lonely === 'nobody' && <p class="h-desc">{t('hud.flags.nobodyWhy')}</p>}
@@ -142,7 +143,7 @@ function FlagBody({ f }: { f: FlagVM }): JSX.Element {
       {f.owner.mine && (
         <div class="h-sel__acts">
           {adds.map((n) => <Button key={n} size="s" tone="gold" disabled={gold < n} onClick={() => hud.send({ t: 'flagAdd', id: f.id, gold: n })}>{t('hud.flag.add', { gold: n })}</Button>)}
-          <Button size="s" onClick={() => { hud.send({ t: 'flagRemove', id: f.id }); hud.select(null); }}>{t('hud.flag.remove', { gold: num(f.gold) })}</Button>
+          <Button size="s" onClick={() => { hud.send({ t: 'flagRemove', id: f.id }); hud.select(null); }}>{t('hud.flag.remove', { gold: num(f.refund) })}</Button>
         </div>
       )}
     </>

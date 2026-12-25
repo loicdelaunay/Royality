@@ -98,7 +98,7 @@ export class Realm {
     mem.scars = mem.scars.filter((s) => tick - s[2] < SCAR_FADE);
   }
 
-  order(cmd: Command, cost = 0): void { this.out.push(cmd); this.gold -= cost; }
+  order(cmd: Command, cost = 0): void { this.out.push(cmd); this.gold += cmd.t === 'flagRemove' ? this.sim.flagRefund(cmd.id) : -cost; }
 
   // ───────────── Royaume ─────────────
   /** Bâtiments à moi de ce rôle, chantiers compris. */

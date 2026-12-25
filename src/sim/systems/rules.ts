@@ -1,8 +1,9 @@
 /** Verdicts : mêmes fonctions pour l'interface, les bots et la validation des ordres. */
 import type { Verdict } from '../api.ts';
 import { BUILDINGS, RESEARCH, RULES, UNITS } from '../content/index.ts';
-import type { Building, BuildingTypeId, Command, DeadHero, EntityId, RejectReason, ResearchId, Slot, SpellId, Unit } from '../types.ts';
-import { buildingIncome, forestIncome } from './kingdom.ts';
+import type { Building, BuildingTypeId, Command, DeadHero, EntityId, Flag, RejectReason, ResearchId, Slot, SpellId, Unit } from '../types.ts';
+import { buildingIncome, forestIncome, repairable } from './kingdom.ts';
+import { dist } from './spatial.ts';
 import { corpsesNear, spellDef } from './spells.ts';
 import { bDef, bMaxHp, buildingStrength, done, strength } from './stats.ts';
 import type { World } from './world.ts';
@@ -56,12 +57,26 @@ export function guildRoster(w: World, id: EntityId): { heroes: Unit[]; queued: n
   return { heroes, queued, dead, capacity: done(b) ? d.capacity?.[b.level - 1] ?? 0 : 0 };
 }
 
+/** Héros d'une classe, vivants, en recrutement ou en résurrection, et places offertes par toutes les guildes de cette classe. */
+function classRoll(w: World, slot: Slot, type: string): { n: number; room: number } {
+  const dead = w.player(slot).dead;
+  let n = 0, room = 0;
+  for (const u of w.s.units) if (u.owner === slot && u.type === type && u.hp > 0) n++;
+  for (const b of w.s.buildings) {
+    if (b.owner !== slot) continue;
+    if (bDef(b).recruits === type && done(b)) room += bDef(b).capacity?.[b.level - 1] ?? 0;
+    for (const q of b.queue) if ((q.kind === 'recruit' && q.what === type) || (q.kind === 'resurrect' && dead.some((o) => String(o.id) === q.what && o.type === type))) n++;
+  }
+  return { n, room };
+}
+
 export function canRecruit(w: World, slot: Slot, id: EntityId): Verdict {
   const b = mine(w, slot, id);
   if (!b || !bDef(b).recruits) return no('invalid');
   if (!done(b)) return no('requirement', 'unfinished');
-  const r = guildRoster(w, id);
-  if (r.heroes.length + r.queued >= r.capacity) return no('limit');
+  const r = guildRoster(w, id), all = classRoll(w, slot, bDef(b).recruits!);
+  // On compte aussi toute la classe : démolir puis rebâtir, ou ressusciter puis recruter, n'ouvre pas de places en plus.
+  if (r.heroes.length + r.queued >= r.capacity || all.n >= all.room) return no('limit');
   if (b.queue.length >= RULES.queueMax) return no('queueFull');
   return w.player(slot).gold < (UNITS[bDef(b).recruits!]!.cost ?? 0) ? no('gold') : OK;
 }
@@ -105,7 +120,8 @@ export function canCastAt(w: World, slot: Slot, spell: SpellId, x: number, y: nu
   if ((u ? w.sight(team, u.x, u.y) : w.sightOf(team, b!)) !== 2) return no('fog');
   const friend = w.ally((u ?? b)!.owner, slot);
   if (sp.side !== 'any' && friend !== (sp.side === 'ally')) return no('target');
-  if (sp.effect.k === 'repair' && (!b || !done(b) || b.hp >= bMaxHp(b))) return no('target', 'intact');
+  // En mort subite, aucun soin ne sauve plus un palais : deux souverains passifs joueraient sans fin.
+  if (sp.effect.k === 'repair' && (!b || !repairable(w, b))) return no('target', b && b.hp < bMaxHp(b) && done(b) ? 'doomed' : 'intact');
   return OK;
 }
 
@@ -123,18 +139,10 @@ export function resurrectSite(w: World, slot: Slot): Building | undefined {
 export function canResurrect(w: World, slot: Slot, hero: EntityId): Verdict {
   const p = w.player(slot), d = p.dead.find((o) => o.id === hero);
   if (!p.alive || !d) return no('invalid');
-  let alive = 0, room = 0;
-  for (const u of w.s.units) if (u.owner === slot && u.type === d.type && u.hp > 0) alive++;
-  for (const b of w.s.buildings) {
-    if (b.owner !== slot) continue;
-    if (bDef(b).recruits === d.type && done(b)) room += bDef(b).capacity?.[b.level - 1] ?? 0;
-    for (const q of b.queue) {
-      if (q.kind === 'resurrect' && q.what === String(hero)) return no('limit', 'queued');
-      if ((q.kind === 'recruit' && q.what === d.type) || (q.kind === 'resurrect' && p.dead.some((o) => String(o.id) === q.what && o.type === d.type))) alive++;
-    }
-  }
+  if (w.s.buildings.some((b) => b.owner === slot && b.queue.some((q) => q.kind === 'resurrect' && q.what === String(hero)))) return no('limit', 'queued');
   // Même sans guilde debout, un souverain peut relever quelques anciens.
-  if (alive >= Math.max(3, room)) return no('limit');
+  const all = classRoll(w, slot, d.type);
+  if (all.n >= Math.max(3, all.room)) return no('limit');
   const site = resurrectSite(w, slot);
   if (!site || site.queue.length >= RULES.queueMax) return no('queueFull');
   return p.gold < costOf(d) ? no('gold') : OK;
@@ -142,12 +150,19 @@ export function canResurrect(w: World, slot: Slot, hero: EntityId): Verdict {
 
 const inMap = (w: World, x: number, y: number): boolean => Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x < w.map.w && y < w.map.h;
 
-export function canFlag(w: World, slot: Slot, c: Extract<Command, { t: 'flag' }>): Verdict {
+export type FlagOrder = Extract<Command, { t: 'flag' }>;
+/** Prime déjà posée que cet ordre viendrait grossir : même cible, ou deux explorations dont les cercles se touchent. */
+export const flagLike = (w: World, slot: Slot, c: FlagOrder): Flag | undefined => w.s.flags.find((f) => f.owner === slot && f.kind === c.kind
+  && (c.kind === 'explore' ? dist(f.x, f.y, c.x, c.y) < RULES.exploreRadius * 2 : c.target !== 0 && f.target === c.target));
+
+export function canFlag(w: World, slot: Slot, c: FlagOrder): Verdict {
   const p = w.player(slot), team = w.team(slot);
   if (!p.alive || (c.kind !== 'attack' && c.kind !== 'explore' && c.kind !== 'defend') || !Number.isInteger(c.gold)) return no('invalid');
   if (c.gold < RULES.flagMin || c.gold > RULES.flagMax) return no('invalid', 'amount');
   if (c.kind === 'explore') {
     if (!inMap(w, c.x, c.y)) return no('target');
+    // On paie la découverte : sur un sol connu, ce serait de l'or et de l'expérience sans quitter la guilde.
+    if (w.sight(team, c.x, c.y) !== 0) return no('target', 'known');
     if (!flagTile(w, slot, c.x, c.y)) return no('target', 'unreachable');
   } else {
     const u = w.units.get(c.target), b = u ? undefined : w.buildings.get(c.target);
@@ -164,8 +179,7 @@ export function canFlag(w: World, slot: Slot, c: Extract<Command, { t: 'flag' }>
       if (!flagTile(w, slot, c.x, c.y)) return no('target', 'unreachable');
     }
   }
-  const same = c.target !== 0 && w.s.flags.some((f) => f.owner === slot && f.kind === c.kind && f.target === c.target);
-  if (!same && w.s.flags.reduce((n, f) => n + (f.owner === slot ? 1 : 0), 0) >= RULES.flagsPerPlayer) return no('limit');
+  if (!flagLike(w, slot, c) && w.s.flags.reduce((n, f) => n + (f.owner === slot ? 1 : 0), 0) >= RULES.flagsPerPlayer) return no('limit');
   return p.gold < c.gold ? no('gold') : OK;
 }
 /** Tuile praticable la plus proche d'une prime posée au sol, si les héros peuvent y aller depuis le palais. */

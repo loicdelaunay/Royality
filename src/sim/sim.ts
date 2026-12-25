@@ -8,12 +8,12 @@ import { runCommand } from './systems/commands.ts';
 import { tickProjectiles } from './systems/combat.ts';
 import { checkVictory, destroyBuilding } from './systems/death.ts';
 import { tickEffects, tickZones } from './systems/effects.ts';
-import { tickFlags } from './systems/flags.ts';
+import { flagRefund, tickFlags } from './systems/flags.ts';
 import { tickBuildings } from './systems/kingdom.ts';
 import { placementOf } from './systems/placement.ts';
 import * as rules from './systems/rules.ts';
 import { tickSight } from './systems/sight.ts';
-import { bDef, unitDef } from './systems/stats.ts';
+import { bDef, razeRefund, unitDef } from './systems/stats.ts';
 import { tickUnits } from './systems/units.ts';
 import type { World } from './systems/world.ts';
 import { NEUTRAL, TICKS_PER_TURN, type Building, type BuildingDef, type EntityId, type Flag, type MapData, type MatchConfig, type PlayerCommand, type PlayerState, type SimEvent, type SimState, type Slot, type Unit, type UnitDef } from './types.ts';
@@ -62,14 +62,15 @@ export class Sim implements ISim {
       for (const cmd of thinkBot(this, p.slot)) runCommand(this.w, p.slot, cmd);
     }
   }
-  /** Au-delà de 45 min, tous les palais s'effritent ensemble : si les derniers tombent au même tick, match nul. */
+  /** Au-delà de 45 min, tous les palais s'effritent ensemble, un peu plus fort chaque minute : si les derniers tombent au même tick, match nul. */
   private suddenDeath(): void {
     const w = this.w;
     if (w.tick < RULES.suddenDeathTick || w.tick % 10 !== 0) return;
+    const dmg = RULES.suddenDeathDps * (1 + Math.floor((w.tick - RULES.suddenDeathTick) / 600));
     for (const p of w.s.players) {
       const b = w.palace(p.slot);
       if (!p.alive || !b) continue;
-      b.hp -= RULES.suddenDeathDps;
+      b.hp -= dmg;
       if (b.hp <= 0) destroyBuilding(w, b, NEUTRAL, 0);
     }
   }
@@ -92,6 +93,9 @@ export class Sim implements ISim {
   visibility(team: number): Uint8Array { return this.w.vision.grid(team); }
   isVisible(team: number, x: number, y: number): boolean { return this.w.sight(team, x, y) === 2; }
 
+  flagRefund(id: EntityId): number { const f = this.w.flags.get(id); return f ? flagRefund(this.w, f) : 0; }
+  demolishRefund(id: EntityId): number { const b = this.w.buildings.get(id); return b ? razeRefund(b) : 0; }
+
   canBuild(slot: Slot, type: string): Verdict { return rules.canBuild(this.w, slot, type); }
   canPlace(slot: Slot, type: string, x: number, y: number): Verdict { return placementOf(this.w, slot, type, x, y); }
   canUpgrade(slot: Slot, id: EntityId): Verdict { return rules.canUpgrade(this.w, slot, id); }
@@ -99,6 +103,7 @@ export class Sim implements ISim {
   canResearch(slot: Slot, id: EntityId, what: string): Verdict { return rules.canResearch(this.w, slot, id, what); }
   canCast(slot: Slot, spell: string): Verdict { return rules.canCast(this.w, slot, spell); }
   canCastAt(slot: Slot, spell: string, x: number, y: number, target: EntityId): Verdict { return rules.canCastAt(this.w, slot, spell, x, y, target); }
+  canFlag(slot: Slot, order: rules.FlagOrder): Verdict { return rules.canFlag(this.w, slot, order); }
   canResurrect(slot: Slot, hero: EntityId): Verdict { return rules.canResurrect(this.w, slot, hero); }
   resurrectCost(slot: Slot, hero: EntityId): number { return rules.resurrectCost(this.w, slot, hero); }
   sanctumLevel(slot: Slot): number { return rules.sanctumLevel(this.w, slot); }

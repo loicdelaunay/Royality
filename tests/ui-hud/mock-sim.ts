@@ -196,6 +196,13 @@ export class MockSim implements ISim {
     }
     return OK;
   }
+  flagRefund(id: number): number { return this.flag(id)?.gold ?? 0; }
+  demolishRefund(id: number): number { const b = this.building(id)!; return BUILDINGS[b.type]!.cost * (b.progress < 1 ? 1 : RULES.demolishRefund); }
+  canFlag(slot: Slot, c: Extract<Command, { t: 'flag' }>): Verdict {
+    if (this.player(slot).gold < c.gold) return no('gold');
+    if (c.kind === 'attack' && !c.target) return no('target');
+    return c.kind === 'explore' && this.vis[Math.floor(c.y) * this.map.w + Math.floor(c.x)] !== 0 ? no('target', 'known') : OK;
+  }
   canUpgrade(slot: Slot, id: number): Verdict {
     const b = this.building(id); const up = b && BUILDINGS[b.type]!.upgrades[b.level - 1];
     if (!b || !up || b.owner !== slot || b.progress < 1) return no('invalid');

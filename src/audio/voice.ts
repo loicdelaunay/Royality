@@ -1,4 +1,5 @@
 /** Voix enregistrées des conseillers. Sans fichier, rien ne se passe : le texte et le jingle suffisent. */
+import { at } from '../base.ts';
 import type { RaceId } from '../sim/types.ts';
 import { lang } from '../i18n/index.ts';
 import type { AdvisorKey } from '../i18n/content/advisors.ts';
@@ -7,7 +8,11 @@ import type { Engine } from './engine.ts';
 import { VoiceGate, type VoiceRank } from './gates.ts';
 
 /** /assets/voice/index.json, écrit par tools/assets/voices.ts : nombre de variantes enregistrées par race et par clé. */
-export interface VoiceIndex { version: 1; lang: 'fr' | 'en'; lines: Partial<Record<RaceId, Partial<Record<string, number>>>> }
+export interface VoiceIndex {
+  version: 1; lang: 'fr' | 'en'; lines: Partial<Record<RaceId, Partial<Record<string, number>>>>;
+  /** Version d'essai : les répliques d'une race mises bout à bout dans un seul fichier, avec leur place [début, longueur]. */
+  packs?: Partial<Record<RaceId, Record<string, [number, number]>>>;
+}
 
 const RANK: Partial<Record<AdvisorKey, VoiceRank>> = { palaceAttacked: 1, victory: 2, defeat: 2 };
 const isIndex = (v: unknown): v is VoiceIndex => v !== null && typeof v === 'object' && (v as VoiceIndex).version === 1 && typeof (v as VoiceIndex).lines === 'object';
@@ -21,16 +26,25 @@ export class VoicePlayer {
   constructor(engine: Engine) { this.engine = engine; }
 
   private load(): Promise<VoiceIndex | null> {
-    this.index ??= fetch('/assets/voice/index.json')
+    this.index ??= fetch(at('assets/voice/index.json'))
       .then(async (r) => { const v: unknown = r.ok && /json/.test(r.headers.get('content-type') ?? '') ? await r.json() : null; return isIndex(v) ? v : null; })
       .catch(() => null);
     return this.index;
   }
-  private clip(url: string): Promise<AudioBuffer | null> {
-    let p = this.clips.get(url);
+  private readonly packs = new Map<string, Promise<ArrayBuffer>>();
+  private async bytes(url: string, part?: [number, number]): Promise<ArrayBuffer> {
+    const get = async (): Promise<ArrayBuffer> => { const r = await fetch(url); if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); };
+    if (!part) return get();
+    let p = this.packs.get(url);
+    if (!p) { p = get(); p.catch(() => this.packs.delete(url)); this.packs.set(url, p); }
+    return (await p).slice(part[0], part[0] + part[1]);
+  }
+  private clip(url: string, part?: [number, number]): Promise<AudioBuffer | null> {
+    const id = part ? `${url}#${part[0]}` : url;
+    let p = this.clips.get(id);
     if (!p) {
-      p = fetch(url).then(async (r) => (r.ok && this.engine.current ? await this.engine.current.ctx.decodeAudioData(await r.arrayBuffer()) : null)).catch(() => null);
-      this.clips.set(url, p);
+      p = this.bytes(url, part).then((b) => this.engine.current?.ctx.decodeAudioData(b) ?? null).catch(() => null);
+      this.clips.set(id, p);
       // Quelques répliques suffisent en mémoire ; le navigateur garde les fichiers en cache.
       if (this.clips.size > 24) { const first = this.clips.keys().next().value; if (first !== undefined) this.clips.delete(first); }
     }
@@ -44,7 +58,8 @@ export class VoicePlayer {
     const idx = await this.load(), count = idx?.lines[race]?.[key] ?? 0;
     // La voix suit la langue des textes : un conseiller qui dit autre chose que sa bulle embrouille.
     if (!idx || count < 1 || idx.lang !== lang.peek()) return false;
-    const buffer = await this.clip(`/assets/voice/${race}/${key}_${((n % count) + count) % count}.mp3`);
+    const line = `${key}_${((n % count) + count) % count}`, part = idx.packs?.[race]?.[line];
+    const buffer = await (part ? this.clip(at(`assets/voice/${race}.mp3`), part) : this.clip(at(`assets/voice/${race}/${line}.mp3`)));
     if (!buffer || !this.gate.ask(rank, performance.now())) return false;
     this.stop(0.08);
     const src = bus.ctx.createBufferSource(), g = bus.ctx.createGain();

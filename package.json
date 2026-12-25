@@ -12,6 +12,7 @@
     "dev:web": "vite",
     "dev:server": "tsx watch server/index.ts",
     "build": "npm run typecheck && vite build && npm run build:server",
+    "build:demo": "vite build --mode demo --base ./ --outDir dist-demo --emptyOutDir && node tools/demo-pack.mjs dist-demo",
     "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist-server/index.js --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
     "start": "node dist-server/index.js",
     "typecheck": "tsc --noEmit",

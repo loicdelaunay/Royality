@@ -1,5 +1,6 @@
 /** Installation et mises à jour. Le numéro de version est l'empreinte que Vite met dans le nom du script principal. */
 import { signal } from '@preact/signals';
+import { DEMO } from '../../base.ts';
 import { t } from '../../i18n/index.ts';
 import { toast } from '../kit/Toast.tsx';
 
@@ -41,7 +42,7 @@ export async function eraseDevice(): Promise<void> {
 export function startPwa(): void {
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e as InstallPrompt; canInstall.value = true; });
   addEventListener('appinstalled', () => { canInstall.value = false; toast(t('menu.installed'), { tone: 'moss' }); });
-  if (!import.meta.env.PROD) return;
+  if (!import.meta.env.PROD || DEMO) return;
   current = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src ?? null;
   const version = /-([\w-]{8,})\.js$/.exec(current ?? '')?.[1] ?? 'dev';
   checkedAt = Date.now();
@@ -54,7 +55,7 @@ async function offline(version: string): Promise<void> {
   await navigator.serviceWorker.register(`/sw.js?v=${version}`);
   const reg = await navigator.serviceWorker.ready;
   await new Promise((r) => { setTimeout(r, 4000); });
-  await Promise.allSettled([import('../hud/GameScreen.tsx'), import('../../game/session.ts')]);
+  await Promise.allSettled([import('../hud/GameScreen.tsx'), import('../../game/session.ts'), import('../../render/view.ts')]);
   const urls = performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.startsWith(location.origin));
   reg.active?.postMessage({ type: 'warm', urls });
 }

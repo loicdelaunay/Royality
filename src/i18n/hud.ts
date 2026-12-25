@@ -93,6 +93,8 @@ const e: Entries = {
   'place.blocked': ['Cela boucherait le passage', 'This would block the way'],
   'target.corpses': ['Aucun mort à relever ici', 'No dead to raise here'],
   'target.intact': ['Ce bâtiment n\'a pas une égratignure', 'This building is not even scratched'],
+  'target.known': ['Déjà exploré : vos héros seraient payés pour rien', 'Already explored: your heroes would be paid for nothing'],
+  'target.doomed': ['Mort subite : plus rien ne répare un palais', 'Sudden death: nothing can mend a palace any more'],
   'target.gone': ['Vos éclaireurs doutent que ce soit encore debout. Envoyez quelqu\'un voir.', 'Your scouts doubt it is still standing. Send someone to look.'],
   'target.unreachable': ['Personne ne peut aller là', 'Nobody can get there'],
   'reject.invalid': ['Ordre impossible pour l\'instant', 'Not possible right now'],
@@ -247,6 +249,7 @@ const e: Entries = {
   'hero.guild': ['Voir sa guilde', 'See their guild'],
 
   'flag.add': ['+{gold} or', '+{gold} gold'],
+  'flag.earned': ['Vos héros en ont déjà gagné {gold} : ils les garderont.', 'Your heroes have already earned {gold} of it: they will keep that.'],
   'flag.remove': ['Retirer (+{gold} or)', 'Withdraw (+{gold} gold)'],
   'flag.on': ['Cible : {name}', 'Target: {name}'],
   'flag.ally': ['Prime de {name}', '{name}\'s bounty'],
@@ -265,7 +268,6 @@ const e: Entries = {
   'aim.clickSpell': ['Cliquez sur la carte. Échap pour annuler.', 'Click on the map. Esc to cancel.'],
   'aim.enemy': ['Visez un ennemi ou une tanière', 'Aim at an enemy or a lair'],
   'aim.target': ['Cible : {name}', 'Target: {name}'],
-  'aim.known': ['Déjà exploré : vos héros seraient payés pour rien', 'Already explored: your heroes would be paid for nothing'],
   'aim.keys': ['Flèches pour viser, Entrée pour valider, Échap pour annuler.', 'Arrows to aim, Enter to confirm, Esc to cancel.'],
   'aim.post': ['Se pose sur un gisement d\'or', 'Goes on a gold deposit'],
 

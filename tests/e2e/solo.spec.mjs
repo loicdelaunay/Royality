@@ -64,8 +64,20 @@ for (const [label, device] of [['PC, souris et clavier', PC], ['téléphone, au 
       const spent = await page.evaluate(() => globalThis.royality.session.sim.player(0).stats.goldSpent);
       if (p.touch) await p.press('[data-testid=act-flags]'); else await page.keyboard.press('f');
       await p.press('[data-testid=flag-explore]');
-      if (p.touch) await p.press('[data-testid=aim-ok]'); else await page.mouse.click(device.viewport.width * 0.6, device.viewport.height * 0.3);
-      // Un héros déjà sur place peut empocher la prime aussitôt : c'est la dépense qui fait foi.
+      // En terrain connu elle serait refusée : à la souris, on amène d'abord l'inconnu le plus proche à l'écran.
+      if (!p.touch) {
+        await page.evaluate(() => {
+          const { session: { sim, localSlot }, view } = globalThis.royality, h = sim.building(sim.player(localSlot).palace), { w, terrain } = sim.map;
+          let best = [h.x, h.y], far = Infinity;
+          sim.visibility(sim.player(localSlot).team).forEach((v, i) => {
+            const x = i % w, y = Math.floor(i / w), d = Math.hypot(x - h.x, y - h.y);
+            if (v === 0 && terrain[i] <= 2 && d < far) { far = d; best = [x, y]; }
+          });
+          view.camera.centerOn(best[0], best[1], false);
+        });
+        await page.waitForTimeout(400);
+      }
+      await placeSomewhere(p, device.viewport);
       await expect.poll(() => page.evaluate(() => globalThis.royality.session.sim.player(0).stats.goldSpent)).toBeGreaterThan(spent);
     });
     await test.step('lancer un sort', async () => {

@@ -111,7 +111,6 @@
 .h-aim__text strong { display: flex; align-items: center; gap: 0.5rem; font-size: var(--fs-m); }
 .h-aim__text small { font-size: var(--fs-s); color: var(--ink-2); }
 .h-aim--bad .h-aim__text small { color: var(--seal-text); font-weight: 700; }
-.h-aim--warn .h-aim__text > small[role] { color: var(--gold-text); font-weight: 700; }
 .h-aim__text .h-aim__about { max-width: 25rem; font-size: var(--fs-xs); line-height: 1.2; color: var(--ink-2); font-weight: 500; }
 .h-aim__ok { min-width: 6.5rem; }
 @keyframes h-rise { from { transform: translateY(12px); opacity: 0; } }

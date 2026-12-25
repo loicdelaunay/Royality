@@ -1,7 +1,8 @@
 /** Images définitives servies par nous : /assets/atlas.json et ses fichiers. Tout échec rend null, jamais d'exception. */
+import { at } from '../../base.ts';
 import type { AtlasFile } from '../catalog.ts';
 
-const ROOT = '/assets/';
+const ROOT = at('assets/');
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 

@@ -69,8 +69,8 @@ function recruits(r: Realm, list: Wish[], wanted: boolean): void {
   for (const b of r.mine) {
     const type = BUILDINGS[b.type]!.recruits;
     if (!type || !done(b) || b.queue.length >= 2) continue;
-    const g = r.sim.guildRoster(b.id);
-    if (g.heroes.length + g.queued >= g.capacity) continue;
+    const g = r.sim.guildRoster(b.id), v = r.sim.canRecruit(r.slot, b.id);
+    if (!v.ok && v.reason !== 'gold') continue;
     const share = ((got.get(type) ?? 0) + g.queued) / Math.max(1, have), fair = (want.get(type) ?? 0.5) / r.plan.guilds.length;
     const s = (wanted ? 90 : have < need ? r.w.recruit + (1 - have / need) * r.w.recruitNeed : r.w.recruitIdle) + (fair - share) * r.w.variety - b.queue.length * 7;
     list.push({ s: s * (have < need ? 1 : r.prof.army), cost: UNITS[type]!.cost ?? 0, make: () => ({ t: 'recruit', id: b.id }) });

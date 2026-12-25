@@ -6,7 +6,7 @@ import { RULES, SHOP, UNITS, siegeFervor } from '../../src/sim/content/index.ts'
 import { levelMul } from '../../src/sim/systems/stats.ts';
 import { alertDetail } from '../../src/ui/hud/alertText.ts';
 import { AlertQueue } from '../../src/ui/hud/alerts.ts';
-import { allKnown, evaluateAim, nearestUnknown } from '../../src/ui/hud/aim.ts';
+import { evaluateAim, nearestUnknown, rejectKey } from '../../src/ui/hud/aim.ts';
 import { NewsDesk } from '../../src/ui/hud/Banners.tsx';
 import { activityText, buildCards, deadRows, flagRows, selectionVM } from '../../src/ui/hud/derive.ts';
 import { incomeOf, upgradeGains } from '../../src/ui/hud/gains.ts';
@@ -91,12 +91,11 @@ describe('la visée reste sous les yeux', () => {
 });
 
 describe('explorer', () => {
-  it('prévient quand il n’y a rien à découvrir, et propose l’inconnu le plus proche', () => {
+  it('refuse là où il n’y a rien à découvrir, et propose l’inconnu le plus proche', () => {
     const sim = new MockSim(), tool = { k: 'flag', flag: 'explore', gold: 100 } as const, home = sim.map.starts[0]!;
-    expect(allKnown(sim, 0, home)).toBe(true);
-    expect(evaluateAim(sim, 0, tool, home, 0)).toMatchObject({ ok: true, warn: 'hud.aim.known' });
+    expect(rejectKey(evaluateAim(sim, 0, tool, home, 0))).toBe('hud.target.known');
     const spot = nearestUnknown(sim, 0, home)!;
-    expect(evaluateAim(sim, 0, tool, spot, 0)).toMatchObject({ ok: true, warn: '' });
+    expect(evaluateAim(sim, 0, tool, spot, 0)).toMatchObject({ ok: true });
     expect(sim.visibility()[Math.floor(spot.y) * sim.map.w + Math.floor(spot.x)]).toBe(0);
     sim.visibility().fill(1);
     expect(nearestUnknown(sim, 0, home)).toBeNull();
@@ -104,7 +103,7 @@ describe('explorer', () => {
   it('au doigt, la prime d’exploration démarre dans l’inconnu', () => {
     const { hud } = playing(true, false);
     hud.setTool({ k: 'flag', flag: 'explore', gold: 100 });
-    expect(hud.aim.value).toMatchObject({ ok: true, warn: '' });
+    expect(hud.aim.value).toMatchObject({ ok: true });
   });
 });
 

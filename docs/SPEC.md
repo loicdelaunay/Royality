@@ -43,7 +43,7 @@ Comptoirs : constructibles uniquement sur un gisement libre (`map.deposits`), n'
 
 ### Constructions
 Le placement crée un chantier (`progress` 0) ; des bâtisseurs du palais viennent le monter. Les réparations sont automatiques et gratuites, chantiers d'abord.
-Distance max `buildRange` d'un bâtiment à soi. Laisser au moins 1 tuile de passage autour de chaque bâtiment. Sol requis : Grass, Dirt, Road, exploré, libre (les unités s'écartent).
+Distance max `buildRange` d'un bâtiment **achevé** à soi. Un chantier annulé est remboursé, moins la part que l'ennemi en a abattue ; laissé 60 s sans ouvrier sur un gisement, il cède la place à un rival. Laisser au moins 1 tuile de passage autour de chaque bâtiment. Sol requis : Grass, Dirt, Road, exploré, libre (les unités s'écartent).
 Le cimetière apparaît seul à la première mort d'un héros. Les gardes du palais défendent ses abords et réapparaissent.
 
 ### Héros
@@ -52,7 +52,7 @@ Options : fuir / se soigner (sous un seuil de PV dépendant du courage), boire u
 suivre une prime (attrait = or × cupidité ÷ distance, pondéré par le danger et la loyauté ; une prime trop faible est REFUSÉE, parfois avec une bulle moqueuse), défendre un bâtiment allié attaqué (loyauté),
 chasser les monstres (courage), explorer (curiosité), piller l'ennemi (cupidité + courage, plus tard dans la partie et si en groupe), flâner près de la guilde.
 Rester stable : ne changer d'activité que si le nouveau score dépasse nettement l'actuel. Les héros forts sont plus hardis ; ils évitent d'attaquer seuls un palais défendu.
-Primes : *attaque* payée à la mort de la cible, partagée selon les dégâts ; *exploration* aux 3 premiers héros arrivés à moins de `exploreRadius` ; *défense* versée goutte à goutte aux héros présents dans `defendRadius`.
+Primes : *attaque* payée à la mort de la cible, partagée selon les dégâts (retirée avant : chacun garde la part déjà gagnée) ; *exploration*, refusée en terrain déjà exploré, aux 3 premiers héros arrivés à moins de `exploreRadius` ; *défense* versée goutte à goutte aux héros présents dans `defendRadius`.
 XP partagée entre participants. À la mort : `dead[]`, résurrection payante au cimetière (ordre du joueur, via la file du palais ou du cimetière), niveau et équipement conservés, bourse perdue.
 Ils ripostent, soutiennent un allié proche et n'ignorent jamais un ennemi qui les frappe (sauf fuite).
 
@@ -66,7 +66,7 @@ Les tanières produisent jusqu'à `max` monstres (× option) qui rôdent autour 
 Tanière détruite : or (`reward`) partagé entre ses attaquants, plus d'apparitions. La force croît doucement avec le temps (+4 % PV/dégâts par minute après 5 min, plafonné à +100 %).
 
 ### Fin
-Palais détruit → le royaume est éliminé : ses bâtiments s'écroulent, ses unités disparaissent, ses primes sont rendues au néant. Abandon = même effet. Ferveur de siège : après 12 min, les bâtiments des royaumes subissent des dégâts croissants des autres royaumes et se réparent de moins en moins vite, pour que toute partie se décide. Mort subite selon `RULES` en dernier recours.
+Palais détruit → le royaume est éliminé : ses bâtiments s'écroulent, ses unités disparaissent, ses primes sont rendues au néant. Abandon = même effet. Ferveur de siège : après 13 min (`RULES.siegeFrom`), les bâtiments des royaumes subissent des dégâts croissants des autres royaumes et se réparent de moins en moins vite, pour que toute partie se décide. Mort subite selon `RULES` en dernier recours : dégâts croissants à tous les palais, que plus rien ne répare.
 
 ## 4. Direction artistique (validée par le propriétaire le 25/12/2026 : « papier découpé et minimaliste, sans contour »)
 Références validées : `docs/style/ref_*.webp`. **À regarder avant de dessiner quoi que ce soit.**

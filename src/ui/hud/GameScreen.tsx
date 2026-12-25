@@ -127,7 +127,7 @@ export function GameScreen({ session, onExit, onRestart, isHost, chat, loadView 
             {playing && <Tips />}
           </div>
         )}
-        {phase === 'loading' && <Loading stage={stage} hud={hud} />}
+        {phase === 'loading' && <Loading stage={stage} hud={hud} onExit={onExit} />}
         {(phase === 'viewError' || phase === 'loopError') && (
           <div class="h-fail"><div class="h-fail__sheet sheet" role="alert"><h1>{t('hud.error.title')}</h1><p>{t(phase === 'viewError' ? 'hud.error.view' : 'hud.error.loop')}</p>
             <div class="h-sel__acts"><Button onClick={onExit} icon="door">{t('hud.end.quit')}</Button>{phase === 'viewError' && <Button tone="gold" onClick={() => setAttempt(attempt + 1)} icon="refresh">{t('hud.error.retry')}</Button>}</div></div></div>
@@ -146,11 +146,14 @@ function releaseFocus(e: PointerEvent): void {
   if (b instanceof HTMLElement) setTimeout(() => { if (document.activeElement === b && !b.matches(':focus-visible')) b.blur(); }, 0);
 }
 
-function Loading({ stage, hud }: { stage: Stage; hud: HudState }): JSX.Element {
+function Loading({ stage, hud, onExit }: { stage: Stage; hud: HudState; onExit: () => void }): JSX.Element {
   const p = stage.progress.value;
   const race = hud.sim.player(hud.slot).race;
   const [tip] = useState(() => Math.floor(Math.random() * 97));
   const pct = Math.round(p * 100);
+  // Une porte de sortie si le réseau traîne, sans la montrer aux chargements ordinaires.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const id = setTimeout(() => setSlow(true), 12000); return () => clearTimeout(id); }, []);
   return (
     <div class="h-load" data-testid="loading">
       <SpriteImg id={`s/${race}`} class="h-load__scene" />
@@ -160,6 +163,7 @@ function Loading({ stage, hud }: { stage: Stage; hud: HudState }): JSX.Element {
         {p > 0 ? <div class="h-load__bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{ transform: `scaleX(${Math.max(0.03, p)})` }} /></div>
           : <div class="h-load__bar h-load__bar--idle" role="progressbar"><i /></div>}
         <p class="h-load__tip">{tn('hud.loading.tip', tip)}</p>
+        {slow && <Button onClick={onExit} icon="door">{t('hud.end.quit')}</Button>}
       </div>
     </div>
   );

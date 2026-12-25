@@ -2,7 +2,7 @@
 import { t } from '../../i18n/index.ts';
 import type { ISim, Verdict } from '../../sim/api.ts';
 import { armorOf, levelMul } from '../../sim/systems/stats.ts';
-import { ABILITIES, BUILD_MENU, BUILDINGS, RESEARCH, RULES, SHOP, SPELLS, SPELLS_BY_RACE, UNITS, XP_TABLE, buildingId } from '../../sim/content/index.ts';
+import { ABILITIES, BUILD_MENU, BUILDINGS, RESEARCH, SHOP, SPELLS, SPELLS_BY_RACE, UNITS, XP_TABLE, buildingId } from '../../sim/content/index.ts';
 import type { Activity, Building, BuildingRole, EntityId, Flag, FlagKind, QueueItem, RaceId, RejectReason, Slot, Unit } from '../../sim/types.ts';
 import { num, ratio } from './format.ts';
 import { incomeOf, upgradeGains } from './gains.ts';
@@ -159,7 +159,7 @@ export interface UnitVM {
     greed: number; courage: number; curiosity: number; loyalty: number; abilities: { id: string; ready: boolean; minLevel: number }[]; home: EntityId;
   };
 }
-export interface FlagVM { k: 'flag'; id: EntityId; kind: FlagKind; gold: number; target: string; owner: OwnerVM; followers: { id: EntityId; type: string; name: string }[]; lonely: Lonely }
+export interface FlagVM { k: 'flag'; id: EntityId; kind: FlagKind; gold: number; /** Or rendu si on la retire. */ refund: number; target: string; owner: OwnerVM; followers: { id: EntityId; type: string; name: string }[]; lonely: Lonely }
 export type SelectionVM = BuildingVM | UnitVM | FlagVM;
 
 function ownerOf(sim: ISim, me: Slot, slot: Slot): OwnerVM {
@@ -183,7 +183,6 @@ function buildingVM(sim: ISim, me: Slot, b: Building, stale: boolean): BuildingV
   const atk = def.attack?.[b.level - 1];
   const roster = owner.mine && def.recruits && done ? sim.guildRoster(b.id) : null;
   const recruit = def.recruits ? UNITS[def.recruits] : undefined;
-  const spent = def.upgrades.slice(0, b.level - 1).reduce((n, u) => n + u.cost, def.cost);
   return {
     k: 'building', id: b.id, type: b.type, role: def.role, name: buildingName(b.type), owner, race: def.race,
     level: b.level, maxLevel: def.hp.length, hp: Math.ceil(b.hp), maxHp, site: done ? null : Math.floor(b.progress * 100),
@@ -201,7 +200,7 @@ function buildingVM(sim: ISim, me: Slot, b: Building, stale: boolean): BuildingV
     })) : [],
     fallen: owner.mine && def.role === 'palace' ? sim.player(me).dead.length : 0,
     noStock: owner.mine && done && (def.research?.length ?? 0) > 0 && !def.research!.some((r) => sim.player(me).research.includes(r)),
-    refund: Math.floor(done ? spent * RULES.demolishRefund : def.cost), demolish: owner.mine && def.playerBuilt,
+    refund: owner.mine && def.playerBuilt ? sim.demolishRefund(b.id) : 0, demolish: owner.mine && def.playerBuilt,
     repairing: owner.mine && done && b.hp < maxHp - 1, flag: flagOn(sim, me, b.id), stale,
   };
 }
@@ -242,7 +241,7 @@ export function selectionVM(sim: ISim, me: Slot, id: EntityId | null, all = fals
   const f = sim.flag(id);
   if (!f) return null;
   return {
-    k: 'flag', id: f.id, kind: f.kind, gold: Math.floor(f.gold), target: f.target ? entityLabel(sim, f.target) : '', owner: ownerOf(sim, me, f.owner),
+    k: 'flag', id: f.id, kind: f.kind, gold: Math.floor(f.gold), refund: sim.flagRefund(f.id), target: f.target ? entityLabel(sim, f.target) : '', owner: ownerOf(sim, me, f.owner),
     followers: followersOf(sim, f.id, f.owner), lonely: lonely(sim, f),
   };
 }

@@ -5,7 +5,7 @@ import { isHealer } from './abilities.ts';
 import { targetable } from './combat.ts';
 import { EXPLORERS, flagDistance } from './flags.ts';
 import { flagTile } from './rules.ts';
-import { balance } from './senses.ts';
+import { balance, besieger } from './senses.ts';
 import { dist, distToBuilding } from './spatial.ts';
 import { bCx, bCy, bDef, bMaxHp, done, has, strength, unitDef } from './stats.ts';
 import { refuge, type Mind } from './heroThink.ts';
@@ -169,7 +169,6 @@ export function flagScore(m: Mind, f: Flag): number | null {
 }
 
 // ───────────── Défendre les siens ─────────────
-const foes: Unit[] = [];
 function defend(m: Mind): void {
   const { w, u } = m, h = u.hero!;
   for (const p of w.s.players) {
@@ -179,13 +178,13 @@ function defend(m: Mind): void {
       const d = distToBuilding(u.x, u.y, b);
       // Déjà sur place face à l'ennemi : c'est l'envie de se battre qui prend le relais.
       if (d > 45 || (d < 8 && m.foes.length > 0 && u.activity === 'fight')) continue;
-      let foe = false;
-      for (const o of w.near(bCx(b), bCy(b), 9, foes)) if (!w.ally(o.owner, u.owner) && unitDef(o).attack && targetable(w, o, bCx(b), bCy(b))) { foe = true; break; }
+      const foe = besieger(w, u, b);
       if (!foe) continue;
-      const palace = bDef(b).role === 'palace';
-      const danger = dare(m, b.id, bCx(b), bCy(b), company(m, 15).power * 0.5, palace ? 2 : 1.35);
+      // Arrivé au pied du mur, c'est l'assaillant lui-même qu'il vise, fût-il de l'autre côté.
+      const palace = bDef(b).role === 'palace', there = d < 4, goal = there ? foe.id : b.id;
+      const danger = dare(m, goal, bCx(b), bCy(b), company(m, 15).power * 0.5, palace ? 2 : 1.35);
       if (danger === null) continue;
-      add(m, 'defendHome', b.id, 26 + h.loyalty * 0.4 + (palace ? 20 : 0) + (b.id === u.home ? 14 : 0) + (p.slot === u.owner ? 0 : -14) - d * 0.5 - danger);
+      add(m, there ? 'fight' : 'defendHome', goal, 26 + h.loyalty * 0.4 + (palace ? 20 : 0) + (b.id === u.home ? 14 : 0) + (p.slot === u.owner ? 0 : -14) - d * 0.5 - danger);
     }
   }
 }

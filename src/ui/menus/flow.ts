@@ -1,5 +1,5 @@
 /** Déroulé d'une partie : rideau, lancement solo ou réseau, sauvegarde automatique, retour aux menus. */
-import { effect, signal, type ReadonlySignal } from '@preact/signals';
+import { type ReadonlySignal, batch, effect, signal } from '@preact/signals';
 import type { GameSession } from '../../game/contracts.ts';
 import type { MatchStart, NetClient } from '../../net/api.ts';
 import { browserStores, clearTicket, loadTicket, type Ticket } from '../../net/storage.ts';
@@ -132,9 +132,8 @@ export async function launchSolo(config: MatchConfig): Promise<void> {
     if (!game) return;
     try {
       const session = game.startSolo(config, config.players.findIndex((p) => p.bot === null));
-      close();
-      clearSolo();
-      open(session, config, null);
+      // Ensemble, sinon l'écran repasse un instant par le menu entre deux parties.
+      batch(() => { close(); clearSolo(); open(session, config, null); });
     } catch (e) {
       console.error(e);
       toast(t('lobby.startFailed'), { tone: 'seal' });

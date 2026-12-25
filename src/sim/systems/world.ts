@@ -8,7 +8,7 @@ import { nextU32, rand } from '../rng.ts';
 import { NEUTRAL, type AlertKind, type Building, type BuildingTypeId, type EntityId, type Flag, type HeroData, type MapData, type PlayerState, type SimEvent, type SimState, type Slot, type SpeechKind, type Unit, type UnitTypeId } from '../types.ts';
 import { Vision } from '../vision.ts';
 import { BuildingIndex, UnitIndex } from './spatial.ts';
-import { maxHpOf, monsterGrowth, strength } from './stats.ts';
+import { maxHpOf, monsterGrowth, siteHp, strength } from './stats.ts';
 
 /** Nœuds de recherche de chemin autorisés par tick, toutes unités confondues. */
 export const PATH_BUDGET = 5000;
@@ -193,7 +193,7 @@ export class World {
   addBuilding(type: BuildingTypeId, owner: Slot, x: number, y: number, built: boolean, ref = -1): Building {
     const d = BUILDINGS[type]!;
     const b: Building = {
-      id: this.s.nextId++, type, owner, x, y, hp: built ? d.hp[0]! : Math.max(1, Math.round(d.hp[0]! * 0.1)), level: 1,
+      id: this.s.nextId++, type, owner, x, y, hp: built ? d.hp[0]! : siteHp(d, 0), level: 1,
       progress: built ? 1 : 0, gold: 0, queue: [], cooldown: 0, hurtAt: -9999, timer: 0, timer2: 0, bornAt: this.s.tick, ref,
     };
     this.s.buildings.push(b);

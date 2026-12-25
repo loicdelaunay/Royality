@@ -41,7 +41,7 @@ describe('primes d’attaque', () => {
 
 describe('primes d’exploration et de défense', () => {
   it('exploration : un tiers chacun aux trois premiers arrivés', () => {
-    const s = setup();
+    const s = setup({ fog: true });
     order(s, 0, { t: 'flag', kind: 'explore', x: 24.5, y: 24.5, target: 0, gold: 300 });
     const id = s.state.flags[0]!.id;
     const hs = [0, 1, 2, 3].map((i) => putHero(s, 0, i, 14 + i, 14, { curiosity: 90, greed: 90 }));
@@ -51,7 +51,7 @@ describe('primes d’exploration et de défense', () => {
     expect(paid.filter((n) => n === 100)).toHaveLength(3);
   });
   it('exploration : un explorateur seul est payé, le reste revient au trésor', () => {
-    const s = setup();
+    const s = setup({ fog: true });
     order(s, 0, { t: 'flag', kind: 'explore', x: 20.5, y: 20.5, target: 0, gold: 300 });
     const id = s.state.flags[0]!.id, h = putHero(s, 0, 1, 14, 14, { curiosity: 90, greed: 90 });
     until(s, 1200, () => !s.flag(id));
@@ -95,8 +95,8 @@ describe('ordres de prime', () => {
     expect(s.state.flags).toHaveLength(0);
     expect(s.player(0).stats.goldSpent).toBe(0);
     s.player(0).gold = 5000;
-    for (let i = 0; i < RULES.flagsPerPlayer; i++) expect(flag('explore', 0, 50, 15.5 + i, 30.5)).toBeNull();
-    expect(flag('explore', 0, 50, 30.5, 10.5)).toBe('limit');
+    for (let i = 0; i < RULES.flagsPerPlayer; i++) expect(flag('defend', 0, 50, 15.5 + i, 30.5)).toBeNull();
+    expect(flag('defend', 0, 50, 30.5, 10.5)).toBe('limit');
   });
   it('refuse une cible hors de vue et un lieu inaccessible', () => {
     const map = flatMap(48, {}, (t, w) => { for (let y = 20; y < 34; y++) for (let x = 14; x < 28; x++) t[y * w + x] = 3; });
@@ -109,7 +109,7 @@ describe('ordres de prime', () => {
   it('une prime dérisoire et lointaine est refusée, une belle prime attire', () => {
     let mocked = 0;
     const go = (gold: number): number => {
-      const s = setup({ seed: 3, map: flatMap(96) }), g = putBuilding(s, 0, 'guild1', 13, 8);
+      const s = setup({ seed: 3, fog: true, map: flatMap(96) }), g = putBuilding(s, 0, 'guild1', 13, 8);
       for (let i = 0; i < 4; i++) { const h = putHero(s, 0, 1, 14 + i, 13, { greed: 60, loyalty: 45, curiosity: 20 }); h.home = g.id; }
       order(s, 0, { t: 'flag', kind: 'explore', x: 70.5, y: 60.5, target: 0, gold });
       mocked = run(s, 200).filter((e) => e.t === 'speech' && e.kind === 'flagRefuse').length;

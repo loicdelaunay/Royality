@@ -1,6 +1,7 @@
 import type { ComponentChildren, JSX } from 'preact';
+import { DEMO } from '../../base.ts';
 import { t } from '../../i18n/index.ts';
-import { Button, Glyph, SpriteImg, type GlyphName } from '../kit/index.ts';
+import { Button, Glyph, SpriteImg, toast, type GlyphName } from '../kit/index.ts';
 import { settings, soloSave } from '../store.ts';
 import { Logo } from '../theme/Logo.tsx';
 import { resumeSaved } from './flow.ts';
@@ -36,7 +37,7 @@ export function Title(): JSX.Element {
           <div class="title__bills">
             {save && <Bill tone="gold" icon={<SpriteImg id={`p/${save.info.race}_advisor`} />} title={t('title.resume')} info={saveInfo()} onClick={() => void resumeSaved()} />}
             <Bill tone={save ? 'paper' : 'gold'} icon={<Glyph name="play" />} title={t('title.solo')} info={t('title.soloInfo')} onClick={() => go('solo')} />
-            <Bill tone="paper" icon={<Glyph name="globe" />} title={t('title.multi')} info={t('title.multiInfo')} onClick={() => go('multi')} />
+            <Bill tone="paper" icon={<Glyph name="globe" />} title={t('title.multi')} info={t(DEMO ? 'title.multiDemo' : 'title.multiInfo')} onClick={() => (DEMO ? toast(t('title.multiDemoWhy'), { key: 'demo' }) : go('multi'))} />
           </div>
           <div class="title__more tag">
             <Small icon="help" to="help">{t('title.help')}</Small>

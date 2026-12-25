@@ -56,6 +56,18 @@ function harvestSouls(w: World, x: number, y: number): void {
   }
 }
 
+/** Le cimetière est plein : on oublie le moins précieux, jamais un héros dont la résurrection est payée. */
+function forget(w: World, slot: Slot): void {
+  const p = w.player(slot), paid = new Set<string>();
+  for (const b of w.s.buildings) if (b.owner === slot) for (const q of b.queue) if (q.kind === 'resurrect') paid.add(q.what);
+  let worst = -1, least = Infinity;
+  p.dead.forEach((d, i) => {
+    const h = d.hero, v = h.level * 3 + h.weapon + h.armor + h.trinket;
+    if (v < least && !paid.has(String(d.id))) { least = v; worst = i; }
+  });
+  if (worst >= 0) p.dead.splice(worst, 1);
+}
+
 export function killUnit(w: World, u: Unit, slot: Slot, src: EntityId): void {
   const d = unitDef(u), x = u.x, y = u.y, foe = slot >= 0 && !w.ally(slot, u.owner);
   w.dropUnit(u);
@@ -75,7 +87,7 @@ export function killUnit(w: World, u: Unit, slot: Slot, src: EntityId): void {
     if (u.hero) {
       p.stats.heroesLost++;
       p.dead.push({ id: u.id, type: u.type, hero: u.hero, gold: u.gold, diedAt: w.tick });
-      if (p.dead.length > DEAD_MAX) p.dead.shift();
+      if (p.dead.length > DEAD_MAX) forget(w, u.owner);
       w.alert(u.owner, 'heroDied', x, y, u.hero.name);
       ensureGraveyard(w, u.owner);
     } else if (d.role === 'collector' || d.role === 'caravan') w.alert(u.owner, 'collectorKilled', x, y, u.type, 50);

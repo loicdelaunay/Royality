@@ -288,7 +288,7 @@ export type Command =
   | { t: 'cast'; spell: SpellId; x: number; y: number; target: EntityId } // target 0 si sort de zone
   | { t: 'flag'; kind: FlagKind; x: number; y: number; target: EntityId; gold: number }
   | { t: 'flagAdd'; id: EntityId; gold: number }
-  | { t: 'flagRemove'; id: EntityId }                  // rembourse le reste
+  | { t: 'flagRemove'; id: EntityId }                  // rembourse le reste, moins la part déjà gagnée par les attaquants
   | { t: 'gift'; to: Slot; gold: number }              // allié uniquement
   | { t: 'ping'; x: number; y: number }
   | { t: 'surrender' }

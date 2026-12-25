@@ -1,5 +1,6 @@
 /** Musique : fichiers enregistrés s'ils existent (deux lecteurs qui se relaient en fondu), sinon petit orchestre de secours. */
 import { computed, effect, untracked } from '@preact/signals';
+import { at } from '../base.ts';
 import type { MusicId } from '../assets/catalog.ts';
 import { settings } from '../ui/store.ts';
 import { bake } from './bake.ts';
@@ -166,7 +167,7 @@ export class MusicPlayer {
     if (!id || id === this.playing || !bus || !this.pool || settings.music.peek() <= 0) return;
     this.hush(fade);
     // Fichier absent, hors ligne ou coupure en cours de lecture : l'orchestre de secours prend la suite, pour ce morceau seulement.
-    const track = new FileTrack(bus, this.pool.take(), `/assets/music/${id}.mp3`, id !== 'victory' && id !== 'defeat', () => {
+    const track = new FileTrack(bus, this.pool.take(), at(`assets/music/${id}.mp3`), id !== 'victory' && id !== 'defeat', () => {
       if (this.track !== track) return;
       track.stop(0);
       this.track = new ScoreTrack(this.engine, bus, id);

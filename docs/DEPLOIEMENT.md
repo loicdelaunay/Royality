@@ -23,7 +23,19 @@ cp .env.example .env
 nano .env            # au minimum : PUBLIC_URL=https://jeu.exemple.fr
 ```
 
-### 3. Lancer
+### 3. Remplir les mentions légales
+
+Le site est ouvert au public : la loi française demande d'y indiquer l'éditeur et l'hébergeur. Complétez `public/legal.json` **avant** de construire l'image (ou `dist/legal.json` si le jeu est déjà construit) :
+
+| Champ | Contenu |
+|---|---|
+| `editor` | votre nom ou pseudonyme, directeur de la publication, adresse, courriel. Un particulier qui ne vend rien peut ne publier que l’hébergeur, à condition de lui avoir donné sa véritable identité ; un courriel de contact reste utile. |
+| `host` | nom, adresse, téléphone et site du fournisseur du VPS |
+| `logs` | durée de conservation des journaux de votre reverse proxy, par exemple « 30 jours » |
+
+Les champs vides sont signalés comme manquants dans la page « Crédits et mentions légales ».
+
+### 4. Lancer
 
 Choisissez selon l’endroit où tourne **votre proxy**.
 
@@ -46,7 +58,7 @@ Ne publiez pas non plus le port 8787 sur Internet : il doit rester réservé au 
 **Cloudflare (nuage orange) devant votre proxy ?** Mettez `TRUST_PROXY=2` et `STUN_HOST=<IP du VPS>` : Cloudflare ne transmet pas l’UDP.
 Caddy et Traefik jettent d’office le `X-Forwarded-For` reçu : déclarez-leur en plus les [adresses de Cloudflare](https://www.cloudflare.com/ips/) comme sûres (`trusted_proxies static …` pour Caddy, `forwardedHeaders.trustedIPs` du point d’entrée pour Traefik), sinon le jeu ne verra que Cloudflare.
 
-### 4. Ouvrir le port STUN
+### 5. Ouvrir le port STUN
 
 Il permet aux joueurs d’une partie privée de se relier directement. Sans lui, tout marche aussi, mais à distance les parties passent par votre VPS.
 
@@ -54,7 +66,7 @@ Il permet aux joueurs d’une partie privée de se relier directement. Sans lui,
 - Votre hébergeur a peut-être **son propre pare-feu** (OVH, Hetzner, Oracle, AWS…) : autorisez-y **3478 en UDP**.
 - Port déjà pris (Coturn, Nextcloud Talk…) ? Mettez par exemple `STUN_PORT=3479` dans `.env` et ouvrez celui-là.
 
-### 5. Vérifier
+### 6. Vérifier
 
 ```bash
 docker compose ps                                  # « healthy » après une trentaine de secondes
@@ -64,7 +76,7 @@ curl https://jeu.exemple.fr/api/health             # {"ok":true,"protocol":1,…
 Puis, avec un PC et un téléphone **en 4G/5G** (pas sur le même Wi-Fi) : créez un salon privé, ouvrez le lien d’invitation sur le téléphone, et regardez
 l’état de la connexion dans le salon. « Directe » : tout est parfait. « Relais » : la partie marche, mais le port UDP n’est pas joignable, ou l’opérateur mobile interdit les liens directs (fréquent, et sans gravité).
 
-### 6. Mettre à jour
+### 7. Mettre à jour
 
 ```bash
 git pull
@@ -114,7 +126,7 @@ Les autres appareils du Wi-Fi ouvrent la seconde adresse. Les salons créés à 
 |---|---|
 | La page s’affiche, mais la connexion au serveur échoue | Le proxy ne laisse pas passer le WebSocket : lignes `Upgrade` et `Connection` manquantes (Nginx), ou « Websockets Support » décoché (Nginx Proxy Manager). |
 | Idem, et le navigateur indique « 403 » sur `/ws` | L’adresse de la page et celle que reçoit le jeu diffèrent. Transmettez l’en-tête `Host` (`proxy_set_header Host $host;`) ou renseignez `PUBLIC_URL`. |
-| Des inconnus apparaissent dans « mon réseau », ou erreur « trop de demandes » pour tout le monde | Le jeu voit tous les joueurs avec l’adresse du proxy. Mettez `TRUST_PROXY=1` et vérifiez que le proxy envoie `X-Forwarded-For` (avec Cloudflare, voir la [fin de l’étape 3](#3-lancer)). Si le proxy est sur une autre machine, mettez son IP dans `TRUSTED_PROXIES`. |
+| Des inconnus apparaissent dans « mon réseau », ou erreur « trop de demandes » pour tout le monde | Le jeu voit tous les joueurs avec l’adresse du proxy. Mettez `TRUST_PROXY=1` et vérifiez que le proxy envoie `X-Forwarded-For` (avec Cloudflare, voir la [fin de l’étape 4](#4-lancer)). Si le proxy est sur une autre machine, mettez son IP dans `TRUSTED_PROXIES`. |
 | Le lien d’invitation ou le QR code mène à une mauvaise adresse | Renseignez `PUBLIC_URL`. |
 | Les parties privées restent en « relais » | Port 3478/udp fermé chez l’hébergeur, `STUN_HOST` manquant derrière Cloudflare, ou réseau d’un joueur trop strict. |
 | « 502 Bad Gateway » | Conteneur arrêté ou mauvais port : `docker compose ps`, puis `docker compose logs royality`. |

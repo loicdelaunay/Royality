@@ -180,13 +180,23 @@ async function scenario(browser, mode, size, expose) {
   const amount = Number((await p.locator('.h-flags__amount [data-testid=flag-gold]').textContent()).replace(/\D/g, ''));
   const spent = (await state(p)).spent;
   await press('[data-testid=flag-explore]');
-  const where = await p.evaluate(() => { const { sim } = window.session, h = sim.building(sim.player(0).palace); return window.view.groundToScreen(h.x + 2 - 5, h.y + 2 + 3); });
+  // L'inconnu visible à l'écran le plus proche du palais : en terrain connu la prime serait refusée.
+  const where = await p.evaluate(() => {
+    const { sim } = window.session, h = sim.building(sim.player(0).palace), { w, terrain } = sim.map, vis = sim.visibility(sim.player(0).team);
+    let best = null, far = Infinity;
+    vis.forEach((v, i) => {
+      const x = i % w, y = Math.floor(i / w), d = Math.hypot(x - h.x - 2, y - h.y - 2);
+      if (v !== 0 || terrain[i] > 2 || d >= far) return;
+      const s = window.view.groundToScreen(x + 0.5, y + 0.5);
+      if (s.x > 230 && s.y > 95 && s.x < innerWidth - 60 && s.y < innerHeight - 140) { best = s; far = d; }
+    });
+    return best;
+  });
   if (!touch) await p.mouse.move(where.x, where.y);
   await at(where.x, where.y);
   if (touch) { await p.waitForTimeout(200); await press('[data-testid=aim-ok]'); }
   await p.waitForTimeout(400);
   s = await state(p);
-  // Un héros déjà sur place peut avoir empoché sa part : c'est la dépense qui fait foi.
   check(amount === 400 && s.spent >= spent + amount, say(`prime d’exploration de ${amount} or posée`));
   await shot('5-prime');
   await until(p, (x) => x.heroes.some((h) => h.activity === 'flagExplore') || x.flags.length === 0, 40000, say('un héros suit la prime'));

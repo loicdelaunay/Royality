@@ -2,7 +2,7 @@
 import type { Building, EntityId, Slot, Unit } from '../types.ts';
 import { targetable } from './combat.ts';
 import { dist, distToBuilding } from './spatial.ts';
-import { bDef, buildingStrength, strength, unitDef } from './stats.ts';
+import { bCx, bCy, bDef, buildingStrength, strength, unitDef } from './stats.ts';
 import type { World } from './world.ts';
 
 const units: Unit[] = [], blds: Building[] = [];
@@ -23,6 +23,17 @@ export function nearestFoeBuilding(w: World, u: Unit, r: number): Building | und
     if (w.ally(b.owner, u.owner)) continue;
     const s = distToBuilding(u.x, u.y, b);
     if (s < score) { score = s; best = b; }
+  }
+  return best;
+}
+
+/** Assaillant de ce bâtiment que le héros peut viser : cherché autour des murs et non autour de lui, car il est souvent de l'autre côté. */
+export function besieger(w: World, u: Unit, b: Building): Unit | undefined {
+  let best: Unit | undefined, score = Infinity;
+  for (const o of w.near(bCx(b), bCy(b), 9, units)) {
+    if (w.ally(o.owner, u.owner) || !unitDef(o).attack || !targetable(w, o, u.x, u.y)) continue;
+    const s = dist(o.x, o.y, u.x, u.y) - (o.target === b.id ? 4 : 0) - (o.id === u.target ? 2 : 0);
+    if (s < score) { score = s; best = o; }
   }
   return best;
 }

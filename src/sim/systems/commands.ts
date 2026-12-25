@@ -3,11 +3,12 @@ import type { Verdict } from '../api.ts';
 import { BUILDINGS, RESEARCH, RULES, UNITS } from '../content/index.ts';
 import { NEUTRAL, type BotConfig, type Building, type Command, type Flag, type QueueItem, type Slot } from '../types.ts';
 import { destroyBuilding, eliminate } from './death.ts';
+import { withdraw } from './flags.ts';
 import { halt } from './move.ts';
-import { placementOf } from './placement.ts';
-import { canBuild, canCastAt, canFlag, canRecruit, canResearch, canResurrect, canUpgrade, no, resurrectCost, resurrectSite } from './rules.ts';
+import { idleRival, placementOf } from './placement.ts';
+import { canBuild, canCastAt, canFlag, canRecruit, canResearch, canResurrect, canUpgrade, flagLike, no, resurrectCost, resurrectSite } from './rules.ts';
 import { castSpell, spellDef } from './spells.ts';
-import { bCx, bCy, bDef } from './stats.ts';
+import { bCx, bCy, bDef, razeRefund } from './stats.ts';
 import type { World } from './world.ts';
 
 const OK: Verdict = { ok: true };
@@ -91,9 +92,7 @@ function apply(w: World, slot: Slot, c: Command): Verdict {
     case 'flagRemove': {
       const f = w.flags.get(c.id);
       if (!f || f.owner !== slot) return no('invalid');
-      w.flags.delete(f.id);
-      w.s.flags = w.s.flags.filter((o) => o !== f);
-      w.refund(slot, f.gold);
+      withdraw(w, f);
       return OK;
     }
     case 'gift': {
@@ -120,7 +119,8 @@ function build(w: World, slot: Slot, type: string, x: number, y: number): Verdic
   let v = canBuild(w, slot, type);
   if (v.ok) v = placementOf(w, slot, type, x, y);
   if (!v.ok) return v;
-  const d = BUILDINGS[type]!;
+  const d = BUILDINGS[type]!, idle = d.role === 'post' ? idleRival(w, slot, x, y) : undefined;
+  if (idle) raze(w, idle);
   w.spend(slot, d.cost);
   const b = w.addBuilding(type, slot, x, y, false, d.role === 'post' ? w.depositAt.get(y * w.map.w + x)! - 1 : -1);
   w.emit({ t: 'buildingPlaced', id: b.id, type, owner: slot });
@@ -132,17 +132,19 @@ function build(w: World, slot: Slot, type: string, x: number, y: number): Verdic
 function demolish(w: World, slot: Slot, id: number): Verdict {
   const b = w.buildings.get(id);
   if (!b || b.owner !== slot || !bDef(b).playerBuilt) return no('invalid');
-  w.refund(slot, b.queue.reduce((n, q) => n + q.paid, 0) + bDef(b).cost * (b.progress < 1 ? 1 : RULES.demolishRefund));
+  raze(w, b);
+  return OK;
+}
+function raze(w: World, b: Building): void {
+  w.refund(b.owner, razeRefund(b));
   b.queue = [];
   destroyBuilding(w, b, NEUTRAL, 0, true);
-  return OK;
 }
 
 function placeFlag(w: World, slot: Slot, c: Extract<Command, { t: 'flag' }>): Verdict {
   const v = canFlag(w, slot, c);
   if (!v.ok) return v;
-  const target = c.kind === 'explore' ? 0 : c.target;
-  const same = target !== 0 ? w.s.flags.find((f) => f.owner === slot && f.kind === c.kind && f.target === target) : undefined;
+  const target = c.kind === 'explore' ? 0 : c.target, same = flagLike(w, slot, c);
   if (same) {
     if (same.gold + c.gold > RULES.flagMax) return no('invalid', 'amount');
     w.spend(slot, c.gold); same.gold += c.gold;

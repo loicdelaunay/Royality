@@ -18,12 +18,12 @@ import { sanctumNeed } from './names.ts';
 export type Drawer = 'build' | 'spells' | 'flags' | 'heroes' | 'kingdoms';
 export interface Toast { id: number; key: string; vars?: Record<string, string | number>; tone: 'bad' | 'good' | 'info'; until: number }
 /** Visée affichée dans la barre de placement ; n'est renouvelée que si le verdict change. */
-export interface AimInfo { ok: boolean; reason: RejectReason | null; detail: string; warn: string; target: EntityId; placed: boolean }
+export interface AimInfo { ok: boolean; reason: RejectReason | null; detail: string; target: EntityId; placed: boolean }
 export type Dir = 'left' | 'right' | 'up' | 'down';
 
 const PAN_SPEED = 900;            // px/s au clavier ou au bord
 const EDGE = 6;
-const NO_AIM: AimInfo = { ok: false, reason: null, detail: '', warn: '', target: 0, placed: false };
+const NO_AIM: AimInfo = { ok: false, reason: null, detail: '', target: 0, placed: false };
 /** Un demi-pas de tuile dans le sens de l'écran : la caméra regarde la carte de biais. */
 const STEP: Record<Dir, readonly [number, number]> = { right: [0.5, -0.5], left: [-0.5, 0.5], up: [-0.5, -0.5], down: [0.5, 0.5] };
 /** Marges (px) où l'on place une visée, pour qu'elle ne naisse pas sous une étiquette. */
@@ -219,8 +219,8 @@ export class HudState {
     const cur = this.aim.peek();
     const half = tool.k === 'build' ? this.sizeOf(tool.type) / 2 : 0;
     this.spot = { x: r.x + half, y: r.y + half };
-    if (cur.ok !== r.ok || cur.reason !== r.reason || cur.detail !== r.detail || cur.warn !== r.warn || cur.target !== r.target || !cur.placed) {
-      this.aim.value = { ok: r.ok, reason: r.reason, detail: r.detail, warn: r.warn, target: r.target, placed: true };
+    if (cur.ok !== r.ok || cur.reason !== r.reason || cur.detail !== r.detail || cur.target !== r.target || !cur.placed) {
+      this.aim.value = { ok: r.ok, reason: r.reason, detail: r.detail, target: r.target, placed: true };
     }
     if (tool.k === 'build') view?.setGhost({ type: tool.type, x: r.x, y: r.y, ok: r.ok });
     else if (tool.k === 'spell') view?.setAim({ x: r.x, y: r.y, radius: r.radius, ok: r.ok, kind: 'spell' });

@@ -24,6 +24,24 @@ export function creditFlags(w: World, victim: EntityId, src: EntityId, points: n
   }
 }
 
+/** Ce que chaque héros a déjà gagné sur une cible encore debout : ses dégâts, rapportés à tout ce qu'il fallait abattre. */
+function earned(w: World, f: Flag): { u: Unit; part: number }[] {
+  const t = f.kind === 'attack' ? w.units.get(f.target) ?? w.buildings.get(f.target) : undefined;
+  if (!t) return [];
+  const whole = f.shares.reduce((n, s) => n + s[1], Math.max(0, t.hp));
+  return f.shares.map(([id, n]) => ({ u: w.units.get(id), part: Math.floor((f.gold * n) / Math.max(1, whole)) })).filter((o): o is { u: Unit; part: number } => o.u !== undefined && o.part > 0);
+}
+/** Or rendu si l'on retire cette prime. */
+export const flagRefund = (w: World, f: Flag): number => f.gold - earned(w, f).reduce((n, o) => n + o.part, 0);
+/** Prime retirée par son auteur : les héros gardent ce qu'ils ont gagné, sinon on les ferait travailler pour rien. */
+export function withdraw(w: World, f: Flag): void {
+  const back = flagRefund(w, f);
+  for (const o of earned(w, f)) heroGold(o.u, o.part);
+  w.flags.delete(f.id);
+  w.s.flags = w.s.flags.filter((o) => o !== f);
+  w.refund(f.owner, back);
+}
+
 function finish(w: World, f: Flag, paid: number): void {
   w.flags.delete(f.id);
   w.refund(f.owner, f.gold);

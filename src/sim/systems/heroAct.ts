@@ -8,7 +8,7 @@ import { refreshMaxHp } from './kingdom.ts';
 import { approach, approachPoint, halt, runFrom, type Move } from './move.ts';
 import { flagDistance } from './flags.ts';
 import { flagTile } from './rules.ts';
-import { nearestFoe } from './senses.ts';
+import { besieger, nearestFoe } from './senses.ts';
 import { dist, distToBuilding } from './spatial.ts';
 import { bCx, bCy, bDef, done, strength } from './stats.ts';
 import { purchaseAt } from './heroWishes.ts';
@@ -43,10 +43,8 @@ export function actHero(w: World, u: Unit): void {
     case 'defendHome': {
       const b = w.buildings.get(u.target);
       if (!b || w.tick - b.hurtAt > 90) { rethink(w, u); return; }
-      if (go(w, u, b, 3) === 'arrived') {
-        const foe = nearestFoe(w, u, 10);
-        if (foe) setActivity(w, u, 'fight', foe.id);
-      }
+      const foe = go(w, u, b, 3) === 'arrived' ? besieger(w, u, b) : undefined;
+      if (foe) setActivity(w, u, 'fight', foe.id);
       return;
     }
     case 'follow': {
@@ -91,8 +89,11 @@ function awaiting(w: World, u: Unit, f: Flag | undefined, d: number): boolean {
   let late = false, near = strength(u);
   const x = f ? f.x : bCx(w.buildings.get(u.target)!), y = f ? f.y : bCy(w.buildings.get(u.target)!);
   for (const o of w.own(u.owner)) {
-    if (o.id === u.id || !o.hero || o.hp <= 0 || o.activity !== u.activity || o.target !== u.target) continue;
-    const od = dist(o.x, o.y, x, y);
+    if (o.id === u.id || !o.hero || o.hp <= 0 || o.inside !== 0) continue;
+    const od = dist(o.x, o.y, x, y), sworn = o.activity === u.activity && o.target === u.target;
+    // L'un des nôtres se bat déjà là-bas : attendre dehors, ce serait le regarder mourir.
+    if (od < 9 && (sworn || o.activity === 'fight' || w.tick - o.hurtAt < 40)) return false;
+    if (!sworn) continue;
     if (dist(o.x, o.y, u.x, u.y) < 6) near += strength(o);
     else if (od > d + 4 && od < d + 38) late = true;
   }

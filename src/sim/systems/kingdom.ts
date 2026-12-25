@@ -103,7 +103,7 @@ function completeItem(w: World, b: Building, q: QueueItem): void {
     w.alert(b.owner, 'researchDone', x, y, q.what);
   } else {
     const i = p.dead.findIndex((d) => String(d.id) === q.what);
-    if (i < 0) return;
+    if (i < 0) { w.refund(b.owner, q.paid); return; }
     const [d] = p.dead.splice(i, 1);
     const hero = d!.hero;
     hero.untaxed = 0;
@@ -114,12 +114,24 @@ function completeItem(w: World, b: Building, q: QueueItem): void {
     w.alert(b.owner, 'resurrectDone', at.x, at.y, hero.name);
   }
 }
+const places = (w: World, b: Building): number => (bDef(b).capacity?.[b.level - 1] ?? 0) - (w.homeCount.get(b.id) ?? 0);
+/** Guilde d'attache d'un héros. La sienne est tombée, ou déborde alors qu'une autre a de la place : il déménage. */
+export function lodge(w: World, u: Unit): Building | undefined {
+  const cur = w.buildings.get(u.home), home = cur && done(cur) ? cur : undefined;
+  if (home && places(w, home) >= 0) return home;
+  const to = w.buildings.get(homeFor(w, u.owner, u.type));
+  if (home && (!to || places(w, to) <= 0)) return home;
+  u.home = to?.id ?? 0;
+  if (home) w.homeCount.set(home.id, w.homeCount.get(home.id)! - 1);
+  if (to) w.homeCount.set(to.id, (w.homeCount.get(to.id) ?? 0) + 1);
+  return to;
+}
 /** Guilde de ce type avec une place libre (la moins pleine), 0 si aucune. */
 export function homeFor(w: World, slot: Slot, type: string): EntityId {
   let best = 0, room = -999;
   for (const b of w.s.buildings) {
     if (b.owner !== slot || !done(b) || bDef(b).recruits !== type) continue;
-    const r = (bDef(b).capacity?.[b.level - 1] ?? 0) - (w.homeCount.get(b.id) ?? 0);
+    const r = places(w, b);
     if (r > room) { room = r; best = b.id; }
   }
   return best;

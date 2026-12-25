@@ -6,7 +6,7 @@ import { SHOP } from '../content/index.ts';
 import type { Activity, Building, EntityId, SpeechKind, Unit } from '../types.ts';
 import { healUnit } from './effects.ts';
 import { targetable } from './combat.ts';
-import { homeFor } from './kingdom.ts';
+import { lodge } from './kingdom.ts';
 import { halt } from './move.ts';
 import { dist, distToBuilding } from './spatial.ts';
 import { bDef, buildingStrength, done, has, strength, unitDef } from './stats.ts';
@@ -36,11 +36,9 @@ const PURPOSEFUL: ReadonlySet<Activity> = new Set<Activity>(['flagAttack', 'flag
 const seen: Unit[] = [], blds: Building[] = [];
 function perceive(w: World, u: Unit): Mind {
   const h = u.hero!, r = Math.max(7, unitDef(u).sight);
-  let home = w.buildings.get(u.home);
-  if (!home || !done(home)) { u.home = homeFor(w, u.owner, u.type); home = w.buildings.get(u.home); }
   const m: Mind = {
     w, u, frac: u.hp / u.maxHp, bold: 0.55 + h.courage * 0.0085 + h.level * 0.05, power: strength(u),
-    foes: [], foePower: 0, friendPower: 0, closest: undefined, closestD: Infinity, attacker: undefined, home, options: [],
+    foes: [], foePower: 0, friendPower: 0, closest: undefined, closestD: Infinity, attacker: undefined, home: lodge(w, u), options: [],
   };
   for (const o of w.near(u.x, u.y, r, seen)) {
     if (w.ally(o.owner, u.owner)) { if (o.id !== u.id && unitDef(o).attack) m.friendPower += strength(o); continue; }

@@ -1,13 +1,21 @@
 /** Règles d'emplacement. */
 import { BUILDINGS, RULES } from '../content/index.ts';
-import { Terrain, type BuildingTypeId, type Slot } from '../types.ts';
+import { Terrain, type Building, type BuildingTypeId, type Slot } from '../types.ts';
 import type { Verdict } from '../api.ts';
 import { gapRects } from './spatial.ts';
-import { bDef } from './stats.ts';
+import { bDef, done } from './stats.ts';
 import type { World } from './world.ts';
 
 const OK: Verdict = { ok: true };
 const no = (detail: string): Verdict => ({ ok: false, reason: 'placement', detail });
+
+/** Délai au bout duquel un chantier que personne n'est venu commencer ne retient plus un gisement. */
+const IDLE_SITE = 600;
+/** Chantier adverse à l'abandon sur ce gisement : qui veut vraiment y bâtir prend la place. */
+export function idleRival(w: World, slot: Slot, x: number, y: number): Building | undefined {
+  const b = w.depositAt.has(y * w.map.w + x) ? w.buildings.get(w.occ[y * w.map.w + x]!) : undefined;
+  return b && b.x === x && b.y === y && b.progress === 0 && w.tick - b.bornAt >= IDLE_SITE && !w.ally(b.owner, slot) ? b : undefined;
+}
 
 export function placementOf(w: World, slot: Slot, type: BuildingTypeId, x: number, y: number): Verdict {
   const d = BUILDINGS[type];
@@ -18,21 +26,23 @@ export function placementOf(w: World, slot: Slot, type: BuildingTypeId, x: numbe
   for (let ty = y; ty < y + n; ty++) for (let tx = x; tx < x + n; tx++) if (w.sight(team, tx, ty) === 0) return { ok: false, reason: 'fog' };
   const spot = d.role === 'post' ? w.map.deposits[(w.depositAt.get(y * W + x) ?? 0) - 1] : undefined;
   if (d.role === 'post' && (!spot || spot.x !== x || spot.y !== y)) return no('deposit');
+  const idle = spot ? idleRival(w, slot, x, y)?.id ?? 0 : 0, taken = (i: number): boolean => w.occ[i] !== 0 && w.occ[i] !== idle;
   for (let ty = y; ty < y + n; ty++) {
     for (let tx = x; tx < x + n; tx++) {
       const i = ty * W + tx, t = w.map.terrain[i];
       if (t !== Terrain.Grass && t !== Terrain.Dirt && t !== Terrain.Road) return no('terrain');
-      if (w.occ[i]) return no('occupied');
+      if (taken(i)) return no('occupied');
       if (!spot && w.depositAt.has(i)) return no('deposit');
     }
   }
-  for (let ty = y - 1; ty <= y + n; ty++) for (let tx = x - 1; tx <= x + n; tx++) if (w.occ[ty * W + tx]) return no('spacing');
+  for (let ty = y - 1; ty <= y + n; ty++) for (let tx = x - 1; tx <= x + n; tx++) if (taken(ty * W + tx)) return no('spacing');
   if (!spot && !inRange(w, slot, x, y, n)) return no('range');
   return keepsPassage(w, slot, x, y, n) ? OK : no('blocked');
 }
 
+/** Seul un bâtiment achevé étend le royaume : sinon on irait de chantier en chantier jusque chez l'ennemi, en une seconde. */
 function inRange(w: World, slot: Slot, x: number, y: number, n: number): boolean {
-  for (const b of w.ownBuildings(slot)) if (b.hp > 0 && gapRects(x, y, n, b.x, b.y, bDef(b).size) <= RULES.buildRange) return true;
+  for (const b of w.ownBuildings(slot)) if (done(b) && gapRects(x, y, n, b.x, b.y, bDef(b).size) <= RULES.buildRange) return true;
   return false;
 }
 

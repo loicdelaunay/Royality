@@ -54,7 +54,8 @@ function search(r: Realm, role: BuildingRole, cx: number, cy: number, reach: num
       for (const b of around) {
         const g = gapRects(x, y, n, b.x, b.y, BUILDINGS[b.type]!.size);
         if (g < gap) gap = g;
-        if (b.owner === r.slot && g < near) near = g;
+        // La portée se compte depuis un bâtiment achevé.
+        if (b.owner === r.slot && b.progress >= 1 && g < near) near = g;
       }
       if (gap < 1 || near > RULES.buildRange || veins.some((d) => gapRects(x, y, n, d.x, d.y, 2) < 2)) continue;
       // Deux tuiles entre deux murs : les héros se croisent sans bouchon. Et on ne bâtit pas sur la route.

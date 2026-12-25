@@ -26,6 +26,7 @@ export class MinimapPainter {
   /** Terrain seul (une fois par taille), puis feuille + terrain + brouillard (à chaque changement de vision). */
   private readonly ground = document.createElement('canvas');
   private readonly base = document.createElement('canvas');
+  private fogAt = 0;
   private fogVersion = -1;
   private fogReveal = false;
   private map: ISim['map'] | null = null;
@@ -92,6 +93,10 @@ export class MinimapPainter {
   }
   private paintBase(sim: ISim, team: number, reveal: boolean): void {
     if (this.fogVersion === sim.visibilityVersion && this.fogReveal === reveal) return;
+    // Redécouper le brouillard coûte cher sur téléphone : au plus une fois par seconde, sauf changement complet de vue.
+    const now = performance.now();
+    if (this.fogReveal === reveal && this.fogVersion >= 0 && now - this.fogAt < 1000) return;
+    this.fogAt = now;
     this.fogVersion = sim.visibilityVersion; this.fogReveal = reveal;
     const g = this.clean(this.base), map = sim.map, sheet = this.diamond(0), rim = this.diamond(4);
     g.fillStyle = SHADE; g.fill(shifted(rim, 2, 4));
@@ -117,6 +122,7 @@ export class MinimapPainter {
 
   paint(q: MinimapInput): void {
     const { sim } = q;
+    if (this.canvas.width < 1 || this.canvas.height < 1) return; // carte masquée
     if (this.map !== sim.map) this.paintGround(sim.map);
     this.paintBase(sim, q.team, q.reveal);
     const g = this.clean(this.canvas);

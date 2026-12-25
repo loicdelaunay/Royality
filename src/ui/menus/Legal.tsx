@@ -1,5 +1,6 @@
 import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { at } from '../../base.ts';
 import { t } from '../../i18n/index.ts';
 import { Button, Modal, Panel, TabPanel, Tabs } from '../kit/index.ts';
 import { eraseDevice } from './pwa.ts';
@@ -42,7 +43,7 @@ export function Legal({ tab }: { tab: string }): JSX.Element {
   const [erase, setErase] = useState(false);
   useEffect(() => {
     let live = true;
-    fetch('/legal.json').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<unknown>; })
+    fetch(at('legal.json')).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<unknown>; })
       .then((j) => { if (live) setFile(parseLegal(j)); }, () => { if (live) setFailed(true); });
     return () => { live = false; };
   }, []);
@@ -67,7 +68,7 @@ export function Legal({ tab }: { tab: string }): JSX.Element {
       </div>
       {erase && (
         <Modal size="s" title={t('privacy.eraseTitle')} onClose={() => setErase(false)}
-          actions={<><Button onClick={() => setErase(false)}>{t('menu.cancel')}</Button><Button tone="seal" onClick={() => void eraseDevice().then(() => { location.replace('/'); })}>{t('privacy.eraseGo')}</Button></>}>
+          actions={<><Button onClick={() => setErase(false)}>{t('menu.cancel')}</Button><Button tone="seal" onClick={() => void eraseDevice().then(() => { location.replace(at('')); })}>{t('privacy.eraseGo')}</Button></>}>
           <p>{t('privacy.eraseText')}</p>
         </Modal>
       )}

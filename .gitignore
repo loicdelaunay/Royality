@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-server/
+dist-demo/
 .vite/
 *.log
 .DS_Store

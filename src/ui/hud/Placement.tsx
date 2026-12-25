@@ -30,13 +30,12 @@ export function PlacementBar(): JSX.Element | null {
   const hint = (): string => {
     if (aim.placed && !aim.ok) return t(tool.k === 'flag' && tool.flag === 'attack' && aim.reason === 'target' ? 'hud.aim.enemy' : rejectKey(aim));
     if (target) return t('hud.aim.target', { name: target });
-    if (aim.warn) return t(aim.warn);
     if (touch) return t('hud.aim.drag');
     if (hud.steering.value) return t('hud.aim.keys');
     return t(tool.k === 'build' && BUILDINGS[tool.type]?.role === 'post' ? 'hud.aim.post' : tool.k === 'spell' ? 'hud.aim.clickSpell' : 'hud.aim.click');
   };
   return (
-    <div class={`h-aim sheet${aim.placed && !aim.ok ? ' h-aim--bad' : aim.warn ? ' h-aim--warn' : ''}`} role="group" aria-label={name} data-testid="aim">
+    <div class={`h-aim sheet${aim.placed && !aim.ok ? ' h-aim--bad' : ''}`} role="group" aria-label={name} data-testid="aim">
       <Button iconOnly icon="close" label={t('hud.aim.cancel')} onClick={() => hud.setTool({ k: 'select' })} class="h-aim__no" />
       <span class="h-aim__pic">{tool.k === 'build' ? <SpriteImg id={`b/${tool.type}_1`} team={hex} /> : tool.k === 'spell' ? <SpriteImg id={`i/spell_${tool.spell}`} /> : tool.k === 'flag' ? <Icon name={tool.flag} size={2.4} /> : <Glyph name="signal" />}</span>
       <span class="h-aim__text"><strong>{name}{cost !== null && <Cost gold={cost} lack={aim.reason === 'gold'} />}</strong><small role="status">{hint()}</small>

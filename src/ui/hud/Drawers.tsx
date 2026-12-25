@@ -92,11 +92,13 @@ const KINDS: readonly FlagKind[] = ['attack', 'explore', 'defend'];
 function FlagsDrawer(): JSX.Element {
   const hud = useHud();
   const rows = useSim((sim, h) => flagRows(sim, h.slot));
+  // Carte révélée : il n'y a rien à découvrir, la sim refuserait toute exploration.
+  const kinds = hud.sim.state.config.options.fog ? KINDS : KINDS.filter((k) => k !== 'explore');
   return (
     <div class="h-flags">
       <div class="h-flags__amount"><span>{t('hud.flags.amount')}</span><GoldStepper /></div>
       <ul class="h-flags__kinds">
-        {KINDS.map((k) => (
+        {kinds.map((k) => (
           <li key={k}><button type="button" class={`h-row h-kind h-kind--${k}`} onClick={() => hud.setTool({ k: 'flag', flag: k, gold: hud.flagGold.peek() })} data-testid={`flag-${k}`}>
             <Icon name={k} size={2.1} /><span class="h-row__text"><strong>{t(`hud.flags.${k}`)}</strong><small>{t(`hud.flags.${k}.desc`)}</small></span></button></li>
         ))}

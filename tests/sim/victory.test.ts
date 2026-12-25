@@ -11,7 +11,7 @@ describe('élimination et victoire', () => {
   it('un palais rasé par des héros élimine le royaume et tout disparaît', () => {
     const s = setup(), p = s.building(s.player(1).palace)!;
     putBuilding(s, 1, 'guild1', 34, 34); putHero(s, 1, 0, 30, 40);
-    order(s, 1, { t: 'flag', kind: 'explore', x: 20.5, y: 20.5, target: 0, gold: 100 });
+    order(s, 1, { t: 'flag', kind: 'defend', x: 20.5, y: 20.5, target: 0, gold: 100 });
     p.hp = 60;
     const h = [0, 1, 2].map((i) => putHero(s, 0, 0, 36 + i, 36, { level: 10, courage: 100, weapon: 3 }));
     for (const u of h) { u.activity = 'raid'; u.target = p.id; u.thinkAt = 1e6; }

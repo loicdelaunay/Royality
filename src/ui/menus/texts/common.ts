@@ -33,6 +33,8 @@ export const common: Entries = {
   'title.solo': ['Escarmouche', 'Skirmish'],
   'title.soloInfo': ['Seul contre l\'IA', 'You against the AI'],
   'title.multi': ['Multijoueur', 'Multiplayer'],
+  'title.multiDemo': ['Absent de cette version d\'essai', 'Not in this trial version'],
+  'title.multiDemoWhy': ['Le multijoueur a besoin du serveur du jeu : il marchera sur la version installée.', 'Multiplayer needs the game server: it will work on the installed version.'],
   'title.multiInfo': ['Jusqu\'à six joueurs', 'Up to six players'],
   'title.help': ['Comment jouer', 'How to play'],
   'title.races': ['Les races', 'The races'],

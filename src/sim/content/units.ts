@@ -1,0 +1,152 @@
+import type { AbilityDef, UnitDef, UnitTypeId, RaceId } from '../types.ts';
+
+const S = 10; // ticks par seconde
+
+// ───────────────────────────── Capacités ─────────────────────────────
+const abilityList: AbilityDef[] = [
+  // Humains
+  { id: 'shield_wall', minLevel: 2, cooldown: 18 * S, range: 3, trigger: 'selfHurt', effect: { k: 'status', status: 'shield', mag: 0.5, ticks: 5 * S, radius: 0, on: 'self' } },
+  { id: 'charge', minLevel: 4, cooldown: 14 * S, range: 6, trigger: 'engage', effect: { k: 'charge', amount: 22, stun: 12 } },
+  { id: 'double_shot', minLevel: 2, cooldown: 7 * S, range: 6.5, trigger: 'enemyInRange', effect: { k: 'damage', amount: 20, radius: 0, type: 'pierce' } },
+  { id: 'snare', minLevel: 4, cooldown: 16 * S, range: 5, trigger: 'enemyInRange', effect: { k: 'status', status: 'root', mag: 1, ticks: 3 * S, radius: 0, on: 'enemy' } },
+  { id: 'heal_ally', minLevel: 1, cooldown: 5 * S, range: 5, trigger: 'allyHurt', effect: { k: 'heal', amount: 26, radius: 0 } },
+  { id: 'holy_light', minLevel: 4, cooldown: 20 * S, range: 4, trigger: 'allyHurt', effect: { k: 'heal', amount: 24, radius: 3 } },
+  { id: 'fireball', minLevel: 1, cooldown: 9 * S, range: 6, trigger: 'enemyCluster', effect: { k: 'damage', amount: 26, radius: 1.8, type: 'magic' } },
+  { id: 'frost_nova', minLevel: 4, cooldown: 18 * S, range: 3, trigger: 'selfHurt', effect: { k: 'status', status: 'slow', mag: 0.5, ticks: 4 * S, radius: 3, on: 'enemy' } },
+  // Elfes
+  { id: 'whirl', minLevel: 2, cooldown: 9 * S, range: 1.6, trigger: 'enemyCluster', effect: { k: 'damage', amount: 20, radius: 1.8, type: 'blade' } },
+  { id: 'wind_step', minLevel: 4, cooldown: 14 * S, range: 7, trigger: 'engage', effect: { k: 'status', status: 'haste', mag: 0.6, ticks: 5 * S, radius: 0, on: 'self' } },
+  { id: 'volley', minLevel: 3, cooldown: 12 * S, range: 7.5, trigger: 'enemyCluster', effect: { k: 'damage', amount: 18, radius: 2, type: 'pierce' } },
+  { id: 'regrowth', minLevel: 1, cooldown: 8 * S, range: 5, trigger: 'allyHurt', effect: { k: 'status', status: 'regen', mag: 6, ticks: 6 * S, radius: 0, on: 'ally' } },
+  { id: 'entangle', minLevel: 3, cooldown: 15 * S, range: 5.5, trigger: 'enemyInRange', effect: { k: 'status', status: 'root', mag: 1, ticks: 3 * S, radius: 1.5, on: 'enemy' } },
+  { id: 'war_song', minLevel: 1, cooldown: 14 * S, range: 5, trigger: 'enemyInRange', effect: { k: 'status', status: 'bless', mag: 0.25, ticks: 7 * S, radius: 4, on: 'ally' } },
+  { id: 'lullaby', minLevel: 4, cooldown: 22 * S, range: 4.5, trigger: 'enemyCluster', effect: { k: 'status', status: 'stun', mag: 1, ticks: 2 * S, radius: 2.5, on: 'enemy' } },
+  // Nains
+  { id: 'sunder', minLevel: 2, cooldown: 10 * S, range: 1.6, trigger: 'enemyBuilding', effect: { k: 'damage', amount: 60, radius: 0, type: 'siege' } },
+  { id: 'stomp', minLevel: 4, cooldown: 16 * S, range: 1.8, trigger: 'enemyCluster', effect: { k: 'status', status: 'stun', mag: 1, ticks: 15, radius: 2, on: 'enemy' } },
+  { id: 'heavy_bolt', minLevel: 2, cooldown: 9 * S, range: 7, trigger: 'enemyInRange', effect: { k: 'damage', amount: 32, radius: 0, type: 'pierce' } },
+  { id: 'rune_shield', minLevel: 1, cooldown: 9 * S, range: 5, trigger: 'allyHurt', effect: { k: 'status', status: 'shield', mag: 0.4, ticks: 6 * S, radius: 0, on: 'ally' } },
+  { id: 'mend', minLevel: 2, cooldown: 7 * S, range: 4, trigger: 'allyHurt', effect: { k: 'heal', amount: 24, radius: 0 } },
+  { id: 'bomb', minLevel: 1, cooldown: 10 * S, range: 6, trigger: 'enemyCluster', effect: { k: 'damage', amount: 30, radius: 2, type: 'siege' } },
+  // Morts-vivants
+  { id: 'soul_drain', minLevel: 2, cooldown: 10 * S, range: 1.6, trigger: 'enemyInRange', effect: { k: 'drain', amount: 26 } },
+  { id: 'dread', minLevel: 4, cooldown: 20 * S, range: 3.5, trigger: 'enemyCluster', effect: { k: 'status', status: 'fear', mag: 1, ticks: 25, radius: 3, on: 'enemy' } },
+  { id: 'frenzy', minLevel: 2, cooldown: 14 * S, range: 3, trigger: 'enemyInRange', effect: { k: 'status', status: 'rage', mag: 0.5, ticks: 5 * S, radius: 0, on: 'self' } },
+  { id: 'raise_dead', minLevel: 1, cooldown: 14 * S, range: 6, trigger: 'corpseNear', effect: { k: 'summon', unit: 'sum_skeleton', count: 1, ticks: 40 * S } },
+  { id: 'bone_spear', minLevel: 3, cooldown: 9 * S, range: 6, trigger: 'enemyInRange', effect: { k: 'damage', amount: 28, radius: 0, type: 'magic' } },
+  { id: 'wail', minLevel: 1, cooldown: 11 * S, range: 4, trigger: 'enemyCluster', effect: { k: 'damage', amount: 18, radius: 2.8, type: 'magic' } },
+  { id: 'hex', minLevel: 3, cooldown: 14 * S, range: 5.5, trigger: 'enemyInRange', effect: { k: 'status', status: 'curse', mag: 0.3, ticks: 7 * S, radius: 1.5, on: 'enemy' } },
+  // Monstres
+  { id: 'web', minLevel: 1, cooldown: 15 * S, range: 4.5, trigger: 'enemyInRange', effect: { k: 'status', status: 'root', mag: 1, ticks: 2 * S, radius: 0, on: 'enemy' } },
+  { id: 'ground_slam', minLevel: 1, cooldown: 12 * S, range: 2, trigger: 'enemyCluster', effect: { k: 'damage', amount: 28, radius: 2.2, type: 'blunt' } },
+  { id: 'fire_breath', minLevel: 1, cooldown: 10 * S, range: 4.5, trigger: 'enemyInRange', effect: { k: 'damage', amount: 34, radius: 2, type: 'magic' } },
+];
+export const ABILITIES: Record<string, AbilityDef> = Object.fromEntries(abilityList.map((a) => [a.id, a]));
+
+// ───────────────────────────── Unités ─────────────────────────────
+type HeroSeed = Omit<UnitDef, 'role' | 'xp' | 'bounty' | 'radius' | 'growth'> & { growth?: number };
+const hero = (d: HeroSeed): UnitDef => ({ role: 'hero', radius: 0.32, growth: 0.13, xp: 40, bounty: 45, ...d });
+
+const heroes: UnitDef[] = [
+  // ── Humains : polyvalents
+  hero({ id: 'human_knight', race: 'human', hp: 150, speed: 1.9, armor: 6, resist: 1, sight: 6, cost: 300, recruitTicks: 16 * S,
+    attack: { min: 11, max: 17, type: 'blade', range: 1.2, cooldown: 11, vsBuilding: 0.7 }, abilities: ['shield_wall', 'charge'],
+    traits: { greed: 35, courage: 85, curiosity: 25, loyalty: 80 } }),
+  hero({ id: 'human_ranger', race: 'human', hp: 88, speed: 2.4, armor: 2, resist: 1, sight: 8, cost: 260, recruitTicks: 14 * S,
+    attack: { min: 8, max: 13, type: 'pierce', range: 6, cooldown: 12, projectile: 'arrow', vsBuilding: 0.35 }, abilities: ['double_shot', 'snare'],
+    traits: { greed: 65, courage: 50, curiosity: 90, loyalty: 45 } }),
+  hero({ id: 'human_cleric', race: 'human', hp: 100, speed: 1.9, armor: 3, resist: 5, sight: 6, cost: 340, recruitTicks: 18 * S,
+    attack: { min: 6, max: 10, type: 'blunt', range: 1.2, cooldown: 12, vsBuilding: 0.4 }, abilities: ['heal_ally', 'holy_light'],
+    traits: { greed: 15, courage: 55, curiosity: 35, loyalty: 90 } }),
+  hero({ id: 'human_mage', race: 'human', hp: 72, speed: 1.9, armor: 0, resist: 8, sight: 7, cost: 460, recruitTicks: 22 * S,
+    attack: { min: 13, max: 20, type: 'magic', range: 5.5, cooldown: 16, projectile: 'magic', vsBuilding: 0.6 }, abilities: ['fireball', 'frost_nova'],
+    traits: { greed: 45, courage: 40, curiosity: 70, loyalty: 55 } }),
+  // ── Elfes : rapides, fragiles, à distance
+  hero({ id: 'elf_blade', race: 'elf', hp: 118, speed: 2.7, armor: 3, resist: 3, sight: 7, cost: 290, recruitTicks: 15 * S,
+    attack: { min: 9, max: 14, type: 'blade', range: 1.2, cooldown: 8, vsBuilding: 0.5 }, abilities: ['whirl', 'wind_step'],
+    traits: { greed: 25, courage: 75, curiosity: 55, loyalty: 65 } }),
+  hero({ id: 'elf_archer', race: 'elf', hp: 80, speed: 2.5, armor: 1, resist: 2, sight: 9, cost: 290, recruitTicks: 15 * S,
+    attack: { min: 10, max: 15, type: 'pierce', range: 7, cooldown: 12, projectile: 'leaf', vsBuilding: 0.35 }, abilities: ['volley'],
+    traits: { greed: 40, courage: 55, curiosity: 75, loyalty: 60 } }),
+  hero({ id: 'elf_druid', race: 'elf', hp: 98, speed: 2.1, armor: 2, resist: 5, sight: 7, cost: 350, recruitTicks: 18 * S,
+    attack: { min: 8, max: 12, type: 'magic', range: 4.5, cooldown: 14, projectile: 'leaf', vsBuilding: 0.4 }, abilities: ['regrowth', 'entangle'],
+    traits: { greed: 10, courage: 50, curiosity: 60, loyalty: 75 } }),
+  hero({ id: 'elf_bard', race: 'elf', hp: 84, speed: 2.3, armor: 1, resist: 4, sight: 7, cost: 400, recruitTicks: 20 * S,
+    attack: { min: 7, max: 12, type: 'magic', range: 5, cooldown: 13, projectile: 'magic', vsBuilding: 0.35 }, abilities: ['war_song', 'lullaby'],
+    traits: { greed: 70, courage: 35, curiosity: 80, loyalty: 40 } }),
+  // ── Nains : lents, très résistants, forts contre les bâtiments
+  hero({ id: 'dwarf_breaker', race: 'dwarf', hp: 185, speed: 1.6, armor: 8, resist: 2, sight: 5, cost: 350, recruitTicks: 18 * S,
+    attack: { min: 14, max: 20, type: 'blunt', range: 1.2, cooldown: 14, vsBuilding: 1 }, abilities: ['sunder', 'stomp'],
+    traits: { greed: 60, courage: 90, curiosity: 20, loyalty: 70 } }),
+  hero({ id: 'dwarf_crossbow', race: 'dwarf', hp: 112, speed: 1.7, armor: 4, resist: 1, sight: 7, cost: 310, recruitTicks: 16 * S,
+    attack: { min: 13, max: 19, type: 'pierce', range: 6, cooldown: 16, projectile: 'bolt', vsBuilding: 0.45 }, abilities: ['heavy_bolt'],
+    traits: { greed: 75, courage: 60, curiosity: 40, loyalty: 60 } }),
+  hero({ id: 'dwarf_priest', race: 'dwarf', hp: 135, speed: 1.6, armor: 6, resist: 5, sight: 6, cost: 370, recruitTicks: 18 * S,
+    attack: { min: 8, max: 13, type: 'blunt', range: 1.2, cooldown: 13, vsBuilding: 0.6 }, abilities: ['rune_shield', 'mend'],
+    traits: { greed: 40, courage: 65, curiosity: 25, loyalty: 90 } }),
+  hero({ id: 'dwarf_bombardier', race: 'dwarf', hp: 105, speed: 1.6, armor: 3, resist: 1, sight: 7, cost: 480, recruitTicks: 22 * S,
+    attack: { min: 14, max: 24, type: 'siege', range: 6, cooldown: 22, projectile: 'cannonball', splash: 1, vsBuilding: 1.3 }, abilities: ['bomb'],
+    traits: { greed: 65, courage: 55, curiosity: 55, loyalty: 50 } }),
+  // ── Morts-vivants : ne se reposent guère, volent la vie, font nombre
+  hero({ id: 'undead_deathknight', race: 'undead', hp: 155, speed: 1.9, armor: 6, resist: 4, sight: 6, cost: 340, recruitTicks: 17 * S,
+    attack: { min: 11, max: 17, type: 'blade', range: 1.2, cooldown: 12, vsBuilding: 0.7 }, abilities: ['soul_drain', 'dread'],
+    traits: { greed: 30, courage: 95, curiosity: 20, loyalty: 75 } }),
+  hero({ id: 'undead_ghoul', race: 'undead', hp: 105, speed: 2.6, armor: 2, resist: 1, sight: 6, cost: 210, recruitTicks: 11 * S,
+    attack: { min: 7, max: 12, type: 'blade', range: 1.2, cooldown: 8, vsBuilding: 0.5 }, abilities: ['frenzy'],
+    traits: { greed: 80, courage: 70, curiosity: 65, loyalty: 25 } }),
+  hero({ id: 'undead_necromancer', race: 'undead', hp: 78, speed: 1.8, armor: 1, resist: 7, sight: 7, cost: 440, recruitTicks: 21 * S,
+    attack: { min: 10, max: 16, type: 'magic', range: 5.5, cooldown: 15, projectile: 'bone', vsBuilding: 0.4 }, abilities: ['raise_dead', 'bone_spear'],
+    traits: { greed: 50, courage: 40, curiosity: 60, loyalty: 55 } }),
+  hero({ id: 'undead_banshee', race: 'undead', hp: 80, speed: 2.4, armor: 0, resist: 9, sight: 8, cost: 370, recruitTicks: 18 * S,
+    attack: { min: 9, max: 14, type: 'magic', range: 4.5, cooldown: 13, projectile: 'magic', vsBuilding: 0.4 }, abilities: ['wail', 'hex'],
+    traits: { greed: 20, courage: 60, curiosity: 85, loyalty: 45 } }),
+];
+
+/** Civils et gardes, une variante par race (mêmes règles, visuels et légers écarts). */
+const civil = (race: RaceId, hpMul: number, speedMul: number): UnitDef[] => {
+  const base = { race, armor: 1, resist: 1, radius: 0.28, abilities: [] as string[] };
+  return [
+    { ...base, id: `${race}_collector`, role: 'collector', hp: Math.round(55 * hpMul), attack: null, speed: 1.9 * speedMul, sight: 4, xp: 12, bounty: 0 },
+    { ...base, id: `${race}_builder`, role: 'builder', hp: Math.round(50 * hpMul), attack: null, speed: 1.9 * speedMul, sight: 4, xp: 8, bounty: 5 },
+    { ...base, id: `${race}_caravan`, role: 'caravan', hp: Math.round(90 * hpMul), attack: null, speed: 1.6 * speedMul, sight: 4, radius: 0.4, xp: 16, bounty: 0 },
+    { ...base, id: `${race}_guard`, role: 'guard', hp: Math.round(105 * hpMul), armor: 4, speed: 1.8 * speedMul, sight: 6, xp: 18, bounty: 10,
+      attack: { min: 7, max: 11, type: 'blade', range: 1.2, cooldown: 12 } },
+  ];
+};
+
+const monster = (d: Partial<UnitDef> & Pick<UnitDef, 'id' | 'hp' | 'attack' | 'speed' | 'xp' | 'bounty'>): UnitDef =>
+  ({ race: null, role: 'monster', armor: 1, resist: 1, sight: 6, radius: 0.32, abilities: [], ...d });
+
+const others: UnitDef[] = [
+  ...civil('human', 1, 1), ...civil('elf', 0.85, 1.15), ...civil('dwarf', 1.35, 0.9), ...civil('undead', 1, 1),
+  // Tier 1
+  monster({ id: 'mon_rat', hp: 26, attack: { min: 3, max: 5, type: 'blade', range: 1.1, cooldown: 9 }, speed: 2.3, xp: 9, bounty: 8, radius: 0.25 }),
+  monster({ id: 'mon_wolf', hp: 48, attack: { min: 5, max: 9, type: 'blade', range: 1.1, cooldown: 10 }, speed: 2.7, xp: 15, bounty: 13 }),
+  monster({ id: 'mon_goblin', hp: 55, attack: { min: 6, max: 9, type: 'blade', range: 1.2, cooldown: 11 }, speed: 2.0, xp: 17, bounty: 18 }),
+  monster({ id: 'mon_slime', hp: 70, attack: { min: 4, max: 7, type: 'blunt', range: 1.1, cooldown: 12 }, speed: 1.2, xp: 15, bounty: 14, armor: 0 }),
+  // Tier 2
+  monster({ id: 'mon_spider', hp: 90, attack: { min: 8, max: 13, type: 'pierce', range: 1.3, cooldown: 11 }, speed: 2.3, xp: 30, bounty: 28, abilities: ['web'], radius: 0.45 }),
+  monster({ id: 'mon_bandit', hp: 85, attack: { min: 8, max: 12, type: 'pierce', range: 5.5, cooldown: 14, projectile: 'arrow' }, speed: 2.0, xp: 30, bounty: 34 }),
+  monster({ id: 'mon_orc', hp: 135, attack: { min: 11, max: 17, type: 'blade', range: 1.3, cooldown: 13 }, speed: 1.8, xp: 38, bounty: 36, armor: 4, radius: 0.4 }),
+  monster({ id: 'mon_mummy', hp: 150, attack: { min: 9, max: 14, type: 'blunt', range: 1.2, cooldown: 14 }, speed: 1.3, xp: 36, bounty: 36, armor: 2, resist: 4 }),
+  // Tier 3
+  monster({ id: 'mon_troll', hp: 340, attack: { min: 20, max: 32, type: 'blunt', range: 1.6, cooldown: 18, vsBuilding: 1 }, speed: 1.5, xp: 95, bounty: 90, armor: 4, radius: 0.6, abilities: ['ground_slam'] }),
+  monster({ id: 'mon_golem', hp: 420, attack: { min: 18, max: 28, type: 'blunt', range: 1.6, cooldown: 20, vsBuilding: 1.2 }, speed: 1.2, xp: 105, bounty: 100, armor: 10, resist: 0, radius: 0.65, abilities: ['ground_slam'] }),
+  monster({ id: 'mon_dragon', hp: 620, attack: { min: 26, max: 40, type: 'magic', range: 4, cooldown: 18, projectile: 'fireball', splash: 1, vsBuilding: 0.9 }, speed: 2.0, xp: 240, bounty: 260, armor: 6, resist: 8, radius: 0.9, sight: 9, abilities: ['fire_breath'] }),
+  // Invocations
+  { id: 'sum_skeleton', race: 'undead', role: 'summon', hp: 48, attack: { min: 5, max: 9, type: 'blade', range: 1.2, cooldown: 11 }, speed: 1.9, armor: 1, resist: 1, sight: 6, radius: 0.28, abilities: [], xp: 8, bounty: 3 },
+  { id: 'sum_treant', race: 'elf', role: 'summon', hp: 300, attack: { min: 16, max: 24, type: 'blunt', range: 1.5, cooldown: 16, vsBuilding: 1.1 }, speed: 1.4, armor: 5, resist: 1, sight: 6, radius: 0.6, abilities: ['ground_slam'], xp: 40, bounty: 10 },
+  { id: 'sum_golem', race: 'dwarf', role: 'summon', hp: 380, attack: { min: 18, max: 26, type: 'siege', range: 1.5, cooldown: 18, vsBuilding: 1.4 }, speed: 1.2, armor: 9, resist: 2, sight: 6, radius: 0.6, abilities: ['ground_slam'], xp: 45, bounty: 10 },
+];
+
+export const UNITS: Record<UnitTypeId, UnitDef> = Object.fromEntries([...heroes, ...others].map((u) => [u.id, u]));
+export const HEROES_BY_RACE: Record<RaceId, UnitTypeId[]> = {
+  human: ['human_knight', 'human_ranger', 'human_cleric', 'human_mage'],
+  elf: ['elf_blade', 'elf_archer', 'elf_druid', 'elf_bard'],
+  dwarf: ['dwarf_breaker', 'dwarf_crossbow', 'dwarf_priest', 'dwarf_bombardier'],
+  undead: ['undead_deathknight', 'undead_ghoul', 'undead_necromancer', 'undead_banshee'],
+};
+
+/** XP totale requise pour atteindre le niveau i+1 (index 0 = niveau 1). */
+export const XP_TABLE: readonly number[] = [0, 80, 200, 370, 600, 900, 1280, 1750, 2320, 3000];
+export const MAX_HERO_LEVEL = 10;

@@ -1,0 +1,447 @@
+/**
+ * Contrat central de la simulation. Tout ce qui est dans `SimState` est du JSON pur :
+ * pas de Map/Set/TypedArray/classe/undefined significatif, pour que l'instantané (snapshot)
+ * soit identique d'un appareil à l'autre.
+ *
+ * Unités : positions en tuiles (réels), 1 tuile = 1 unité monde. Le temps est en ticks (10 par seconde).
+ * Le centre de la tuile (tx, ty) est (tx + 0.5, ty + 0.5).
+ */
+import type { RngState } from './rng.ts';
+
+export const TICKS_PER_SECOND = 10;
+/** Un « tour » réseau regroupe ce nombre de ticks ; les ordres ne sont appliqués qu'en début de tour. */
+export const TICKS_PER_TURN = 2;
+export const MAX_PLAYERS = 6;
+export const NEUTRAL = -1;
+
+// ───────────────────────────── Identités ─────────────────────────────
+export type RaceId = 'human' | 'elf' | 'dwarf' | 'undead';
+export const RACES: readonly RaceId[] = ['human', 'elf', 'dwarf', 'undead'];
+export type BiomeId = 'meadow' | 'snow' | 'desert' | 'swamp';
+export const BIOMES: readonly BiomeId[] = ['meadow', 'snow', 'desert', 'swamp'];
+/** 0..5 = joueur, -1 = neutre (monstres, tanières). */
+export type Slot = number;
+export type EntityId = number;
+
+export type BuildingRole =
+  | 'palace' | 'guild1' | 'guild2' | 'guild3' | 'guild4'
+  | 'market' | 'forge' | 'inn' | 'tower' | 'sanctum'
+  | 'post' | 'unique' | 'house' | 'graveyard' | 'lair';
+/** `${race}_${role}` pour les royaumes (ex. 'human_palace'), `lair_xxx` pour les tanières neutres. */
+export type BuildingTypeId = string;
+/** ex. 'human_knight', 'dwarf_collector', 'mon_wolf', 'sum_skeleton'. */
+export type UnitTypeId = string;
+export type SpellId = string;
+export type ResearchId = string;
+export type AbilityId = string;
+
+// ───────────────────────────── Configuration ─────────────────────────────
+export type BotLevel = 0 | 1 | 2 | 3 | 4; // Paisible, Facile, Normal, Difficile, Tyran
+export type BotTemperament = 'aggressive' | 'balanced' | 'economic';
+export interface BotConfig { level: BotLevel; temperament: BotTemperament }
+
+export interface PlayerConfig {
+  slot: Slot;
+  name: string;
+  race: RaceId;
+  /** Index dans PLAYER_COLORS (src/sim/content/colors.ts). */
+  color: number;
+  /** 0..5. Même numéro = alliés. */
+  team: number;
+  /** Index dans MapData.starts. Unique par joueur. */
+  start: number;
+  bot: BotConfig | null; // null = humain
+}
+
+export type MapSize = 'small' | 'medium' | 'large'; // 64 / 96 / 128
+export type MapSpec =
+  | { kind: 'fixed'; id: string }
+  | { kind: 'random'; seed: number; biome: BiomeId; size: MapSize; players: number };
+
+export interface MatchOptions {
+  startGold: number;             // 1000 / 1500 / 3000
+  monsters: 'low' | 'normal' | 'high';
+  fog: boolean;                  // false = carte révélée
+}
+export interface MatchConfig {
+  seed: number;
+  map: MapSpec;
+  players: PlayerConfig[];       // 2..6, `slot` = index dans ce tableau
+  options: MatchOptions;
+}
+
+// ───────────────────────────── Carte ─────────────────────────────
+export const Terrain = {
+  Grass: 0,      // sol de base du biome (prairie, neige, sable, boue)
+  Dirt: 1,       // terre battue, constructible
+  Road: 2,       // chemin : vitesse x1.25, constructible
+  Water: 3,      // infranchissable
+  Rock: 4,       // montagne : infranchissable
+  Forest: 5,     // infranchissable, non constructible, compte pour le revenu elfe
+  Ford: 6,       // gué / pont : franchissable, NON constructible
+} as const;
+export type TerrainCode = (typeof Terrain)[keyof typeof Terrain];
+
+export interface Point { x: number; y: number }
+export interface LairSpawn { x: number; y: number; type: BuildingTypeId; tier: 1 | 2 | 3 }
+/** Résultat pur et déterministe de la génération ; sert aussi à l'aperçu du salon. */
+export interface MapData {
+  id: string;                    // id de carte fixe, ou 'random'
+  w: number; h: number;
+  biome: BiomeId;
+  seed: number;                  // pour le décor visuel
+  terrain: Uint8Array;           // w*h, codes Terrain
+  starts: Point[];               // tuile du CENTRE du palais (palais 4x4 posé en x-2..x+1)
+  deposits: Point[];             // coin haut-gauche d'un emplacement 2x2 de gisement
+  lairs: LairSpawn[];            // coin haut-gauche de la tanière
+}
+
+// ───────────────────────────── Bâtiments ─────────────────────────────
+export interface QueueItem {
+  kind: 'recruit' | 'research' | 'upgrade' | 'resurrect';
+  /** UnitTypeId, ResearchId, '' pour upgrade, id du héros mort (string) pour resurrect. */
+  what: string;
+  ticksLeft: number;
+  ticksTotal: number;
+  paid: number;                  // remboursé si annulé
+}
+export interface Building {
+  id: EntityId;
+  type: BuildingTypeId;
+  owner: Slot;
+  x: number; y: number;          // tuile haut-gauche
+  hp: number;
+  level: number;                 // 1..maxLevel ; 1 dès la pose
+  /** 0..1 ; < 1 = en chantier (hp proportionnels). */
+  progress: number;
+  /** Or imposable en attente d'un collecteur. */
+  gold: number;
+  queue: QueueItem[];
+  /** Ticks restants avant la prochaine attaque (tours, palais). */
+  cooldown: number;
+  /** Dernier tick où le bâtiment a pris des dégâts (-9999 si jamais). */
+  hurtAt: number;
+  /** Compteurs propres au rôle (apparition de monstres, impôts, caravanes...). */
+  timer: number;
+  timer2: number;
+  /** Tick de création, utile au rendu (animation livre pop-up). */
+  bornAt: number;
+  /** Index du gisement pour un comptoir, tier pour une tanière, sinon -1. */
+  ref: number;
+}
+
+// ───────────────────────────── Unités ─────────────────────────────
+export type EffectKind =
+  | 'stun' | 'root' | 'slow' | 'haste' | 'shield' | 'regen' | 'dot'
+  | 'bless' | 'curse' | 'rage' | 'fear' | 'cloak';
+export interface StatusEffect { kind: EffectKind; mag: number; until: number; src: Slot }
+
+/** Ce que l'unité est en train de faire ; sert aussi à l'UI (« Poursuit la prime ») et aux bulles. */
+export type Activity =
+  | 'idle' | 'wander' | 'travel'
+  | 'fight' | 'hunt' | 'raid' | 'flee'
+  | 'flagAttack' | 'flagExplore' | 'flagDefend' | 'explore' | 'defendHome'
+  | 'rest' | 'buyPotion' | 'buyGear' | 'goHome' | 'loot'
+  | 'collect' | 'deliver' | 'build' | 'repair' | 'guard' | 'follow';
+
+export interface Unit {
+  id: EntityId;
+  type: UnitTypeId;
+  owner: Slot;
+  x: number; y: number;
+  /** Position au tick précédent, pour l'interpolation du rendu. */
+  px: number; py: number;
+  /** Direction horizontale à l'écran : -1 gauche, 1 droite (axe écran = x - y). */
+  face: number;
+  hp: number;
+  maxHp: number;
+  activity: Activity;
+  /** Cible d'attaque ou de l'activité (unité, bâtiment ou drapeau), 0 = aucune. */
+  target: EntityId;
+  /** Destination courante, -1 si aucune. */
+  dx: number; dy: number;
+  /** Chemin restant en indices de tuile (y*w+x), consommé depuis la fin (pop). */
+  path: number[];
+  cooldown: number;              // ticks avant prochaine attaque
+  thinkAt: number;               // tick de la prochaine décision
+  effects: StatusEffect[];
+  /** Bâtiment d'attache : guilde du héros, tanière du monstre, palais du collecteur... 0 = aucun. */
+  home: EntityId;
+  /** > 0 : à l'intérieur de ce bâtiment (invisible, intouchable). */
+  inside: EntityId;
+  /** Or transporté (bourse du héros, sacoche du collecteur). */
+  gold: number;
+  /** Tick d'expiration (invocations), 0 = permanent. */
+  expireAt: number;
+  hurtAt: number;
+  /** Présent uniquement pour les héros. */
+  hero: HeroData | null;
+}
+
+export interface HeroData {
+  name: string;                  // nom propre généré
+  level: number;                 // 1..10
+  xp: number;
+  weapon: number;                // 0..3 paliers achetés à la forge
+  armor: number;                 // 0..3
+  potions: number;               // 0..3
+  trinket: number;               // 0/1 amulette du marché
+  kills: number;
+  /** Tirage individuel autour des traits de sa classe, 0..100. */
+  greed: number; courage: number; curiosity: number; loyalty: number;
+  /** Ticks de recharge par capacité, même ordre que UnitDef.abilities. */
+  abilityCd: number[];
+  /** Or gagné depuis le dernier passage à la guilde (sert à l'impôt de guilde). */
+  untaxed: number;
+}
+
+export interface DeadHero {
+  id: EntityId; type: UnitTypeId; hero: HeroData; gold: number; diedAt: number;
+}
+
+// ───────────────────────────── Primes (drapeaux) ─────────────────────────────
+export type FlagKind = 'attack' | 'explore' | 'defend';
+export interface Flag {
+  id: EntityId;
+  owner: Slot;
+  kind: FlagKind;
+  x: number; y: number;          // suit la cible si target != 0
+  target: EntityId;              // attack/defend : unité ou bâtiment ; 0 = position libre
+  gold: number;                  // prime restante (déjà prélevée au trésor)
+  bornAt: number;
+  /** Contributions [idHéros, points] pour partager la prime. */
+  shares: [EntityId, number][];
+}
+
+// ───────────────────────────── Projectiles et zones ─────────────────────────────
+export type ProjectileKind = 'arrow' | 'bolt' | 'fireball' | 'cannonball' | 'magic' | 'leaf' | 'bone' | 'rune';
+export interface Projectile {
+  id: EntityId; kind: ProjectileKind; owner: Slot;
+  src: EntityId; dst: EntityId;
+  x: number; y: number;          // origine
+  tx: number; ty: number;        // point visé
+  firedAt: number; hitsAt: number;
+  damage: number; dmgType: DamageType; splash: number; // rayon, 0 = cible seule
+}
+export type ZoneKind = 'plague' | 'heal' | 'thorns' | 'fog' | 'sanctify' | 'quake';
+export interface Zone {
+  id: EntityId; kind: ZoneKind; owner: Slot;
+  x: number; y: number; radius: number; mag: number; bornAt: number; until: number;
+}
+
+// ───────────────────────────── Joueurs ─────────────────────────────
+export interface PlayerStats {
+  goldEarned: number; goldSpent: number; heroesRecruited: number; heroesLost: number;
+  unitsKilled: number; buildingsBuilt: number; buildingsLost: number; buildingsRazed: number;
+  flagsPaid: number; spellsCast: number;
+  /** Échantillon toutes les 30 s pour le graphique de fin : [or total, puissance]. */
+  timeline: [number, number][];
+}
+export interface PlayerState {
+  slot: Slot;
+  name: string; race: RaceId; color: number; team: number;
+  bot: BotConfig | null;
+  /** Mémoire JSON libre du bot (src/bot). */
+  botMemory: Record<string, unknown>;
+  gold: number;
+  alive: boolean;
+  eliminatedAt: number;          // -1 si vivant
+  palace: EntityId;
+  /** Recherches terminées. */
+  research: ResearchId[];
+  /** Tick à partir duquel chaque sort est de nouveau disponible. */
+  spellReady: Record<SpellId, number>;
+  dead: DeadHero[];
+  stats: PlayerStats;
+}
+
+// ───────────────────────────── État complet ─────────────────────────────
+export interface SimState {
+  version: number;
+  tick: number;
+  nextId: number;
+  rng: RngState;
+  config: MatchConfig;
+  players: PlayerState[];
+  buildings: Building[];         // ordre d'id croissant, toujours
+  units: Unit[];                 // ordre d'id croissant, toujours
+  flags: Flag[];
+  projectiles: Projectile[];
+  zones: Zone[];
+  /** Cadavres récents (relevés par les morts-vivants), purgés après 30 s. */
+  corpses: { x: number; y: number; at: number; type: UnitTypeId }[];
+  /** 0 = inexploré, 1 = exploré ; un tableau RLE par équipe : [valeur, longueur, ...]. */
+  explored: Record<number, number[]>;
+  /** Équipe gagnante, -1 tant que la partie continue, -2 si match nul. */
+  winner: number;
+}
+
+// ───────────────────────────── Ordres ─────────────────────────────
+export type Command =
+  | { t: 'build'; type: BuildingTypeId; x: number; y: number }
+  | { t: 'demolish'; id: EntityId }                    // annule un chantier (remboursé) ou démolit (25 %)
+  | { t: 'upgrade'; id: EntityId }
+  | { t: 'recruit'; id: EntityId }                     // dans une guilde : recrute son héros
+  | { t: 'research'; id: EntityId; what: ResearchId }
+  | { t: 'cancel'; id: EntityId; index: number }       // annule un élément de file
+  | { t: 'resurrect'; hero: EntityId }
+  | { t: 'cast'; spell: SpellId; x: number; y: number; target: EntityId } // target 0 si sort de zone
+  | { t: 'flag'; kind: FlagKind; x: number; y: number; target: EntityId; gold: number }
+  | { t: 'flagAdd'; id: EntityId; gold: number }
+  | { t: 'flagRemove'; id: EntityId }                  // rembourse le reste
+  | { t: 'gift'; to: Slot; gold: number }              // allié uniquement
+  | { t: 'ping'; x: number; y: number }
+  | { t: 'surrender' }
+  /** Ordres système, émis par l'hôte : confie un royaume à l'IA ou le rend à son joueur. */
+  | { t: 'setBot'; bot: BotConfig | null };
+
+export interface PlayerCommand { slot: Slot; cmd: Command }
+export interface Turn { n: number; cmds: PlayerCommand[] }
+
+// ───────────────────────────── Événements (sim → rendu / UI / audio) ─────────────────────────────
+export type AlertKind =
+  | 'palaceAttacked' | 'buildingAttacked' | 'heroDied' | 'collectorKilled' | 'flagDone'
+  | 'buildDone' | 'upgradeDone' | 'recruitDone' | 'researchDone' | 'resurrectDone'
+  | 'monsterRaid' | 'enemySighted' | 'allyAttacked' | 'gift' | 'notEnoughGold';
+export type SpeechKind =
+  | 'recruited' | 'flagAccept' | 'flagRefuse' | 'flee' | 'kill' | 'levelUp' | 'shop' | 'rest'
+  | 'idle' | 'raid' | 'explore' | 'resurrected' | 'defend';
+
+export type SimEvent =
+  | { t: 'attack'; src: EntityId; dst: EntityId; ranged: boolean }
+  | { t: 'hit'; dst: EntityId; dmg: number; x: number; y: number; dmgType: DamageType; owner: Slot }
+  | { t: 'heal'; dst: EntityId; amount: number }
+  | { t: 'projectile'; id: EntityId }
+  | { t: 'ability'; src: EntityId; ability: AbilityId; x: number; y: number; radius: number }
+  | { t: 'spell'; slot: Slot; spell: SpellId; x: number; y: number; radius: number }
+  | { t: 'unitDied'; id: EntityId; type: UnitTypeId; owner: Slot; x: number; y: number; face: number; killer: Slot }
+  | { t: 'unitSpawned'; id: EntityId; type: UnitTypeId; owner: Slot }
+  | { t: 'buildingPlaced'; id: EntityId; type: BuildingTypeId; owner: Slot }
+  | { t: 'buildingDone'; id: EntityId; type: BuildingTypeId; owner: Slot }
+  | { t: 'buildingUpgraded'; id: EntityId; type: BuildingTypeId; owner: Slot; level: number }
+  | { t: 'buildingDestroyed'; id: EntityId; type: BuildingTypeId; owner: Slot; x: number; y: number; level: number; killer: Slot }
+  | { t: 'gold'; slot: Slot; amount: number; x: number; y: number }          // pièces qui volent
+  | { t: 'levelUp'; id: EntityId; level: number }
+  | { t: 'speech'; id: EntityId; kind: SpeechKind; n: number }               // n = tirage pour choisir la réplique
+  | { t: 'flagPlaced'; id: EntityId; slot: Slot }
+  | { t: 'flagDone'; id: EntityId; slot: Slot; kind: FlagKind; x: number; y: number; paid: number }
+  | { t: 'alert'; slot: Slot; kind: AlertKind; x: number; y: number; ref: string }
+  | { t: 'ping'; slot: Slot; x: number; y: number }
+  | { t: 'gift'; from: Slot; to: Slot; gold: number }
+  | { t: 'rejected'; slot: Slot; reason: RejectReason }
+  | { t: 'eliminated'; slot: Slot; by: Slot }
+  | { t: 'victory'; team: number };
+
+export type RejectReason =
+  | 'gold' | 'placement' | 'requirement' | 'limit' | 'queueFull' | 'cooldown' | 'target' | 'fog' | 'invalid';
+
+// ───────────────────────────── Définitions de contenu ─────────────────────────────
+export type DamageType = 'blade' | 'pierce' | 'blunt' | 'magic' | 'siege';
+
+export interface AttackDef {
+  min: number; max: number;
+  type: DamageType;
+  range: number;                 // en tuiles, 1.2 = corps à corps
+  cooldown: number;              // ticks
+  projectile?: ProjectileKind;
+  splash?: number;
+  /** Multiplicateur contre les bâtiments (défaut 0.5 ; siège et géants plus). */
+  vsBuilding?: number;
+}
+
+export interface BuildingDef {
+  id: BuildingTypeId;
+  race: RaceId | null;
+  role: BuildingRole;
+  size: number;                  // carré size x size
+  cost: number;
+  buildTicks: number;
+  /** Par niveau : index 0 = niveau 1. La longueur donne maxLevel. */
+  hp: number[];
+  armor: number;
+  sight: number;
+  /** Coût et durée d'amélioration vers le niveau i+2 (longueur = maxLevel - 1). */
+  upgrades: { cost: number; ticks: number; palace: number }[];
+  /** Niveau de palais requis pour construire. */
+  palace: number;
+  limit: number;                 // nombre max par joueur, 0 = illimité
+  playerBuilt: boolean;          // false : palais, maison, cimetière, tanière
+  attack?: AttackDef[];          // par niveau
+  recruits?: UnitTypeId;         // guildes
+  /** Nombre max de héros par guilde, par niveau. */
+  capacity?: number[];
+  /** Or imposable généré spontanément, par minute et par niveau. */
+  income?: number[];
+  research?: ResearchId[];
+}
+
+export interface AbilityDef {
+  id: AbilityId;
+  minLevel: number;
+  cooldown: number;              // ticks
+  range: number;
+  /** Quand la déclencher. */
+  trigger: 'enemyInRange' | 'enemyCluster' | 'allyHurt' | 'selfHurt' | 'engage' | 'corpseNear' | 'enemyBuilding';
+  effect:
+    | { k: 'damage'; amount: number; radius: number; type: DamageType }
+    | { k: 'heal'; amount: number; radius: number }
+    | { k: 'status'; status: EffectKind; mag: number; ticks: number; radius: number; on: 'enemy' | 'ally' | 'self' }
+    | { k: 'summon'; unit: UnitTypeId; count: number; ticks: number }
+    | { k: 'charge'; amount: number; stun: number }
+    | { k: 'drain'; amount: number };
+}
+
+export interface UnitDef {
+  id: UnitTypeId;
+  race: RaceId | null;
+  role: 'hero' | 'collector' | 'builder' | 'caravan' | 'guard' | 'monster' | 'summon';
+  hp: number;
+  attack: AttackDef | null;
+  speed: number;                 // tuiles par seconde
+  armor: number;                 // réduction : dmg * 100 / (100 + armor * 6)
+  resist: number;                // idem pour 'magic'
+  sight: number;
+  radius: number;                // encombrement (0.3 humain, 0.8 géant)
+  abilities: AbilityId[];
+  // Héros
+  cost?: number;
+  recruitTicks?: number;
+  traits?: { greed: number; courage: number; curiosity: number; loyalty: number };
+  /** Gains par niveau, en fraction (0.12 = +12 % PV et dégâts). */
+  growth?: number;
+  // Monstres et butin
+  xp: number;
+  bounty: number;                // or gagné par le tueur
+}
+
+export interface SpellDef {
+  id: SpellId;
+  race: RaceId;
+  cost: number;
+  cooldown: number;              // ticks
+  sanctum: number;               // niveau de sanctuaire requis (0 = dès le palais)
+  /** 'area' = clic au sol, 'unit' = unité, 'building' = bâtiment, 'none' = immédiat. */
+  aim: 'area' | 'unit' | 'building' | 'none';
+  /** Filtre de cible pour unit/building. */
+  side: 'ally' | 'enemy' | 'any';
+  radius: number;
+  effect:
+    | { k: 'damage'; amount: number; type: DamageType; vsBuilding: number }
+    | { k: 'heal'; amount: number }
+    | { k: 'status'; status: EffectKind; mag: number; ticks: number; on: 'enemy' | 'ally' }
+    | { k: 'zone'; zone: ZoneKind; mag: number; ticks: number }
+    | { k: 'reveal'; ticks: number }
+    | { k: 'summon'; unit: UnitTypeId; count: number; ticks: number }
+    | { k: 'raise'; unit: UnitTypeId; max: number; ticks: number }
+    | { k: 'recall' }                                  // rappelle les héros de la zone au palais
+    | { k: 'repair'; amount: number };
+}
+
+export interface ResearchDef {
+  id: ResearchId;
+  role: BuildingRole;            // bâtiment où elle se fait
+  level: number;                 // niveau minimum de ce bâtiment
+  cost: number;
+  ticks: number;
+  requires?: ResearchId;
+}

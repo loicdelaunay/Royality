@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-server/
+.vite/
+*.log
+.DS_Store
+test-results/
+playwright-report/
+# Assets : fichiers de travail volumineux (les fichiers finaux sont dans public/assets)
+tools/assets/work/
+# Secrets
+*.key.json
+*-key.json
+.env
+.env.*
+!.env.example

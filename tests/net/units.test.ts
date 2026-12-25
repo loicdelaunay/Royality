@@ -144,7 +144,10 @@ describe('fichiers statiques', () => {
     expect(html.status).toBe(200);
     expect(html.headers['cache-control']).toBe('no-cache');
     expect(html.headers['content-type']).toMatch(/text\/html/);
-    expect((await get('/salon/ABCDE')).body.toString()).toContain('<!doctype html>');
+    expect((await get('/salon')).body.toString()).toContain('<!doctype html>');
+    // Plus profond, la page ne trouverait pas ses fichiers : retour à l'accueil, où que soit le jeu.
+    const deep = await get('/salon/ABCDE');
+    expect([deep.status, deep.headers.location]).toEqual([302, '../']);
     const asset = await get('/assets/index-Ab3_x-9Z.js');
     expect(asset.headers['cache-control']).toContain('immutable');
     expect((await get('/assets/page-portrait.webp')).headers['cache-control']).toBe('no-cache');

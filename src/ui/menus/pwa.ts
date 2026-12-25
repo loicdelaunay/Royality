@@ -1,7 +1,7 @@
 /** Installation et mises à jour. Le numéro de version est l'empreinte que Vite met dans le nom du script principal. */
 import { signal } from '@preact/signals';
 import { forgetDevice } from '../../account/account.ts';
-import { DEMO } from '../../base.ts';
+import { at, DEMO } from '../../base.ts';
 import { t } from '../../i18n/index.ts';
 import { toast } from '../kit/Toast.tsx';
 
@@ -27,7 +27,7 @@ async function checkUpdate(): Promise<void> {
   if (updateReady.peek() || Date.now() - checkedAt < 600_000) return;
   checkedAt = Date.now();
   try {
-    const res = await fetch('/', { cache: 'no-store' });
+    const res = await fetch(at(''), { cache: 'no-store' });
     const now = res.ok ? entryOf(await res.text()) : null;
     if (now && current && new URL(now, location.href).href !== new URL(current, location.href).href) updateReady.value = true;
   } catch { /* hors ligne : on réessaiera */ }
@@ -53,7 +53,7 @@ export function startPwa(): void {
 }
 /** Enregistre le travailleur, puis lui confie ce que la page a déjà chargé et l'écran de partie, pour jouer hors ligne dès la première visite. */
 async function offline(version: string): Promise<void> {
-  await navigator.serviceWorker.register(`/sw.js?v=${version}`);
+  await navigator.serviceWorker.register(at(`sw.js?v=${version}`));
   const reg = await navigator.serviceWorker.ready;
   await new Promise((r) => { setTimeout(r, 4000); });
   await Promise.allSettled([import('../hud/GameScreen.tsx'), import('../../game/session.ts'), import('../../render/view.ts')]);

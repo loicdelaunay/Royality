@@ -104,7 +104,9 @@ export function text(o: Fields, key: string): string {
 export const isJson = (req: IncomingMessage): boolean => /^application\/json\s*(;|$)/i.test(req.headers['content-type'] ?? '');
 
 /** En https, « __Host- » interdit à un sous-domaine ou à une page http de poser ce cookie à notre place. */
-const SAFE = '__Host-royality', PLAIN = 'royality';
+const PLAIN = 'royality';
+/** Dans un sous-dossier, le cookie n'est envoyé qu'au jeu, pas au reste du site ; « __Host- » exigerait la racine. */
+const safeName = (cfg: ServerConfig): string => (cfg.basePath ? '__Secure-royality' : '__Host-royality');
 /** La page est-elle en https ? L'Origin du navigateur le dit mieux que tout ; sinon le proxy, sinon PUBLIC_URL. */
 export function isHttps(req: IncomingMessage, cfg: ServerConfig): boolean {
   if (req.headers.origin) return req.headers.origin.startsWith('https:');
@@ -114,11 +116,11 @@ export function isHttps(req: IncomingMessage, cfg: ServerConfig): boolean {
 export function readCookie(req: IncomingMessage, cfg: ServerConfig): string | null {
   const jar = new Map((req.headers.cookie ?? '').split(';').map((c) => { const i = c.indexOf('='); return [c.slice(0, i).trim(), c.slice(i + 1).trim()] as const; }));
   // Seul un navigateur en https renvoie le premier. Le second, posé en http, ne vaut rien sur une page https.
-  const token = jar.get(SAFE) ?? (isHttps(req, cfg) ? undefined : jar.get(PLAIN));
+  const token = jar.get(safeName(cfg)) ?? (isHttps(req, cfg) ? undefined : jar.get(PLAIN));
   return token && /^[\w-]{43}$/.test(token) ? token : null;
 }
 /** `token` null = effacer. */
 export function setCookie(req: IncomingMessage, cfg: ServerConfig, token: string | null, days: number): string {
-  const https = isHttps(req, cfg) || (req.headers.cookie ?? '').includes(`${SAFE}=`);
-  return `${https ? SAFE : PLAIN}=${token ?? ''}; Path=/; Max-Age=${token ? days * 86_400 : 0}; HttpOnly; SameSite=Strict${https ? '; Secure' : ''}`;
+  const https = isHttps(req, cfg) || (req.headers.cookie ?? '').includes(`${safeName(cfg)}=`);
+  return `${https ? safeName(cfg) : PLAIN}=${token ?? ''}; Path=${cfg.basePath || '/'}; Max-Age=${token ? days * 86_400 : 0}; HttpOnly; SameSite=Strict${https ? '; Secure' : ''}`;
 }

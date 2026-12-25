@@ -1,4 +1,5 @@
 import { connect } from 'node:net';
+import { loadConfig } from '../../server/config.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { App } from '../../server/app.ts';
 import type { Limits, ServerConfig } from '../../server/config.ts';
@@ -378,4 +379,18 @@ describe('origine', () => {
     b.send({ t: 'create', visibility: 'private', summary });
     expect((await b.take('joined')).joinUrl).toMatch(/^https:\/\/royality\.example\/\?join=/);
   });
+  it('dans un sous-dossier : liens d’invitation, barre finale, avec ou sans proxy qui retire le dossier', async () => {
+    const own = loadConfig({ PUBLIC_URL: 'https://site.example/royality/' });
+    expect(own).toMatchObject({ publicUrl: 'https://site.example', basePath: '/royality' });
+    await boot({}, { publicUrl: own.publicUrl, basePath: own.basePath });
+    const b = await client('Bob');
+    b.send({ t: 'create', visibility: 'private', summary });
+    expect((await b.take('joined')).joinUrl).toMatch(/^https:\/\/site\.example\/royality\/\?join=/);
+    const at = `http://127.0.0.1:${app.port}`;
+    for (const p of ['/royality/api/health', '/api/health']) expect((await fetch(at + p)).status).toBe(200);
+    const bare = await fetch(`${at}/royality?join=ABCDE`, { redirect: 'manual' });
+    expect([bare.status, bare.headers.get('location')]).toEqual([308, '/royality/?join=ABCDE']);
+    expect((await fetch(`${at}/royality-bis/api/health`)).status).not.toBe(200);
+  });
+  it.each(['https://a.fr/é', 'https://a.fr/a;b', 'https://a.fr/api', 'https://a.fr/a//b'])('dossier refusé : %s', (u) => { expect(() => loadConfig({ PUBLIC_URL: u })).toThrow('PUBLIC_URL'); });
 });

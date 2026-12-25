@@ -10,7 +10,11 @@ Aucun service tiers, aucune base de données à installer : les comptes tiennent
 
 ## Sur un VPS qui a déjà un reverse proxy
 
-Il faut : Docker avec Compose 2.24.4 ou plus récent, un **sous-domaine à lui** (`jeu.exemple.fr`, pas `exemple.fr/jeu`) et le droit d’ouvrir un port UDP.
+Il faut : Docker avec Compose 2.24.4 ou plus récent, un **sous-domaine** (`jeu.exemple.fr`) ou un **dossier** d’un site existant (`exemple.fr/royality`), et le droit d’ouvrir un port UDP.
+
+> **Sans Docker, avec mise à jour automatique** : voir [`deploy/vps`](../deploy/vps/README.md). C’est ainsi que tourne loicdelaunay.com/royality.
+>
+> **Dans un dossier** : mettez-le dans `PUBLIC_URL` (`https://exemple.fr/royality`) et partez de [`deploy/vps/nginx.conf`](../deploy/vps/nginx.conf). Le jeu partage alors le stockage du navigateur avec le reste du site : n’hébergez à côté que des pages de confiance.
 
 ### 1. Le nom de domaine
 

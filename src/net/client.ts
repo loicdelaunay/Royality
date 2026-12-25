@@ -1,4 +1,5 @@
 /** Client réseau : serveur, salon, partie. C'est la seule porte d'entrée pour l'interface. */
+import { at } from '../base.ts';
 import { signal } from '@preact/signals';
 import { lobbyProblem, lobbyToMatch } from '../game/lobby.ts';
 import type { BotConfig, MapSpec, MatchConfig, MatchOptions } from '../sim/types.ts';
@@ -32,7 +33,7 @@ const CHAT_KEEP = 100;
 const TICK_MATCH = 50, TICK_IDLE = 200;
 const REJOIN_GIVE_UP_MS = 45_000;
 
-const defaultUrl = (): string => (typeof location === 'undefined' ? 'ws://127.0.0.1:8787/ws' : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+const defaultUrl = (): string => (typeof location === 'undefined' ? 'ws://127.0.0.1:8787/ws' : new URL(at('ws'), document.baseURI).href.replace(/^http/, 'ws'));
 const randomId = (): string => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(36).padStart(2, '0')).join('');
 
 /** Partie ou salon quitté malgré soi il y a peu ? L'interface peut proposer « Reprendre » puis appeler connect(). */

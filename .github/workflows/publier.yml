@@ -1,0 +1,40 @@
+# Publie une version quand le numéro de package.json change. Le serveur l'installe ensuite tout seul (deploy/vps).
+# Un envoi sans nouveau numéro ne publie rien : on peut pousser du travail en cours sans toucher au site.
+name: Publier
+on:
+  push:
+    branches: [main, claude/adoring-wozniak-69pvd9]
+permissions:
+  contents: write
+concurrency:
+  group: publier
+  cancel-in-progress: false
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: v
+        name: Cette version est-elle nouvelle ?
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$v" --silent 2> /dev/null; then echo "neuve=non" >> "$GITHUB_OUTPUT"; else echo "neuve=oui" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.v.outputs.neuve == 'oui'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - if: steps.v.outputs.neuve == 'oui'
+        run: npm ci --no-audit --no-fund
+      - if: steps.v.outputs.neuve == 'oui'
+        run: npx vitest run --retry 2 # les essais de vitesse dépendent de la machine prêtée
+      - if: steps.v.outputs.neuve == 'oui'
+        run: npm run build
+      - if: steps.v.outputs.neuve == 'oui'
+        run: bash deploy/vps/paquet.sh paquet
+      - if: steps.v.outputs.neuve == 'oui'
+        env: { V: '${{ steps.v.outputs.v }}' }
+        run: gh release create "v$V" paquet/royality.tar.gz paquet/version.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Royality $V" --generate-notes

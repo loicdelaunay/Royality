@@ -2,7 +2,9 @@ import { defineConfig } from 'vitest/config';
 import preact from '@preact/preset-vite';
 
 // En développement, le serveur de connexion (server/index.ts) écoute sur 8787 ; Vite relaie /ws et /api.
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // Adresses relatives : le même jeu construit marche à la racine d'un site ou dans un sous-dossier (voir PUBLIC_URL).
+  base: command === 'build' ? './' : '/',
   plugins: [preact()],
   server: {
     host: true,
@@ -14,4 +16,4 @@ export default defineConfig({
   },
   build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
   test: { include: ['tests/**/*.test.ts', 'src/**/*.test.ts', 'server/**/*.test.ts'], testTimeout: 60000 },
-});
+}));

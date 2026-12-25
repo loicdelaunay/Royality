@@ -3,7 +3,7 @@ import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import type { ServerErrorCode, ServerMsg } from '../src/net/protocol.ts';
-import type { ServerConfig } from './config.ts';
+import { innerPath, type ServerConfig } from './config.ts';
 import type { Hub, Session } from './hub.ts';
 import { clientIp, forwardedFor, isLoopbackHost, lanAddresses, networkOf, requestOrigin, trusts, type Network } from './ip.ts';
 import { Bucket, KeyedBuckets } from './limits.ts';
@@ -32,6 +32,7 @@ class WsSession implements Session {
   readonly net: Network;
   readonly ip: string;
   readonly ice: { urls: string[] }[];
+  /** Adresse du jeu, dossier compris, sans barre finale. */
   readonly pageOrigin: string;
   readonly ws: WebSocket;
   private readonly cfg: ServerConfig;
@@ -136,7 +137,7 @@ export function attachGateway(http: Server, hub: Hub, cfg: ServerConfig, warn: (
 
   http.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     socket.on('error', () => socket.destroy());
-    if ((req.url ?? '').split('?')[0] !== '/ws') return refuse(socket, '404 Not Found');
+    if (innerPath(req.url, cfg.basePath) !== '/ws') return refuse(socket, '404 Not Found');
     if (!originAllowed(req, cfg)) return refuse(socket, '403 Forbidden');
     const page = pageOf(req, cfg);
     if (!page) return refuse(socket, '400 Bad Request');
@@ -151,7 +152,7 @@ export function attachGateway(http: Server, hub: Hub, cfg: ServerConfig, warn: (
       const host = shareableHost(requestOrigin(req, cfg).host || 'localhost');
       const stunHost = cfg.stunHost ?? host.replace(/:\d+$/, '');
       const ice = cfg.stunPort ? [{ urls: [`stun:${stunHost}:${cfg.stunPort}`] }] : [];
-      const s = new WsSession(ws, cfg, net, key, ipBytes.get(key), ice, page.origin);
+      const s = new WsSession(ws, cfg, net, key, ipBytes.get(key), ice, page.origin + cfg.basePath);
       sessions.add(s);
       ws.on('message', (data: RawData, binary: boolean) => {
         if (s.closed) return;

@@ -135,6 +135,8 @@ export function createStaticSite(distDir: string): StaticSite {
     if (!e) {
       // Une route de l'application n'a pas d'extension ; un fichier absent doit rester une vraie erreur 404.
       if (extname(path) && path !== '/index.html') { security(res, host); return fail(res, 404, 'Not Found'); }
+      // La page cherche ses fichiers à côté d'elle : depuis un faux sous-dossier, elle ne les trouverait pas.
+      if (path.lastIndexOf('/') > 0 && path !== '/index.html') { res.statusCode = 302; res.setHeader('Location', '../'.repeat(path.split('/').length - 2)); res.setHeader('Cache-Control', 'no-store'); res.end(); return; }
       path = '/index.html';
       e = await entry(path);
       if (!e) return fail(res, 503, 'Jeu non construit : lancez « npm run build ». / Game not built: run "npm run build".');

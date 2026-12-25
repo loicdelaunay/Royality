@@ -32,16 +32,17 @@ class Disk {
 }
 
 let disk: Disk, net: Net, on: Map<string, Listener>, asked: string[];
-beforeEach(() => {
+beforeEach(() => { start(); });
+function start(home = '/'): void {
   disk = new Disk(); on = new Map(); asked = [];
   net = () => { throw new TypeError('réseau coupé'); };
-  const self = { location: { href: `${HOST}/sw.js?v=TEST`, origin: HOST }, clients: { claim: async () => undefined }, addEventListener: (t: string, f: Listener) => { on.set(t, f); } };
+  const self = { location: { href: `${HOST}${home}sw.js?v=TEST`, origin: HOST }, clients: { claim: async () => undefined }, addEventListener: (t: string, f: Listener) => { on.set(t, f); } };
   runInNewContext(CODE, {
     self, caches: disk, URL, Response, Headers, Promise, console,
     setTimeout: (f: (v: unknown) => void, ms: number, v: unknown) => setTimeout(f, ms / 100, v),
     fetch: async (r: Req | string) => { asked.push(keyOf(r)); return net(keyOf(r)); },
   });
-});
+}
 
 /** Envoie une requête au travailleur, puis attend aussi ses travaux de fond. */
 async function get(path: string, headers: Record<string, string> = {}, mode = 'cors'): Promise<Response> {
@@ -110,5 +111,13 @@ describe('service worker', () => {
     net = () => { throw new TypeError('coupé'); };
     expect(await (await get('/salon/ABCD', {}, 'navigate')).text()).toBe('<html>jeu');
     await expect(get('/assets/icon/gold.webp?v=9')).rejects.toThrow();
+  });
+  it('dans un sous-dossier : mêmes règles, et le reste du site n’est jamais touché', async () => {
+    start('/royality/');
+    net = () => image('ok');
+    await get('/royality/assets/scene/m01.webp?v=3');
+    net = () => { throw new TypeError('réseau coupé'); };
+    expect(await (await get('/royality/assets/scene/m01.webp?v=3')).text()).toBe('ok');
+    for (const p of ['/', '/blog/', '/royality/api/account', '/royality/ws', '/assets/x.webp']) expect(await get(p), p).toBeNull();
   });
 });

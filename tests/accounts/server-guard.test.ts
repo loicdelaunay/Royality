@@ -27,6 +27,12 @@ describe('cookies', () => {
     posed.jar.set('royality', token);
     expect(await posed.name()).toBeNull();
   });
+  it('dans un sous-dossier : le cookie ne part que vers le jeu', async () => {
+    await b.start({}, {}, { publicUrl: 'https://jeu.test', basePath: '/royality' });
+    const d = b.device(), r = await d.post('', { name: 'Anne', password: PASS });
+    expect(r.cookies[0]).toMatch(/^__Secure-royality=[\w-]{43}; Path=\/royality; Max-Age=15552000; HttpOnly; SameSite=Strict; Secure$/);
+    expect(await d.name()).toBe('Anne');
+  });
   it('http sur le réseau de la maison : cookie simple', async () => {
     await b.start({}, {}, { trustProxy: 0 });
     const d = b.device('', 'http'), r = await d.post('', { name: 'Anne', password: PASS });

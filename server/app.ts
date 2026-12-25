@@ -1,9 +1,10 @@
 /** Assemble HTTP, WebSocket, comptes et STUN. Utilisé par server/index.ts et par les tests. */
+import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { PROTOCOL_VERSION } from '../src/net/protocol.ts';
 import { openAccounts, type Accounts } from './accounts/index.ts';
-import type { ServerConfig } from './config.ts';
+import { innerPath, type ServerConfig } from './config.ts';
 import { attachGateway } from './gateway.ts';
 import { Hub } from './hub.ts';
 import { requestOrigin } from './ip.ts';
@@ -19,6 +20,11 @@ export interface App {
   close(): Promise<void>;
 }
 
+/** Numéro de version publié, lu à côté du programme ; « dev » hors d'un paquet. */
+const VERSION = ((): string => {
+  try { return String((JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version?: unknown }).version ?? 'dev'); } catch { return 'dev'; }
+})();
+
 export async function startApp(cfg: ServerConfig): Promise<App> {
   const log = (m: string): void => { if (!cfg.quiet) console.log(m); };
   const hub = new Hub(cfg.limits);
@@ -27,9 +33,13 @@ export async function startApp(cfg: ServerConfig): Promise<App> {
   const bornAt = Date.now();
 
   const http = createServer((req: IncomingMessage, res: ServerResponse) => {
-    const path = (req.url ?? '').split('?')[0]!;
+    // Toute la suite raisonne comme si le jeu était à la racine.
+    const path = innerPath(req.url, cfg.basePath), query = (req.url ?? '').match(/\?.*/)?.[0] ?? '';
+    // Sans la barre finale, la page chercherait ses fichiers à côté de son dossier.
+    if (path === '') { res.writeHead(308, { Location: `${cfg.basePath}/${query}`, 'Cache-Control': 'no-store' }); res.end(); return; }
+    req.url = path + query;
     if (path === '/api/health') {
-      const body = JSON.stringify({ ok: true, protocol: PROTOCOL_VERSION, uptime: Math.round((Date.now() - bornAt) / 1000), rooms: hub.rooms.size, players: hub.playersOnline, accounts: accounts.enabled });
+      const body = JSON.stringify({ ok: true, version: VERSION, protocol: PROTOCOL_VERSION, uptime: Math.round((Date.now() - bornAt) / 1000), rooms: hub.rooms.size, players: hub.playersOnline, accounts: accounts.enabled });
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(body) });
       res.end(req.method === 'HEAD' ? undefined : body);
       return;

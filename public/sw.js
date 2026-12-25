@@ -11,6 +11,9 @@
  *
  * Règle d'or : ranger une copie ne retarde ni ne fait échouer aucune réponse. Un téléphone plein refuse l'écriture.
  */
+/** Dossier du jeu : « / », ou « /royality/ » s'il partage son site. Les règles ci-dessous raisonnent à partir de là. */
+const HOME = new URL('./', self.location.href).pathname;
+const local = (url) => (url.pathname.startsWith(HOME) ? `/${url.pathname.slice(HOME.length)}` : null);
 const VERSION = new URL(self.location.href).searchParams.get('v') || 'dev';
 const SHELL = `royality-shell-${VERSION}`;
 /** Gardé d'une version à l'autre : les images et musiques pèsent lourd et changent peu. */
@@ -25,13 +28,13 @@ const PATIENCE_MS = 4000;
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL);
-    const res = await fetch('/', { cache: 'no-store' });
+    const res = await fetch(HOME, { cache: 'no-store' });
     if (!res.ok) throw new Error(`page d'accueil : ${res.status}`);
     const html = await res.clone().text();
-    await cache.put('/', res);
+    await cache.put(HOME, res);
     // Les fichiers cités par la page suffisent à démarrer ; le reste arrive au fil des visites et par « warm ».
-    const urls = [...html.matchAll(/(?:src|href)="(\/(?:assets|icons)\/[^"]+|\/manifest\.webmanifest)"/g)].map((m) => m[1]);
-    await Promise.all([...new Set([...urls, '/legal.json'])].map((u) => cache.add(u).catch(() => undefined)));
+    const urls = [...html.matchAll(/(?:src|href)="(?:\.?\/)((?:assets|icons)\/[^"]+|manifest\.webmanifest)"/g)].map((m) => m[1]);
+    await Promise.all([...new Set([...urls, 'legal.json'])].map((u) => cache.add(HOME + u).catch(() => undefined)));
   })());
 });
 
@@ -50,13 +53,13 @@ self.addEventListener('message', (event) => {
     try {
       const url = new URL(u, self.location.origin);
       if (!handled(url)) return;
-      const cache = await caches.open(HASHED.test(url.pathname) ? SHELL : MEDIA);
+      const cache = await caches.open(HASHED.test(local(url)) ? SHELL : MEDIA);
       if (!(await cache.match(url.href))) await cache.add(url.href);
     } catch { /* coupure ou stockage plein : ce fichier reviendra à une prochaine visite */ }
   })));
 });
 
-const handled = (url) => url.origin === self.location.origin && !/^\/(?:ws|api)(?:\/|$)/.test(url.pathname) && url.pathname !== '/sw.js';
+const handled = (url) => url.origin === self.location.origin && local(url) !== null && !/^\/(?:ws|api)(?:\/|$)/.test(local(url)) && local(url) !== '/sw.js';
 /** Un fichier absent répond parfois par la page d'accueil : ne pas la prendre pour une image. */
 const isPage = (res) => /text\/html/.test(res.headers.get('content-type') || '');
 const stored = (request) => caches.match(request).catch(() => undefined);
@@ -82,16 +85,16 @@ async function patient(net, copy) {
 }
 
 async function page(event) {
-  const net = network(event, SHELL, { key: '/', page: true });
+  const net = network(event, SHELL, { key: HOME, page: true });
   try { return await net; } catch (e) {
-    const old = await stored('/');
+    const old = await stored(HOME);
     if (old) return old;
     throw e;
   }
 }
 const frozen = async (event, name) => (await stored(event.request)) ?? network(event, name);
 async function fresh(event) {
-  const net = network(event, new URL(event.request.url).pathname.startsWith('/assets/') ? MEDIA : SHELL);
+  const net = network(event, local(new URL(event.request.url)).startsWith('/assets/') ? MEDIA : SHELL);
   return (await stored(event.request)) ?? net;
 }
 const atlas = (event) => patient(network(event, MEDIA, { after: prune }), () => stored(event.request));
@@ -99,7 +102,7 @@ const atlas = (event) => patient(network(event, MEDIA, { after: prune }), () => 
 /** Efface les images d'une autre version que celle de l'atlas : plus personne ne les demandera. */
 async function prune() {
   try {
-    const cache = await caches.open(MEDIA), res = await cache.match('/assets/atlas.json');
+    const cache = await caches.open(MEDIA), res = await cache.match(`${HOME}assets/atlas.json`);
     const version = res ? (await res.json()).version : undefined;
     if (version === undefined) return;
     for (const request of await cache.keys()) {
@@ -131,8 +134,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || !handled(url) || request.cache === 'no-store') return;
   if (request.mode === 'navigate') event.respondWith(page(event));
   else if (request.headers.has('range')) event.respondWith(patient(fetch(request), () => slice(request)));
-  else if (HASHED.test(url.pathname)) event.respondWith(frozen(event, SHELL));
-  else if (ATLAS.test(url.pathname)) event.respondWith(atlas(event));
+  else if (HASHED.test(local(url))) event.respondWith(frozen(event, SHELL));
+  else if (ATLAS.test(local(url))) event.respondWith(atlas(event));
   else if (url.searchParams.has('v')) event.respondWith(frozen(event, MEDIA));
   else event.respondWith(fresh(event));
 });

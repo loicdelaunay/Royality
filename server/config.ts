@@ -46,6 +46,8 @@ export interface ServerConfig {
   distDir: string;
   /** Adresse publique (« https://jeu.exemple.fr »), sinon déduite de chaque requête. */
   publicUrl: string | null;
+  /** Dossier du site où vit le jeu (« /royality »), ou '' à la racine. Vient du chemin de PUBLIC_URL. */
+  basePath: string;
   /** Origines acceptées pour le WebSocket ; vide = même hôte que la page. */
   allowedOrigins: readonly string[];
   /** Nombre de proxys de confiance devant le serveur ; 0 = ne jamais lire X-Forwarded-*. */
@@ -77,6 +79,18 @@ function origin(raw: string, key: string): string {
   } catch { /* message ci-dessous */ }
   throw new Error(`${key} : « ${raw} » n’est pas une adresse complète (exemple : https://jeu.exemple.fr)`);
 }
+/** Dossier du jeu, sans barre finale. Il finit dans un cookie et des liens : rien d'exotique. */
+function folder(raw: string): string {
+  const path = new URL(raw).pathname.replace(/\/+$/, '');
+  if (path && !/^(\/[A-Za-z0-9_-]+)+$/.test(path)) throw new Error(`PUBLIC_URL : le dossier « ${path} » ne peut contenir que des lettres sans accent, des chiffres, « - » et « _ »`);
+  if (/^\/(api|ws|assets|icons)(\/|$)/.test(path)) throw new Error(`PUBLIC_URL : le dossier « ${path} » porte un nom réservé au jeu`);
+  return path;
+}
+/** Adresse demandée, vue depuis le dossier du jeu. Un proxy peut l'avoir déjà retiré : les deux formes sont comprises. */
+export function innerPath(url: string | undefined, basePath: string): string {
+  const path = (url ?? '/').split(/[?#]/)[0]!;
+  return basePath && (path === basePath || path.startsWith(`${basePath}/`)) ? path.slice(basePath.length) : path;
+}
 function hops(raw: string | undefined): number {
   const v = (raw ?? '').trim().toLowerCase();
   if (v === '' || v === '0' || v === 'false' || v === 'non' || v === 'no') return 0;
@@ -94,6 +108,7 @@ export function loadConfig(env: Env = process.env): ServerConfig {
     port: int(env, 'PORT', 8787, 0, 65535),
     distDir: resolve(env.DIST_DIR?.trim() || 'dist'),
     publicUrl: env.PUBLIC_URL?.trim() ? origin(env.PUBLIC_URL.trim(), 'PUBLIC_URL') : null,
+    basePath: env.PUBLIC_URL?.trim() ? folder(env.PUBLIC_URL.trim()) : '',
     allowedOrigins: list(env.ALLOWED_ORIGINS).map((o) => origin(o, 'ALLOWED_ORIGINS')),
     trustProxy: hops(env.TRUST_PROXY),
     trustedProxies: list(env.TRUSTED_PROXIES),

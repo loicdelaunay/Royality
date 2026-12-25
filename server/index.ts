@@ -15,7 +15,7 @@ try {
 }
 
 console.log('Royality est prêt.');
-if (cfg.publicUrl) console.log(`  Adresse publique : ${cfg.publicUrl}`);
+if (cfg.publicUrl) console.log(`  Adresse publique : ${cfg.publicUrl}${cfg.basePath}/`);
 else if (cfg.trustProxy) console.log(`  En attente derrière votre proxy, port HTTP ${app.port}. Conseil : renseignez PUBLIC_URL pour les liens d’invitation.`);
 else {
   console.log(`  Sur cet ordinateur : http://localhost:${app.port}`);

@@ -1,3 +1,4 @@
+import { PROTOCOL_VERSION } from '../../src/net/protocol.ts';
 import { connect } from 'node:net';
 import { loadConfig } from '../../server/config.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -81,11 +82,11 @@ describe('salons', () => {
     expect((await a.take('peerLeft')).reason).toBe('lost');
     const thief = new Raw(app.port); open.push(thief);
     await until('ouverture', () => thief.ws.readyState === 1);
-    thief.send({ t: 'hello', v: 1, name: 'Voleur', resume: { peer: wb.peer, token: 'x'.repeat(32) } });
+    thief.send({ t: 'hello', v: PROTOCOL_VERSION, name: 'Voleur', resume: { peer: wb.peer, token: 'x'.repeat(32) } });
     expect((await thief.take('welcome')).peer).not.toBe(wb.peer);
     const b2 = new Raw(app.port); open.push(b2);
     await until('ouverture', () => b2.ws.readyState === 1);
-    b2.send({ t: 'hello', v: 1, name: 'Bob', resume: { peer: wb.peer, token: wb.token } });
+    b2.send({ t: 'hello', v: PROTOCOL_VERSION, name: 'Bob', resume: { peer: wb.peer, token: wb.token } });
     expect((await b2.take('welcome')).peer).toBe(wb.peer);
     expect((await b2.take('joined')).code).toBe(code);
     expect((await a.take('peerBack')).peer).toBe(wb.peer);
@@ -102,7 +103,7 @@ describe('salons', () => {
     await a.take('joined');
     const twin = new Raw(app.port); open.push(twin);
     await until('ouverture', () => twin.ws.readyState === 1);
-    twin.send({ t: 'hello', v: 1, name: 'Anne', resume: { peer: w.peer, token: w.token } });
+    twin.send({ t: 'hello', v: PROTOCOL_VERSION, name: 'Anne', resume: { peer: w.peer, token: w.token } });
     await twin.take('joined');
     await until('ancien fermé', () => a.closed === 4001);
     expect(app.hub.rooms.size).toBe(1);

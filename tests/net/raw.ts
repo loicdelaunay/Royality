@@ -1,4 +1,5 @@
 /** Client WebSocket nu : parle au serveur (ou triche) sans passer par src/net/client.ts. */
+import { PROTOCOL_VERSION } from '../../src/net/protocol.ts';
 import { WebSocket } from 'ws';
 import type { ClientMsg, ServerMsg } from '../../src/net/protocol.ts';
 import { until } from './harness.ts';
@@ -17,7 +18,7 @@ export class Raw {
   static async open(port: number, name: string, headers: Record<string, string> = {}): Promise<Raw> {
     const r = new Raw(port, headers);
     await until('ouverture', () => r.ws.readyState === 1 || r.closed !== null);
-    r.send({ t: 'hello', v: 1, name });
+    r.send({ t: 'hello', v: PROTOCOL_VERSION, name });
     return r;
   }
   send(m: ClientMsg): void { this.ws.send(JSON.stringify(m)); }

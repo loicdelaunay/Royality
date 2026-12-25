@@ -37,7 +37,7 @@ public final class MainActivity extends Activity {
     private FrameLayout root;
     private WebView web;
     private View offline;
-    private boolean failed;
+    private boolean failed, awake;
     private byte[] pending;
 
     @Override
@@ -118,7 +118,6 @@ public final class MainActivity extends Activity {
 
     /** Hors ligne : on retente toutes les quatre secondes, tant que l'application est à l'écran. */
     private final Runnable retry = () -> { if (failed && awake) load(); };
-    private boolean awake;
     private void again() { root.removeCallbacks(retry); root.postDelayed(retry, 4000); }
     private void load() { if (web.getUrl() == null || ours(Uri.parse(web.getUrl())) == null) web.loadUrl(HOME); else web.reload(); }
 

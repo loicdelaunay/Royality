@@ -36,5 +36,11 @@ jobs:
       - if: steps.v.outputs.neuve == 'oui'
         run: bash deploy/vps/paquet.sh paquet
       - if: steps.v.outputs.neuve == 'oui'
+        name: Application Android
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: bash android/build.sh paquet/royality.apk
+      - if: steps.v.outputs.neuve == 'oui'
         env: { V: '${{ steps.v.outputs.v }}' }
-        run: gh release create "v$V" paquet/royality.tar.gz paquet/version.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Royality $V" --generate-notes
+        run: gh release create "v$V" paquet/royality.tar.gz paquet/version.txt paquet/royality.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Royality $V" --generate-notes

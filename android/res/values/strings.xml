@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Royality</string>
+    <string name="offline_title">Pas de connexion</string>
+    <string name="offline_text">Le royaume a besoin d’internet pour s’ouvrir la première fois. Ensuite, le jeu solo marche aussi hors ligne.</string>
+    <string name="retry">Réessayer</string>
+    <string name="saved">Fichier enregistré</string>
+    <string name="not_saved">Le fichier n’a pas pu être enregistré</string>
+</resources>

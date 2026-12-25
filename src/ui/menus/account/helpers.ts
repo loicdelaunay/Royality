@@ -15,8 +15,17 @@ export const when = (ms: number): string => new Intl.DateTimeFormat(lang.value, 
 /** Page servie sans chiffrement à un autre appareil que celui du serveur. */
 export const isExposed = (l: Pick<Location, 'protocol' | 'hostname'> = location): boolean => l.protocol === 'http:' && !/^(localhost|(.+\.)?localhost|127(\.\d+){3}|\[::1\])$/.test(l.hostname);
 
+/** Pont de l'application Android (android/), absent d'un navigateur : sans lui, elle ne saurait pas enregistrer un fichier. */
+interface AndroidApp { save(name: string, type: string, base64: string): void }
 export function saveFile(content: Blob | string, name: string): void {
-  const url = URL.createObjectURL(typeof content === 'string' ? new Blob([content], { type: 'text/plain;charset=utf-8' }) : content), a = document.createElement('a');
+  const blob = typeof content === 'string' ? new Blob([content], { type: 'text/plain;charset=utf-8' }) : content, app = (globalThis as { RoyalityApp?: AndroidApp }).RoyalityApp;
+  if (app) {
+    const r = new FileReader();
+    r.onload = () => app.save(name, blob.type.split(';')[0] || 'application/octet-stream', String(r.result).split(',')[1] ?? '');
+    r.readAsDataURL(blob);
+    return;
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = name;
   document.body.append(a);
   a.click();

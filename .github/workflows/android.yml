@@ -1,0 +1,25 @@
+# Construit l'application Android et l'ouvre pour de vrai sur un téléphone émulé. Ne publie rien : c'est publier.yml qui joint l'APK.
+name: Essai Android
+on:
+  push:
+    branches: [main, claude/adoring-wozniak-69pvd9]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: bash android/build.sh sortie/royality.apk
+      - name: Ouvrir le jeu sur un téléphone émulé
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          bash android/essai.sh sortie/royality.apk sortie
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: essai-android, path: sortie, retention-days: 7 }

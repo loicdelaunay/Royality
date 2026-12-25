@@ -3,7 +3,7 @@ import { t } from '../../i18n/index.ts';
 import type { ISim } from '../../sim/api.ts';
 import type { Slot } from '../../sim/types.ts';
 import type { LineKind } from './alerts.ts';
-import { buildingName, researchName, unitName } from './names.ts';
+import { buildingName, edictName, itemName, researchName, unitName } from './names.ts';
 
 function subject(sim: ISim, slot: Slot, kind: LineKind, ref: string): string {
   switch (kind) {
@@ -16,6 +16,9 @@ function subject(sim: ISim, slot: Slot, kind: LineKind, ref: string): string {
     case 'recruitDone': case 'enemySighted': return unitName(ref);
     case 'researchDone': return researchName(ref);
     case 'flagDone': return t(`hud.flags.${ref}`);
+    case 'edictDone': return edictName(ref);
+    case 'itemGained': case 'itemDropped': return itemName(ref);
+    case 'questStarted': case 'questLost': return t(`hud.quest.${ref}`);
     case 'gift': return sim.state.players[Number(ref)]?.name ?? '';
     // Le palais, le percepteur, le trésor : la réplique dit déjà tout.
     default: return '';

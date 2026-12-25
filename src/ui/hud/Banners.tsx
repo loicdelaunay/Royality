@@ -66,7 +66,7 @@ export function Banners({ desk, onResults, onLeave }: { desk: NewsDesk; onResult
   const names = waited.join(', ');
   return (
     <div class="h-banners" aria-live="polite">
-      {paused && !hud.menu.value && (
+      {paused && !hud.menu.value && !hud.story.now.value?.hold && (
         <div class="h-banner sheet-night h-banner--pause" data-testid="paused"><strong>{t('hud.banner.paused')}</strong>{pauser && <span>{t('hud.banner.pausedBy', { name: pauser })}</span>}<Button tone="gold" size="s" icon="play" onClick={() => { session.paused.value = false; }}>{t('hud.banner.resume')}</Button></div>
       )}
       {net === 'reconnecting' && <div class="h-banner tag tag-seal"><i class="h-wait" />{t('hud.banner.reconnecting')}</div>}

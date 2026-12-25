@@ -68,7 +68,10 @@ for (const n of ['gold', 'attack', 'explore', 'defend', 'build', 'spells', 'hero
 /** Objets légendaires (à terre, en main et dans les fiches) et édits de l'arbre de recherche. */
 for (const i of ITEM_IDS) add({ id: `i/item_${i}`, kind: 'icon', width: 1, aspect: 1, cutout: true, team: false });
 for (const e of Object.values(DOCTRINES)) add({ id: `i/edict_${e.id}`, kind: 'icon', width: 1, aspect: 1, cutout: false, team: false, race: e.race });
-/** Campagne : carte du monde, vignette de chaque mission, visages. */
+/**
+ * Campagne : carte du monde, vignette de chaque mission, visages.
+ * s/campaign : l'écran y pose le chemin des missions (src/ui/menus/campaign/places.ts), de gauche à droite, un quart d'image par acte.
+ */
 add({ id: 's/campaign', kind: 'scene', width: 1, aspect: 16 / 9, cutout: false, team: false });
 for (const m of MISSIONS) add({ id: `s/${m.id}`, kind: 'scene', width: 1, aspect: 16 / 9, cutout: false, team: false, race: m.race });
 for (const p of ['rature', 'notary']) add({ id: `p/${p}`, kind: 'portrait', width: 1, aspect: 1, cutout: true, team: false });

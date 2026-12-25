@@ -5,7 +5,8 @@ import { pack, type PackItem } from '../../src/assets/placeholder/pack.ts';
 import { parsePath, polyPts, smooth, tubePts } from '../../src/assets/placeholder/path.ts';
 import { groupsFor, MAX_PAGES, missingGroups, PAGE_MAX, pagesFor, sizeOf, standIn, texturesFor, urlSize } from '../../src/assets/placeholder/plan.ts';
 import { cleanAtlas, finePages } from '../../src/assets/placeholder/remote.ts';
-import { BIOMES, RACES } from '../../src/sim/types.ts';
+import { ITEM_IDS } from '../../src/sim/content/index.ts';
+import { BIOMES, RACES, type RaceId } from '../../src/sim/types.ts';
 
 describe('rangement des pages', () => {
   it('ne superpose rien et garde les marges', () => {
@@ -28,7 +29,7 @@ describe('rangement des pages', () => {
 describe('plan de chargement', () => {
   it('tient en 8 pages au pire, à toutes les qualités', () => {
     for (const q of ['low', 'medium', 'high'] as const) for (const biome of BIOMES) {
-      const n = groupsFor({ races: RACES, biome }).reduce((a, g) => a + pack(g.ids.map((id) => sizeOf(id, q)), PAGE_MAX[q], PAGE_MAX[q]).length, 0);
+      const n = groupsFor({ races: RACES, biome, legends: true }).reduce((a, g) => a + pack(g.ids.map((id) => sizeOf(id, q)), PAGE_MAX[q], PAGE_MAX[q]).length, 0);
       expect(n, `${q} ${biome}`).toBeLessThanOrEqual(MAX_PAGES);
     }
   });
@@ -39,6 +40,16 @@ describe('plan de chargement', () => {
     for (const need of ['u/elf_blade', 'u/elf_blade_atk', 'u/sum_treant', 'b/elf_palace_3', 'b/lair_dragon_1', 'u/mon_dragon', 'd/snow_tree1', 'd/deposit', 'd/flag_attack', 'i/gold']) expect(ids).toContain(need);
     expect(texturesFor({ biome: 'snow' })).toHaveLength(8);
   });
+  it('ne charge l’encre, les bêtes et les objets que si la partie peut en avoir', () => {
+    const plan = (legends: boolean, races: readonly RaceId[] = ['elf']): string[] => groupsFor({ races, biome: 'snow', legends }).flatMap((g) => g.ids);
+    const need = ['u/ink_blot', 'u/ink_boss_atk', 'u/leg_owl', 'u/npc_notary', 'u/sum_whelp', 'b/quest_altar_1', 'b/quest_chest_1', 'b/lair_inkwell_1', ...ITEM_IDS.map((i) => `i/item_${i}`)];
+    for (const id of need) { expect(plan(true)).toContain(id); expect(plan(false), id).not.toContain(id); }
+    // Le grimoire à spirale lève des squelettes dans toutes les races ; sans légendes, ils restent aux Morts-vivants.
+    expect(plan(true)).toContain('u/sum_skeleton'); expect(plan(false)).not.toContain('u/sum_skeleton'); expect(plan(false, ['undead'])).toContain('u/sum_skeleton');
+    for (const legends of [true, false]) { const all = plan(legends, RACES); expect(new Set(all).size).toBe(all.length); }
+    // Les édits et les scènes sont des fichiers d'interface.
+    expect(plan(true, RACES).filter((id) => /^i\/edict_|^[sp]\//.test(id))).toEqual([]);
+  });
   it('réunit les restes quand l’atlas est partiel', () => {
     const groups = groupsFor({ races: ['human', 'dwarf'], biome: 'meadow' }), have = new Set(groups.flatMap((g) => g.ids).filter((id) => !['u/human_mage', 'b/dwarf_inn_1', 'd/meadow_bush'].includes(id)));
     expect(missingGroups(groups, have)).toEqual([{ key: 'rest', ids: ['u/human_mage', 'b/dwarf_inn_1', 'd/meadow_bush'] }]);
@@ -47,7 +58,7 @@ describe('plan de chargement', () => {
   });
   it('laisse toujours de la place aux pages d’un atlas partiel', () => {
     for (const q of ['low', 'medium', 'high'] as const) for (const biome of BIOMES) {
-      const groups = groupsFor({ races: RACES, biome }), one = new Set(groups.map((g) => g.ids[0]!));
+      const groups = groupsFor({ races: RACES, biome, legends: true }), one = new Set(groups.map((g) => g.ids[0]!));
       expect(pagesFor(missingGroups(groups, one), q), `${q} ${biome}`).toBeLessThan(MAX_PAGES);
     }
   });

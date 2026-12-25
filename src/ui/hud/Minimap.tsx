@@ -3,10 +3,20 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
 import { readStore, writeStore } from '../store.ts';
 import { Button } from '../kit/index.ts';
-import { MinimapPainter } from './minimap.ts';
-import { useHud, useSim } from './state.ts';
+import { objectiveSpot, questSpot } from './goals.ts';
+import { MinimapPainter, type Mark } from './minimap.ts';
+import { dropKnown } from './relics.ts';
+import { useHud, useSim, type HudState } from './state.ts';
 
 const KEY = 'royality.minimap';
+
+function marksOf(hud: HudState): Mark[] {
+  const { sim, slot } = hud, out: Mark[] = [];
+  for (const o of sim.state.scenario?.objectives ?? []) { const at = o.status === 'active' ? objectiveSpot(sim, o) : null; if (at) out.push({ ...at, k: o.main ? 'goal' : 'bonus' }); }
+  for (const q of sim.state.quests) out.push({ ...questSpot(sim, slot, q), k: 'quest' });
+  for (const d of sim.state.drops) if (dropKnown(sim, slot, d, hud.allSeeing)) out.push({ x: d.x, y: d.y, k: 'drop' });
+  return out;
+}
 
 export function Minimap(): JSX.Element {
   const hud = useHud();
@@ -35,7 +45,7 @@ export function Minimap(): JSX.Element {
       key = next; last = now;
       const sim = hud.sim;
       painter.paint({
-        sim, team: hud.team, reveal: hud.session.spectating.peek() || !sim.state.config.options.fog, now, footprint: foot, selection: hud.selection.peek(), pings: hud.pings,
+        sim, team: hud.team, reveal: hud.session.spectating.peek() || !sim.state.config.options.fog, now, footprint: foot, selection: hud.selection.peek(), pings: hud.pings, marks: marksOf(hud),
       });
     };
     raf = requestAnimationFrame(loop);

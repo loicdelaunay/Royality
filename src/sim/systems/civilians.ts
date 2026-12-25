@@ -3,6 +3,7 @@ import { RULES } from '../content/index.ts';
 import type { Building, Unit } from '../types.ts';
 import { engage } from './combat.ts';
 import { repairable, workOn } from './kingdom.ts';
+import { realmMod } from './mods.ts';
 import { approach, approachPoint, halt, type Move } from './move.ts';
 import { nearestFoe, nearestFoeBuilding } from './senses.ts';
 import { dist, distToBuilding } from './spatial.ts';
@@ -101,7 +102,7 @@ export function actCollector(w: World, u: Unit): void {
   }
   if (u.activity !== 'deliver' && u.activity !== 'goHome' && u.activity !== 'flee') return;
   if (!goInside(w, u)) return;
-  deposit(w, u, w.player(u.owner).race === 'human' ? RULES.humanTaxBonus : 1);
+  deposit(w, u, (w.player(u.owner).race === 'human' ? RULES.humanTaxBonus : 1) * realmMod(w, u.owner, 'tax'));
   u.thinkAt = w.tick + 8;
 }
 function deposit(w: World, u: Unit, mul: number): void {
@@ -119,7 +120,7 @@ export function actCaravan(w: World, u: Unit): void {
     const m = go(w, u, b, 1.1);
     if (m === 'moving') return;
     const from = w.buildings.get(u.home) ?? w.palace(u.owner);
-    if (m === 'arrived' && from) u.gold = Math.round(Math.max(RULES.caravanMinGold, dist(bCx(from), bCy(from), bCx(b), bCy(b)) * RULES.caravanGoldPerTile));
+    if (m === 'arrived' && from) u.gold = Math.round(Math.max(RULES.caravanMinGold, dist(bCx(from), bCy(from), bCx(b), bCy(b)) * RULES.caravanGoldPerTile) * realmMod(w, u.owner, 'caravan'));
     u.activity = 'deliver'; u.target = 0;
     return;
   }

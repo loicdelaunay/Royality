@@ -7,12 +7,17 @@ import { colorOf, isMine, type Ctx } from './ctx.ts';
 import { DECAL } from './fx/decals.ts';
 import type { Effects } from './fx/effects.ts';
 import type { Objects } from './fx/objects.ts';
+import { burst } from './fx/kit.ts';
+import { proclaim, rebirth, splat } from './fx/legendFx.ts';
+import { GOLD_COLOR } from './fx/numbers.ts';
+import type { Quests } from './fx/quests.ts';
+import type { Relics } from './fx/relics.ts';
 import { castSpell, useAbility } from './fx/spells.ts';
 import type { Speech } from './speech.ts';
-import type { Units } from './units.ts';
+import { isGrand, type Units } from './units.ts';
 import { clamp01, easeOutBounce } from './util.ts';
 
-export interface Systems { units: Units; buildings: Buildings; objects: Objects; fx: Effects; speech: Speech }
+export interface Systems { units: Units; buildings: Buildings; objects: Objects; fx: Effects; speech: Speech; relics: Relics; quests: Quests }
 
 const seen = (c: Ctx, x: number, y: number): boolean => (c.reveal || c.fog.visible(x, y)) && c.cam.sees(x, y, 3, 4);
 
@@ -36,6 +41,7 @@ export function handleEvent(c: Ctx, s: Systems, e: SimEvent): void {
     case 'unitDied': { const v = units.died(c, e.id, e.face); if (v?.onScreen) fx.death(c, e.type, e.owner, v.x, v.y, (UNITS[e.type]?.radius ?? 0) >= 0.6); break; }
     case 'unitSpawned': {
       const u = c.sim.unit(e.id);
+      if (u && isGrand(e.type)) { units.arrive(e.id); if (seen(c, u.x, u.y)) entrance(c, fx, e.type === 'ink_boss', u.x, u.y); break; }
       if (u && u.inside === 0 && seen(c, u.x, u.y)) { const q = fx.at(c, u.x, u.y, 0.15); q.spread = 0.25; q.speed = 0.7; q.up = 0.5; q.drag = 2; q.size = 0.26; q.grow = 1.6; q.life = 0.55; c.parts.emit('puffWhite', 4); }
       break;
     }
@@ -52,6 +58,8 @@ export function handleEvent(c: Ctx, s: Systems, e: SimEvent): void {
     }
     case 'buildingDestroyed':
       buildings.destroyed(c, e.id, e.x, e.y, e.type);
+      if (e.type === 'quest_altar') break;
+      if (e.type === 'quest_chest') { if (c.cam.sees(e.x, e.y, 3, 5)) chestBursts(c, fx, e.x, e.y); break; }
       if (seen(c, e.x, e.y)) { c.cam.shake(e.type.endsWith('_palace') ? 0.45 : 0.12); fx.word(c, 'crack', e.x + 1, e.y + 1, 2.2, e.type.endsWith('_palace') ? 1.8 : 1.1, true); }
       break;
     case 'gold': if (isMine(c, e.slot) ? c.cam.sees(e.x, e.y, 1, 2) : seen(c, e.x, e.y)) fx.gold(c, e.x, e.y, e.amount, e.slot === c.slot); break;
@@ -67,9 +75,27 @@ export function handleEvent(c: Ctx, s: Systems, e: SimEvent): void {
       if (start && seen(c, start.x, start.y)) { fx.boom(c, start.x, start.y, 3, true); fx.boom(c, start.x + 1, start.y - 1, 2, false); }
       break;
     }
+    // ── Légendes ──
+    case 'edictDone': {
+      const v = buildings.views.get(c.sim.state.players[e.slot]?.palace ?? 0);
+      if (v && v.seen && v.onScreen) proclaim(fx, v.ax, v.ay, v.top, colorOf(c, e.slot));
+      break;
+    }
+    case 'itemDropped': if (seen(c, e.x, e.y)) s.relics.dropped(c, fx, e.x, e.y); break;
+    case 'itemGiven': { const u = c.sim.unit(e.hero); if (u) s.relics.given(c, fx, e.slot, e.item, e.hero, seen(c, u.x, u.y)); break; }
+    case 'itemGained': if (e.item) s.relics.gained(c, fx, e.slot, e.item, e.x, e.y, seen(c, e.x, e.y)); break;
+    case 'itemReturned': s.relics.returned(c, fx, e.slot, e.item, e.x, e.y, seen(c, e.x, e.y)); break;
+    case 'rebirth': if (seen(c, e.x, e.y)) { units.casting(e.id); rebirth(c, fx, e.x, e.y); } break;
+    case 'questStarted': if (c.cam.sees(e.x, e.y, 3, 6)) s.quests.started(c, fx, e.kind, e.x, e.y); break;
+    case 'questEnded': if (c.cam.sees(e.x, e.y, 3, 6)) s.quests.ended(c, fx, e.slot, e.x, e.y); break;
+    case 'objective': {
+      const o = e.status === 'done' ? c.sim.state.scenario?.objectives.find((q) => q.id === e.id) : undefined;
+      if (o && o.x >= 0 && c.cam.sees(o.x, o.y, 1, 3)) { fx.confetti(c, o.x, o.y, 1.4, 30, 1.4); fx.rays(o.x, o.y, 2.4, 12, 1.2, GOLD_COLOR); }
+      break;
+    }
     case 'victory':
       if (e.team !== c.team) break;
-      for (let i = 0; i < 9; i++) fx.play(0.05, (k, t) => { if (t < 0.02) fx.confetti(k, k.cam.x + (Math.random() - 0.5) * 9, k.cam.y + (Math.random() - 0.5) * 9, 1.5, 36, 1.5); }, i * 0.35);
+      for (let i = 0; i < 9; i++) fx.after(i * 0.35, (k) => { fx.confetti(k, k.cam.x + (Math.random() - 0.5) * 9, k.cam.y + (Math.random() - 0.5) * 9, 1.5, 36, 1.5); });
       break;
     default: break;
   }
@@ -82,4 +108,22 @@ function ping(c: Ctx, fx: Effects, slot: number, x: number, y: number): void {
     const s = 0.95 * clamp01((2.4 - t) * 4), h = 1.4 * (1 - easeOutBounce(clamp01(t / 0.5)));
     k.over.put(k.atlas.get('bang'), x, y, 0.75 + h + Math.abs(Math.sin(t * 5)) * 0.12, s, s, 0, 0, 1, 1, 1, 1);
   });
+}
+
+/** Une bête tombe du ciel et fait trembler la table ; le Grand Pâté, lui, monte de sa flaque. */
+function entrance(c: Ctx, fx: Effects, ink: boolean, x: number, y: number): void {
+  if (ink) {
+    splat(c, fx, x, y, 4.4, 16); c.cam.shake(0.25);
+    for (let i = 0; i < 4; i++) fx.after(i * 0.3, (k) => { fx.shock(k, x, y, 3 + i, [0.25, 0.29, 0.38], 0.7); burst(k, fx, 'inkDrop', x, y, 2.4, 12, 0.4, 5, 11, 1.2); });
+    fx.after(1, (k) => { fx.word(k, 'splat', x, y, 5, 2.2, true); k.cam.shake(0.45); });
+    return;
+  }
+  fx.play(0.42, (k, t) => k.decals.put(DECAL.blot, x, y, 0.4 + t * 3.4, 0.4 + t * 3.4, 0, 0, 0, 0.17, 0.13, 0.09, 0.4 * (t / 0.42)));
+  fx.after(0.42, (k) => { k.cam.shake(0.38); dust(k, x, y, 2.6); fx.shock(k, x, y, 4, GOLD_COLOR, 0.8); fx.shock(k, x, y, 2.6, [0.66, 0.53, 0.37], 0.5); fx.word(k, 'boom', x, y, 3.6, 1.8, true); });
+  fx.play(5, (k, t) => { if (t > 0.42) k.decals.put(DECAL.image, x, y, 2.4, 2.4, x, 0, 0, 0.34, 0.25, 0.18, 0.85 * clamp01(5 - t), k.atlas.get('crack')); });
+}
+/** Le coffre cède : planches, pièces et lumière. */
+function chestBursts(c: Ctx, fx: Effects, x: number, y: number): void {
+  c.cam.shake(0.26); fx.word(c, 'crack', x, y, 2.6, 1.7, true); fx.shock(c, x, y, 3.6, GOLD_COLOR, 0.7);
+  burst(c, fx, 'splinter', x, y, 1.1, 16, 0.42, 5.5, 11, 1.4); burst(c, fx, 'coin', x, y, 1, 18, 0.3, 5, 10, 1.4); burst(c, fx, 'star', x, y, 1, 8, 0.4, 4, 9, 1.1); burst(c, fx, 'puffWhite', x, y, 1.4, 9, 0.5, 0.9, 0, 1);
 }

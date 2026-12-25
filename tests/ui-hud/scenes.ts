@@ -1,4 +1,6 @@
 /** Décors de départ pour la démo et les captures : chacun remplit un panneau différent. */
+import { MISSION } from '../../src/sim/scenario/meta.ts';
+import type { QuestKind } from '../../src/sim/types.ts';
 import type { MockSim } from './mock-sim.ts';
 
 export function dress(sim: MockSim, scene: string): void {
@@ -34,4 +36,31 @@ export function dress(sim: MockSim, scene: string): void {
     }
     sim.state.tick = 13800;
   }
+}
+
+/** Édits entamés, objets partout (trésor, héros, sol, ennemi), objectif disputé et quête personnelle. */
+export function dressLegends(sim: MockSim, kind: QuestKind = 'altar'): void {
+  dress(sim, 'mid');
+  const p = sim.player(0), race = p.race, heroes = sim.state.units.filter((u) => u.hero && u.owner === 0);
+  sim.building(p.palace)!.level = 2;
+  p.gold = 980;
+  p.doctrines.push(`${race}_wealth1`, `${race}_wealth2b`, `${race}_war1`);
+  p.relics.push('titan_hammer', 'mirror_shield');
+  Object.assign(heroes[0]!.hero!, { item: 'avalanche_horn', extraCd: [['avalanche', 140]] });
+  p.royalQuest = { kind: 'slay', need: 30, base: 12, bornAt: 0, item: 'golden_goose' };
+  sim.addDrop('phoenix_feather', 12, 47, 0);
+  const foe = sim.addUnit(1, 'undead_deathknight', 21, 57, 'raid');
+  foe.hero!.item = 'crown_storm';
+  sim.reveal();
+  sim.addQuest(kind, 'league_boots', 26, 46, kind === 'altar' ? [90, 140, 0] : [420, 610, 35]);
+  sim.step([]);
+}
+/** Une mission en cours : objectifs de tous les états, avec repères. */
+export function dressMission(sim: MockSim, id: string): void {
+  dress(sim, 'mid');
+  const m = MISSION[id]!, lair = sim.state.buildings.find((b) => b.owner < 0)!;
+  sim.state.scenario = {
+    id, fired: [], vars: {}, actors: {}, banned: [],
+    objectives: m.objectives.map((o, i) => ({ id: o.id, main: o.main, status: i === 0 ? 'done' : 'active', have: i, need: i === 1 ? 2 : i === 2 ? 5 : 1, until: i === m.objectives.length - 1 ? sim.state.tick + 1500 : 0, x: i === 1 ? 40 : -1, y: i === 1 ? 20 : -1, target: i === 2 ? lair.id : 0 })),
+  };
 }

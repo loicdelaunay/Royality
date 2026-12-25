@@ -1,12 +1,13 @@
 /**
  * Essai de bout en bout de l'écran de partie avec la VRAIE simulation, à la souris puis au doigt.
- *   node tests/ui-hud/e2e.cjs [http://127.0.0.1:8860] [dossier de captures] [real|mock]
+ *   node tests/ui-hud/e2e.cjs [http://127.0.0.1:8860] [dossier de captures] [real|mock] [partie|mission] [souris|doigt]
  * Il faut un serveur Vite ouvert sur la racine du projet (la page est dev/hud.html).
  */
 const { chromium } = require('playwright');
 const base = process.argv[2] ?? 'http://127.0.0.1:8860';
 const shots = process.argv[3];
-const viewKind = process.argv[4] ?? 'mock';
+const viewKind = process.argv[4] ?? 'mock', only = process.argv.slice(5);
+const wanted = (what) => { const set = only.filter((o) => (what === 'souris' || what === 'doigt' ? ['souris', 'doigt'] : ['partie', 'mission']).includes(o)); return !set.length || set.includes(what); };
 
 const fails = [];
 const check = (ok, what) => { console.log(`${ok ? 'ok ' : 'NON'}  ${what}`); if (!ok) fails.push(what); };
@@ -18,7 +19,7 @@ const state = (p) => p.evaluate(() => {
     tick: s.tick, gold: me.gold, spent: me.stats.goldSpent, winner: s.winner, alive: me.alive,
     mine: s.buildings.filter((b) => b.owner === 0).map((b) => ({ id: b.id, type: b.type, progress: b.progress, queue: b.queue.length })),
     heroes: s.units.filter((u) => u.owner === 0 && u.hero).map((u) => ({ id: u.id, activity: u.activity })), flags: s.flags.filter((f) => f.owner === 0).map((f) => ({ kind: f.kind, gold: f.gold })),
-    spells: me.stats.spellsCast,
+    spells: me.stats.spellsCast, edict: me.edict?.id ?? null, doctrines: [...me.doctrines],
   };
 });
 const spotFor = (p, type, size) => p.evaluate(([type, size]) => {
@@ -173,6 +174,30 @@ async function scenario(browser, mode, size, expose) {
   await p.evaluate(() => { window.session.speed.value = 3; });
   s = await until(p, (x) => x.heroes.length >= 1, 60000, say('le héros arrive'));
 
+  // ── Édits : choisir, proclamer, annuler, recommencer
+  if (await p.locator('[data-testid=selection]').count()) await press('.h-sel__btns button:last-child');
+  await p.evaluate(() => { window.session.speed.value = 1; });
+  if (touch) await press('[data-testid=act-edicts]'); else await p.keyboard.press('r');
+  await p.waitForSelector('[data-testid=edicts]');
+  const box = await p.locator('.h-tree__grid').evaluate((el) => ({ over: el.scrollWidth - el.clientWidth, right: el.getBoundingClientRect().right, w: innerWidth }));
+  check(box.over <= 1 && box.right <= box.w, say('l’arbre tient sans défilement horizontal'));
+  await press('[data-testid=edict-human_war1]');
+  check(await p.locator('[data-testid=edict-human_war2a]').getAttribute('data-state') === 'locked' && await p.locator('[data-testid=edict-human_war3]').getAttribute('data-state') === 'locked', say('les rangs suivants sont verrouillés'));
+  const before = (await state(p)).gold;
+  await press('[data-testid=proclaim]');
+  await p.waitForTimeout(500);
+  s = await state(p);
+  check(s.edict === 'human_war1' && s.gold <= before - 250, say('l’édit se prépare, payé d’avance'));
+  await shot('4b-edits');
+  await press('.h-decree__now .k-btn');
+  await p.waitForTimeout(500);
+  s = await state(p);
+  check(s.edict === null && s.gold >= before - 5, say('l’annuler le rembourse'));
+  await press('[data-testid=proclaim]');
+  if (touch) await press('.h-decree__x'); else await p.keyboard.press('r');
+  await p.evaluate(() => { window.session.speed.value = 3; });
+  s = await until(p, (x) => x.doctrines.includes('human_war1'), 40000, say('il est proclamé'));
+
   // ── Prime d'exploration, assez grasse pour être suivie
   if (await p.locator('[data-testid=selection]').count()) await press('.h-sel__btns button:last-child');
   if (touch) await press('[data-testid=act-flags]'); else await p.keyboard.press('f');
@@ -252,11 +277,79 @@ async function scenario(browser, mode, size, expose) {
   await ctx.close();
 }
 
+/** Première mission de campagne, du dialogue d'ouverture au rideau, avec un objet du reliquaire confié en route. */
+async function mission(browser, mode, size) {
+  const touch = mode === 'doigt', say = (s) => `[mission, ${mode}] ${s}`;
+  const ctx = await browser.newContext({ viewport: size, hasTouch: touch, isMobile: touch });
+  const p = await ctx.newPage(), errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  const press = (sel) => (touch ? p.tap(sel) : p.click(sel));
+  const shot = (n) => (shots ? p.screenshot({ path: `${shots}/${mode}-m-${n}.png` }) : undefined);
+  const read = () => p.evaluate(() => { const st = window.session.sim.state; return { tick: st.tick, winner: st.winner, goals: st.scenario.objectives.map((o) => [o.id, o.status]), relics: st.players[0].relics.length, bearer: st.units.some((u) => u.owner === 0 && u.hero?.item) }; });
+  const heard = [];
+  const keyOf = () => p.locator('.h-talk').getAttribute('data-key', { timeout: 200 }).catch(() => null);
+  /** Tourne les pages jusqu'au bout, en notant chaque réplique. */
+  const skip = async () => { for (let i = 0; i < 12; i++) { const k = await keyOf(); if (!k) return; heard.push(k); await press('.h-talk .k-btn--gold'); await p.waitForTimeout(150); } };
+  try {
+    await p.goto(`${base}/dev/hud.html?mission=m01&level=story&relic=titan_hammer&view=${viewKind}`);
+    await p.waitForSelector('.h-talk--hold', { timeout: 120000 });
+    const t0 = (await read()).tick;
+    await p.waitForTimeout(700);
+    check((await read()).tick === t0, say('le dialogue d’ouverture arrête le temps'));
+    await shot('1-ouverture');
+    await skip();
+    await p.waitForTimeout(500);
+    check((await read()).tick > t0 && await p.locator('.h-talk').count() === 0, say('il se passe, et la partie part'));
+    check(await p.locator('[data-testid=goal-mission]').count() === 1 && await p.locator('[data-testid=act-edicts]').count() === 0, say('feuille d’objectifs, et pas encore d’édits'));
+    await p.evaluate(() => {
+      const { session } = window, { sim } = session, h = sim.building(sim.player(0).palace);
+      session.speed.value = 3;
+      for (let r = 4; r < 10; r++) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (sim.canPlace(0, 'human_guild1', h.x + dx, h.y + dy).ok) { session.send({ t: 'build', type: 'human_guild1', x: h.x + dx, y: h.y + dy }); return; }
+    });
+    let given = false, hush = false;
+    for (let i = 0; i < 70; i++) {
+      await p.evaluate(() => {
+        const { session } = window, { sim } = session;
+        for (let k = 0; k < 20; k++) session.advance(250);
+        for (const b of sim.state.buildings) if (b.owner === 0 && b.type === 'human_guild1' && sim.canRecruit(0, b.id).ok) session.send({ t: 'recruit', id: b.id });
+        const prey = sim.state.buildings.find((b) => b.owner < 0) ?? sim.state.units.find((u) => u.owner < 0 && sim.isVisible(0, u.x, u.y));
+        if (prey && !sim.state.flags.length && sim.player(0).gold > 300) session.send({ t: 'flag', kind: 'attack', x: 1, y: 1, target: prey.id, gold: 300 });
+      });
+      await p.waitForTimeout(260);
+      const talk = await keyOf();
+      if (talk) { if (/outro/.test(talk)) { hush = await p.evaluate(() => window.session.paused.value); await shot('3-fin'); } await skip(); continue; }
+      if (!given && await p.locator('[data-testid=reveal]').count()) {
+        await p.waitForTimeout(900);
+        await shot('2-objet');
+        await press('.h-reveal__go');
+        await press('[data-testid=give] .k-btn--gold');
+        await p.waitForTimeout(400);
+        given = (await read()).bearer;
+        if (await p.locator('.h-drawer').count()) await press('.h-drawer__head button');
+      }
+      if (await p.locator('[data-testid=mission-end]').count()) break;
+    }
+    const s = await read();
+    check(given, say('l’objet du reliquaire se confie dès qu’un héros est là'));
+    check(['guild', 'flag', 'blot', 'outro'].every((d) => heard.some((h) => h.includes(`.${d}.`))), say(`les dialogues s’enchaînent (${heard.length})`));
+    check(hush, say('le mot de la fin arrête le temps'));
+    check(s.winner === 0 && s.goals.filter(([id]) => id !== 'quick' && id !== 'no_loss').every(([, st]) => st === 'done'), say('mission gagnée'));
+    await p.waitForTimeout(1800);
+    await shot('4-rideau');
+    check(await p.locator('.h-stars .on').count() >= 1 && await p.locator('[data-testid=mission-reward]').count() === 1, say('étoiles et objet gagné'));
+    await press('.h-end__foot .k-btn--l');
+    check(await p.title() === 'next', say('« Mission suivante » répond'));
+    check(errors.length === 0, say(`aucune erreur ${errors.slice(0, 3).join(' | ')}`));
+  } catch (e) { await shot('echec'); check(false, say(`interrompu : ${e.message.split('\n').slice(0, 3).join(' ')}`)); }
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch(viewKind === 'real' ? { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {});
   try {
-    await play(browser, 'souris', { width: 1440, height: 900 });
-    await play(browser, 'doigt', { width: 844, height: 390 });
+    for (const [what, run] of [['partie', play], ['mission', mission]]) for (const [mode, width, height] of [['souris', 1440, 900], ['doigt', 844, 390]]) {
+      if (wanted(what) && wanted(mode)) await run(browser, mode, { width, height });
+    }
   } finally { await browser.close(); }
   console.log(fails.length ? `\n${fails.length} échec(s)` : '\nTout passe.');
   process.exit(fails.length ? 1 : 0);

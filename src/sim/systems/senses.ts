@@ -1,6 +1,7 @@
 /** Perception : ennemis visés, rapport de force autour d'un point. */
 import type { Building, EntityId, Slot, Unit } from '../types.ts';
 import { targetable } from './combat.ts';
+import { wallOf } from './mods.ts';
 import { dist, distToBuilding } from './spatial.ts';
 import { bCx, bCy, bDef, buildingStrength, strength, unitDef } from './stats.ts';
 import type { World } from './world.ts';
@@ -48,7 +49,7 @@ export function balance(w: World, x: number, y: number, r: number, slot: Slot, e
   }
   for (const b of w.nearBuildings(x, y, r, blds)) {
     const a = bDef(b).attack?.[b.level - 1];
-    if (!a || distToBuilding(x, y, b) > a.range) continue;
+    if (!a || distToBuilding(x, y, b) > a.range + wallOf(b).range) continue;
     if (w.ally(b.owner, slot)) out.friend += buildingStrength(b); else out.foe += buildingStrength(b);
   }
   return out;

@@ -1,0 +1,52 @@
+/** Textes : écran de campagne et reliquaire. Titres, situations et objectifs des missions sont dans src/i18n/content. */
+import type { Entries } from '../../../i18n/content/kit.ts';
+
+export const campaign: Entries = {
+  'camp.title': ['Campagne', 'Campaign'],
+  'camp.map': ['Les douze missions', 'The twelve missions'],
+  'camp.act': ['Acte {n}', 'Act {n}'],
+  'camp.mission': ['Mission {n}', 'Mission {n}'],
+  'camp.toPlay': ['À jouer', 'Ready to play'],
+  'camp.locked': ['Verrouillée', 'Locked'],
+  'camp.lockedWhy': ['Réussissez la mission {n} pour ouvrir celle-ci.', 'Complete mission {n} to unlock this one.'],
+  'camp.stars': ['Étoiles : {n} sur {max}', 'Stars: {n} out of {max}'],
+  'camp.starsAll': ['Étoiles de la campagne : {n} sur {max}', 'Campaign stars: {n} out of {max}'],
+  'camp.prepare': ['Préparer', 'Prepare'],
+  'camp.backToMap': ['Retour à la carte', 'Back to the map'],
+
+  'camp.level': ['Difficulté', 'Difficulty'],
+  'camp.levelOf': ['{n} sur 10', '{n} out of 10'],
+  'camp.people': ['Vous jouez', 'You play'],
+  'camp.length': ['Durée', 'Length'],
+  'camp.minutes': ['environ {n} min', 'about {n} min'],
+  'camp.win': ['Réussir la mission', 'Complete the mission'],
+  'camp.starDone': ['Étoile gagnée.', 'Star earned.'],
+  'camp.starOpen': ['Étoile à gagner.', 'Star to earn.'],
+  'camp.reward': ['À gagner : {name}', 'To win: {name}'],
+  'camp.rewardGot': ['Déjà au reliquaire : {name}', 'Already in the reliquary: {name}'],
+
+  'camp.difficulty': ['Réglage', 'Setting'],
+  'camp.diff.story': ['Conte', 'Story'],
+  'camp.diff.storyHint': ['Ennemis affaiblis d\'un quart, rivaux moins malins.', 'Enemies a quarter weaker, rivals less clever.'],
+  'camp.diff.normal': ['Normal', 'Normal'],
+  'camp.diff.normalHint': ['Ni coup de pouce, ni coup bas.', 'No helping hand, no dirty tricks.'],
+  'camp.diff.heroic': ['Héroïque', 'Heroic'],
+  'camp.diff.heroicHint': ['Ennemis plus forts de 30 %, rivaux plus malins.', 'Enemies 30% stronger, rivals cleverer.'],
+  'camp.relic': ['Relique à emporter', 'Relic to bring'],
+  'camp.relicNone': ['Aucune', 'None'],
+  'camp.relicEmpty': ['Première victoire, première relique : vous pourrez l\'emporter dans la mission suivante.', 'First victory, first relic: you can bring it along on the next mission.'],
+
+  'camp.launch': ['Lancer la mission', 'Start the mission'],
+  'camp.resume': ['Reprendre à {min} min', 'Resume at {min} min'],
+  'camp.resumeShort': ['Reprendre', 'Resume'],
+  'camp.restart': ['Recommencer', 'Start over'],
+  'camp.replaceTitle': ['Abandonner la mission en cours ?', 'Drop the mission in progress?'],
+  'camp.replace': ['Votre sauvegarde (« {name} », {min} min) sera remplacée. Vos étoiles et vos reliques restent.', 'Your save (“{name}”, {min} min) will be replaced. Your stars and relics stay.'],
+
+  'camp.relics': ['Reliquaire', 'Reliquary'],
+  'camp.relicCount': ['{n} sur {max}', '{n} of {max}'],
+  'camp.relicMissing': ['Relique inconnue', 'Unknown relic'],
+  'camp.relicFrom': ['Mission\u00a0{n}', 'Mission\u00a0{n}'],
+  'camp.relicWin': ['On la gagne en réussissant la mission {n}, « {name} ».', 'Win it by completing mission {n}, “{name}”.'],
+  'camp.relicsHow': ['Avant chaque mission, vous pouvez emporter une relique. Vous la confierez à un héros une fois sur place.', 'Before each mission you may bring one relic. You give it to a hero once you are there.'],
+};

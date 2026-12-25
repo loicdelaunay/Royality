@@ -18,7 +18,12 @@ export interface SpriteLibrary {
   texture(id: string): PageImage;
   dispose(): void;
 }
-export interface LoadOptions { races: readonly RaceId[]; biome: BiomeId; quality: 'low' | 'medium' | 'high'; onProgress?: (p: number) => void }
+export interface LoadOptions {
+  races: readonly RaceId[]; biome: BiomeId; quality: 'low' | 'medium' | 'high';
+  /** Campagne, ou objectifs légendaires permis : charge aussi l'encre, les bêtes, les lieux et les objets à terre. */
+  legends?: boolean;
+  onProgress?: (p: number) => void;
+}
 export type LoadSprites = (opts: LoadOptions) => Promise<SpriteLibrary>;
 /**
  * Pour l'UI (<img src>) : URL d'une image du catalogue (icône, portrait, scène, bâtiment du menu...), avec repli dessiné en code.

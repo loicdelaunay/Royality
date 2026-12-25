@@ -22,6 +22,8 @@ export interface ButtonProps {
   title?: string;
   describedBy?: string;
   autoFocus?: boolean;
+  /** Repère pour les essais. */
+  testId?: string;
   onClick?: (e: TargetedMouseEvent<HTMLButtonElement>) => void;
 }
 export function Button(p: ButtonProps): JSX.Element {
@@ -30,7 +32,7 @@ export function Button(p: ButtonProps): JSX.Element {
   return (
     <button type={p.type ?? 'button'} class={cls} disabled={p.disabled} aria-disabled={p.softDisabled ? 'true' : undefined}
       aria-label={p.label} aria-pressed={p.pressed} aria-expanded={p.expanded} aria-describedby={p.describedBy} title={p.title ?? (p.iconOnly ? p.label : undefined)}
-      autoFocus={p.autoFocus} onClick={p.onClick}>
+      autoFocus={p.autoFocus} data-testid={p.testId} onClick={p.onClick}>
       {p.icon && <Glyph name={p.icon} />}
       {!p.iconOnly && p.children !== undefined && <span class="k-btn__label">{p.children}</span>}
     </button>

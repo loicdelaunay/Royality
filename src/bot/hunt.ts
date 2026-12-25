@@ -34,7 +34,8 @@ export function hunt(r: Realm): void {
   const px = bCx(r.palace), py = bCy(r.palace), reach = 24 + tick / 500;
   let best: Sighting | null = null, score = 0;
   for (const k of r.mem.known) {
-    if (k.owner >= 0 || shunned(r.mem, `l${k.id}`)) continue;
+    // Autels et coffres sont neutres aussi, mais ce ne sont pas des tanières.
+    if (k.owner >= 0 || !LAIRS[k.type] || shunned(r.mem, `l${k.id}`)) continue;
     const x = midX(k), y = midY(k), d = dist(x, y, px, py), p = lairPower(r, k.type), info = LAIRS[k.type]!;
     if (d > reach || army < p * (prof.tactics ? w.huntOdds : 1.8) || r.flags.some((f) => f.target === k.id)) continue;
     const s = 30 - d * 0.6 + info.reward * 0.02 + (threatensVein(r, x, y) ? 14 : 0) - (p / Math.max(1, army)) * 12;

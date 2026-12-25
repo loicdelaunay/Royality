@@ -15,6 +15,7 @@ export const ANCHOR_Y = 0.935;
 
 /** Hauteur en pixels à la qualité moyenne. */
 function baseHeight(s: SpriteSpec): number {
+  if (s.id.startsWith('i/item_')) return 128;
   if (s.kind === 'building') return s.aspect < 0.8 ? 320 : s.width >= 4.5 ? 480 : s.width > 3 ? 300 : 230;
   if (s.kind === 'unit') return s.width > 3 ? 420 : s.width > 2 ? 280 : s.width > 1.5 ? 200 : s.width > 1.1 ? 176 : 150;
   if (s.kind === 'decor') return Math.round(Math.min(250, Math.max(110, (s.width * 112) / s.aspect)));
@@ -26,12 +27,20 @@ export function sizeOf(id: string, q: Quality): PackItem {
   return { id, w: Math.round(h * s.aspect), h };
 }
 
-/** Groupes de découpes utiles à la partie : une race = une page, neutres et petites icônes, décors du biome. */
-export function groupsFor(opts: Pick<LoadOptions, 'races' | 'biome'>): Group[] {
-  const races = [...new Set(opts.races)], out: Group[] = [];
+/**
+ * Page des légendes : encre, bêtes, lieux d'objectif, objets à terre. La chaîne d'images (tools/assets/process.ts) suit le même découpage.
+ * Le squelette en est : le grimoire à spirale en lève même dans une partie sans Morts-vivants.
+ */
+const LEGEND = /^(u\/(ink_|leg_|npc_|sum_whelp|sum_skeleton)|b\/(quest_|lair_inkwell)|i\/item_)/;
+export const isLegend = (s: Pick<SpriteSpec, 'id'>): boolean => LEGEND.test(s.id);
+
+/** Groupes de découpes utiles à la partie : une race = une page, neutres et petites icônes, légendes si la partie peut en avoir, décors du biome. */
+export function groupsFor(opts: Pick<LoadOptions, 'races' | 'biome' | 'legends'>): Group[] {
+  const races = [...new Set(opts.races)], out: Group[] = [], apart = (s: SpriteSpec): boolean => opts.legends === true && isLegend(s);
   const pick = (f: (s: SpriteSpec) => boolean): string[] => CATALOG.filter(f).map((s) => s.id);
-  for (const r of races) out.push({ key: r, ids: pick((s) => s.race === r && (s.kind === 'building' || s.kind === 'unit' || s.id.startsWith('ui/emblem'))) });
-  out.push({ key: 'neutral', ids: pick((s) => !s.race && !s.biome && (s.kind === 'building' || s.kind === 'unit' || s.kind === 'decor' || (s.kind === 'icon' && s.cutout))) });
+  for (const r of races) out.push({ key: r, ids: pick((s) => s.race === r && !apart(s) && (s.kind === 'building' || s.kind === 'unit' || s.id.startsWith('ui/emblem'))) });
+  out.push({ key: 'neutral', ids: pick((s) => !s.race && !s.biome && !isLegend(s) && (s.kind === 'building' || s.kind === 'unit' || s.kind === 'decor' || (s.kind === 'icon' && s.cutout))) });
+  if (opts.legends) out.push({ key: 'legends', ids: pick(isLegend) });
   out.push({ key: `decor_${opts.biome}`, ids: pick((s) => s.kind === 'decor' && s.biome === opts.biome) });
   return out;
 }

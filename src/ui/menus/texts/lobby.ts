@@ -104,6 +104,8 @@ export const lobby: Entries = {
   'lobby.monsters.high': ['Nombreux', 'Many'],
   'lobby.fog': ['Brouillard de guerre', 'Fog of war'],
   'lobby.fogHint': ['Sans lui, toute la carte est visible.', 'Without it the whole map is visible.'],
+  'lobby.legends': ['Objets légendaires', 'Legendary items'],
+  'lobby.legendsHint': ['À gagner par des objectifs disputés et des quêtes.', 'Won through contested objectives and quests.'],
   'lobby.hostOnly': ['L\'hôte choisit la carte et les règles.', 'The host picks the map and the rules.'],
 
   'lobby.code': ['Code de la partie', 'Game code'],

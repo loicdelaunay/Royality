@@ -7,7 +7,7 @@ import type { SimEvent } from '../../sim/types.ts';
 import { expose } from '../debug.ts';
 import { settings, type Quality } from '../store.ts';
 import type { NewsDesk } from './Banners.tsx';
-import { teamHex } from './names.ts';
+import { itemName, teamHex, unitLabel } from './names.ts';
 import type { HudState } from './state.ts';
 
 export interface ViewOptions { quality: Quality; onProgress: (p: number) => void }
@@ -23,7 +23,8 @@ async function startAudio(hud: HudState, view: GameView): Promise<Audio | null> 
     m.audio.voicedByUi = true;
     const game = m.createGameAudio(hud.session, view);
     hud.audio = m.audio;
-    return { dispose: () => { hud.audio = null; game.dispose(); } };
+    hud.story.voice((l) => m.audio.line(l.key), () => m.audio.stopVoice());
+    return { dispose: () => { hud.audio = null; hud.story.speak = hud.story.hush = null; game.dispose(); } };
   } catch (e) {
     // Le son est un plus : son échec ne doit jamais empêcher de jouer.
     console.warn('audio indisponible', e);
@@ -73,8 +74,10 @@ export class Stage {
     // Relevé de l'UI, ~5 fois par seconde. `untracked` : ce relevé lit et écrit beaucoup d'autres signaux.
     this.undo.push(effect(() => { void session.uiTick.value; untracked(() => { const now = performance.now(); hud.tick(now); desk.tick(now); }); }));
     this.undo.push(effect(() => { view.setQuality(settings.quality.value); }));
+    this.undo.push(effect(() => { view.setResolution(settings.autoRes.value, settings.resolution.value); }));
 
-    if (session.sim.state.tick < 50 && !session.spectating.peek()) {
+    // En campagne, le dialogue d'ouverture tient lieu de mot d'accueil.
+    if (session.sim.state.tick < 50 && !session.sim.state.scenario && !session.spectating.peek()) {
       const hello = window.setTimeout(() => hud.queue.push({ kind: 'welcome', x: -1, y: -1, ref: '' }, performance.now()), 1400);
       this.undo.push(() => clearTimeout(hello));
     }
@@ -119,14 +122,27 @@ export class Stage {
     const { hud, desk } = this;
     const me = hud.slot, now = performance.now();
     const watching = hud.session.spectating.peek();
+    hud.story.events(list, now);
+    if (!watching) hud.treasury.events(list, me);
     for (const e of list) {
       if (e.t === 'alert' && e.slot === me && !watching) hud.queue.push(e, now);
       else if (e.t === 'buildingDestroyed' && e.owner === me && !watching && this.isLoss()) { hud.queue.push({ kind: 'buildingLost', x: e.x, y: e.y, ref: e.type }, now); hud.play('alert.bad'); }
       else if (e.t === 'rejected' && e.slot === me) hud.toast(`hud.reject.${e.reason}`, 'bad', undefined, true); // le son est déjà joué par l'audio
       else if (e.t === 'ping' && (e.slot === me || hud.sim.isAlly(me, e.slot))) { hud.pings.push({ x: e.x, y: e.y, slot: e.slot, at: now }); hud.queue.last = { x: e.x, y: e.y }; }
+      else if ((e.t === 'itemGiven' || e.t === 'itemReturned') && !watching) this.found(e);
       else if (e.t === 'buildingPlaced' && e.owner === me && hud.sim.building(e.id)?.progress === 0) hud.placed(e.id);
     }
     desk.events(list, now);
+  }
+
+  /** Un objet change de mains sans que le joueur l'ait demandé : ramassé par un des siens, rendu par le pigeon, ou pris sous ses yeux. */
+  private found(e: Extract<SimEvent, { t: 'itemGiven' | 'itemReturned' }>): void {
+    const { hud } = this, item = itemName(e.item);
+    if (e.t === 'itemReturned') { if (e.slot === hud.slot) hud.toast('hud.item.back', 'good', { item }); return; }
+    const u = hud.sim.unit(e.hero);
+    if (e.slot === hud.slot && hud.treasury.sent === e.item) hud.treasury.sent = null;
+    else if (u && e.slot === hud.slot) hud.toast('hud.item.picked', 'good', { hero: unitLabel(u), item });
+    else if (u && !hud.sim.isAlly(e.slot, hud.slot) && hud.sim.isVisible(hud.team, u.x, u.y)) hud.toast('hud.item.taken', 'bad', { name: hud.sim.player(e.slot).name, item });
   }
 
   /** Une démolition voulue fait le même bruit qu'une perte ; seules les pertes entrent dans les statistiques. */

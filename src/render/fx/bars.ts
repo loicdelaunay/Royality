@@ -9,7 +9,8 @@ import { send, stream, type Stream } from '../stream.ts';
 
 const STRIDE = 12;
 const CAP = 400;
-export const BAR = { life: 0, build: 1, none: 2 } as const;
+/** boss : large, en rouge sceau, entaillée aux tiers. chip : bout de couleur plein, à la couleur donnée. */
+export const BAR = { life: 0, build: 1, none: 2, boss: 3, chip: 4 } as const;
 
 const VERT = /* glsl */ `
 precision highp float;
@@ -54,7 +55,7 @@ void main() {
   vec4 o = vec4(0.0);
   float h = vBar.y, r = max(h * 1.45, 8.6);
   vec2 q = vPx - vec2(-vBar.x * 0.5 - (vBar.x > 0.0 ? r * 0.6 : 0.0), 0.0);
-  bool bar = vBar.w < 1.5, badge = vTeam.a > 0.5;
+  bool boss = vBar.w > 2.5 && vBar.w < 3.5, chip = vBar.w > 3.5, bar = vBar.w < 1.5 || boss || chip, badge = vTeam.a > 0.5;
   // Une seule ombre franche pour la languette et la pastille.
   vec2 half2 = vec2(vBar.x, h) * 0.5 + 0.6;
   float sh = 0.0;
@@ -66,9 +67,14 @@ void main() {
     over(o, PAPER, on(box(vPx, half2, h * 0.35)));
     vec2 in2 = half2 - 1.6;
     float v = vBar.z, x = -in2.x + 2.0 * in2.x * v, d = max(box(vPx, in2, h * 0.2), vPx.x - x);
-    vec3 c = vBar.w > 0.5 ? vec3(0.88, 0.65, 0.15) : v > 0.6 ? vec3(0.45, 0.60, 0.29) : v > 0.3 ? vec3(0.88, 0.56, 0.16) : vec3(0.75, 0.24, 0.18);
-    over(o, vec3(0.83, 0.77, 0.66), on(box(vPx, in2, h * 0.2)));
+    vec3 c = chip ? vTeam.rgb : boss ? vec3(0.72, 0.22, 0.17) : vBar.w > 0.5 ? vec3(0.88, 0.65, 0.15) : v > 0.6 ? vec3(0.45, 0.60, 0.29) : v > 0.3 ? vec3(0.88, 0.56, 0.16) : vec3(0.75, 0.24, 0.18);
+    over(o, boss ? vec3(0.36, 0.27, 0.22) : vec3(0.83, 0.77, 0.66), on(box(vPx, in2, h * 0.2)));
     over(o, c, on(d));
+    if (boss) {
+      // Un reflet clair, et deux entailles : les colères d'une bête se comptent par tiers.
+      over(o, vec3(0.86, 0.42, 0.33), on(max(d, vPx.y + in2.y * 0.35)));
+      over(o, PAPER, on(max(box(vPx, in2, 0.0), abs(abs(vPx.x) - in2.x / 3.0) - 0.8)));
+    }
   }
   if (badge) {
     // Pastille crème cerclée de la couleur du royaume, chiffre foncé : lisible quelle que soit cette couleur.

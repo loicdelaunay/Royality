@@ -103,7 +103,8 @@ describe('vie d’une vraie partie', () => {
     for (let i = 0; i < 9000; i++) {
       s.step(s.state.players.flatMap((p) => steward(s, p.slot)));
       for (const e of s.drainEvents()) {
-        if (e.t !== 'speech' || e.kind === 'recruited' || e.kind === 'resurrected') continue;
+        // Trois bulles passent d'office : l'arrivée, le retour d'outre-tombe et l'objet qu'on lui confie.
+        if (e.t !== 'speech' || e.kind === 'recruited' || e.kind === 'resurrected' || e.kind === 'item') continue;
         expect(i - (spoke.get(e.id) ?? -999)).toBeGreaterThanOrEqual(120); spoke.set(e.id, i);
       }
       for (const u of s.state.units) {

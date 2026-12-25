@@ -2,9 +2,9 @@
 import type { MusicId } from '../assets/catalog.ts';
 import type { GameSession, GameView } from '../game/contracts.ts';
 import { ABILITIES, BUILDINGS, SPELLS, UNITS } from '../sim/content/index.ts';
-import type { AbilityDef, AlertKind, DamageType, ProjectileKind, RaceId, SimEvent, Slot, SpellDef } from '../sim/types.ts';
+import type { AbilityDef, AbilityId, AlertKind, DamageType, ProjectileKind, RaceId, SimEvent, Slot, SpellDef, Unit, UnitTypeId } from '../sim/types.ts';
 import { audio } from './core.ts';
-import { BattleMeter, hear } from './gates.ts';
+import { BattleMeter, BossMeter, hear } from './gates.ts';
 import type { SfxName } from './recipes.ts';
 
 const SHOT: Record<ProjectileKind, SfxName> = {
@@ -12,17 +12,25 @@ const SHOT: Record<ProjectileKind, SfxName> = {
 };
 const HIT: Record<DamageType, SfxName> = { blade: 'hit.blade', pierce: 'hit.pierce', blunt: 'hit.blunt', magic: 'hit.magic', siege: 'hit.siege' };
 /** Jingle et délai minimum (ms) avant de le rejouer pour une même nature d'alerte. */
-const ALERT: Record<AlertKind, { sfx: SfxName; every: number }> = {
+const ALERT: Record<AlertKind, { sfx: SfxName | null; every: number }> = {
   palaceAttacked: { sfx: 'alert.danger', every: 12000 }, monsterRaid: { sfx: 'alert.danger', every: 12000 },
   buildingAttacked: { sfx: 'alert.bad', every: 12000 }, allyAttacked: { sfx: 'alert.bad', every: 15000 },
   heroDied: { sfx: 'alert.bad', every: 4000 }, collectorKilled: { sfx: 'alert.bad', every: 4000 },
-  edictDone: { sfx: 'research', every: 0 }, itemGained: { sfx: 'levelup', every: 0 }, itemDropped: { sfx: 'alert.info', every: 2000 },
-  questStarted: { sfx: 'alert.info', every: 0 }, questLost: { sfx: 'alert.bad', every: 0 },
+  // Les événements du même nom ont leur propre son : l'alerte porte seulement la voix du conseiller.
+  edictDone: { sfx: null, every: 0 }, itemGained: { sfx: null, every: 0 }, itemDropped: { sfx: 'alert.bad', every: 2000 },
+  questStarted: { sfx: null, every: 0 }, questLost: { sfx: 'quest.lost', every: 0 },
   notEnoughGold: { sfx: 'ui.error', every: 800 }, enemySighted: { sfx: 'alert.info', every: 20000 },
   recruitDone: { sfx: 'alert.info', every: 2500 }, buildDone: { sfx: 'alert.good', every: 2500 }, upgradeDone: { sfx: 'alert.good', every: 2500 },
   flagDone: { sfx: 'alert.good', every: 2500 }, resurrectDone: { sfx: 'alert.good', every: 2500 }, researchDone: { sfx: 'research', every: 1500 },
   gift: { sfx: 'gift', every: 1500 },
 };
+/** Pouvoirs de légende : un timbre propre à chacun. */
+const POWER: Partial<Record<AbilityId, SfxName>> = {
+  storm_call: 'power.storm', titan_blow: 'power.titan', league_leap: 'power.leap', mirror_wall: 'power.mirror', spiral_call: 'power.graves', time_stop: 'power.time', hatch: 'power.hatch',
+  kings_call: 'power.banner', fang_drain: 'power.fang', avalanche: 'power.avalanche', miracle: 'power.miracle', leaf_storm: 'power.leaves', stone_heart: 'power.stone', raise_many: 'power.graves',
+  ink_spit: 'ink.splat', ink_wave: 'ink.wave',
+};
+const VOICE: Record<UnitTypeId, SfxName> = { leg_boar: 'beast.roar', leg_owl: 'beast.hoot', leg_knight: 'beast.clank', ink_boss: 'ink.boss' };
 const SCHOOL: Record<RaceId, SfxName> = { human: 'spell.human', elf: 'spell.elf', dwarf: 'spell.dwarf', undead: 'spell.undead' };
 /** Deuxième couche d'un sort ou d'une capacité, selon ce qu'il fait. */
 function effectSound(e: SpellDef['effect'] | AbilityDef['effect']): SfxName | null {
@@ -41,7 +49,7 @@ function effectSound(e: SpellDef['effect'] | AbilityDef['effect']): SfxName | nu
 export function createGameAudio(session: GameSession, view: GameView): { dispose(): void } {
   const slot = session.localSlot, me = session.sim.player(slot), race = me.race, team = me.team;
   const calm: MusicId = `${race}_calm`, battle: MusicId = `${race}_battle`;
-  const meter = new BattleMeter(), lastAlert = new Map<string, number>(), sites = new Map<number, number>(), undo: (() => void)[] = [];
+  const meter = new BattleMeter(), colossus = new BossMeter(), lastAlert = new Map<string, number>(), sites = new Map<number, number>(), undo: (() => void)[] = [];
   let hx = 14, hy = 9, over = false, welcome = 0;
   const friend = (s: Slot): boolean => s >= 0 && session.sim.isAlly(slot, s);
 
@@ -65,7 +73,7 @@ export function createGameAudio(session: GameSession, view: GameView): { dispose
     const a = ALERT[kind], now = performance.now();
     if (now - (lastAlert.get(kind) ?? -1e9) < a.every) return;
     lastAlert.set(kind, now);
-    audio.sfx(a.sfx);
+    if (a.sfx) audio.sfx(a.sfx);
     audio.autoVoice(race, kind, Math.floor(Math.random() * 3));
   };
 
@@ -73,8 +81,9 @@ export function createGameAudio(session: GameSession, view: GameView): { dispose
     const sim = session.sim, now = performance.now();
     switch (e.t) {
       case 'hit': {
-        const target = sim.building(e.dst), big = e.dmgType === 'siege';
+        const target = sim.building(e.dst), type = sim.unit(e.dst)?.type ?? '', big = e.dmgType === 'siege';
         const g = at(target && !big ? 'hit.wall' : HIT[e.dmgType], e.x, e.y, 0.55 + Math.min(0.45, e.dmg / 50), 0.09, big ? 1 : e.dmg > 25 ? 0.88 : 1);
+        if (type.startsWith('ink_')) at('ink.splat', e.x, e.y, 0.35, 0.06, type === 'ink_boss' ? 0.7 : 1.15); else if (target?.type === 'quest_chest') at('chest.creak', e.x, e.y, 0.8);
         if (g > 0 && (friend(e.owner) || (target && friend(target.owner)))) meter.add((Math.min(40, e.dmg) / 20) * g * (target?.owner === slot ? 1.5 : 1), now);
         return;
       }
@@ -86,6 +95,9 @@ export function createGameAudio(session: GameSession, view: GameView): { dispose
       case 'ability': {
         const src = sim.unit(e.src), caster = src ? UNITS[src.type]?.race : null, def = ABILITIES[e.ability];
         if (!def) return;
+        const power = POWER[e.ability];
+        if (power) { at(power, e.x, e.y, src && src.hero && friend(src.owner) ? 1 : 0.8); return; }
+        if (e.ability === 'beast_roar') { at(VOICE[src?.type ?? ''] ?? 'beast.roar', e.x, e.y); return; }
         if (e.ability === 'fire_breath') { at('dragon.roar', e.x, e.y, 0.8); at('shoot.fire', e.x, e.y); return; }
         if (e.ability === 'ground_slam' || e.ability === 'stomp') { at('hit.siege', e.x, e.y, 0.8); return; }
         if (e.ability === 'wail') { at('spell.undead', e.x, e.y, 0.7, 0, 1.6); return; }
@@ -106,6 +118,8 @@ export function createGameAudio(session: GameSession, view: GameView): { dispose
       case 'heal': if (e.amount >= 12) { const u = sim.unit(e.dst); if (u) at('heal', u.x, u.y, 0.5); } return;
       case 'unitDied': {
         const def = UNITS[e.type];
+        if (e.type === 'ink_boss' || e.type.startsWith('leg_')) { at(e.type === 'ink_boss' ? 'ink.end' : 'beast.fall', e.x, e.y); return; }
+        if (e.type.startsWith('ink_')) { at('ink.splat', e.x, e.y, 1, 0.05, e.type === 'ink_scribe' ? 0.8 : 1); return; }
         if (def?.role === 'hero') at('hero.die', e.x, e.y); else at('unit.die', e.x, e.y, 0.9, 0.05, def && def.radius > 0.5 ? 0.72 : 1);
         if (def?.role === 'monster' && def.radius >= 0.6) at('monster.growl', e.x, e.y, 0.9);
         return;
@@ -113,13 +127,20 @@ export function createGameAudio(session: GameSession, view: GameView): { dispose
       case 'unitSpawned': {
         const u = sim.unit(e.id), def = UNITS[e.type];
         if (!u || !def) return;
+        const voice = VOICE[e.type];
+        if (voice) { at('beast.land', u.x, u.y, e.type === 'ink_boss' ? 0.7 : 1); window.setTimeout(() => { if (!over) at(voice, u.x, u.y); }, 900); return; }
+        if (e.type.startsWith('ink_')) { at('ink.splat', u.x, u.y, 0.5, 0.2, 0.8); return; }
         if (e.type === 'mon_dragon') at('dragon.roar', u.x, u.y); else if (def.role === 'monster') at('monster.growl', u.x, u.y, 0.35, 0.2, def.radius < 0.3 ? 1.9 : 1.2); else if (def.role === 'hero' || def.role === 'summon') at('unit.spawn', u.x, u.y);
         return;
       }
       case 'buildingPlaced': if (e.owner === slot) { audio.sfx('build.place'); return; } place(e.id, 'build.place'); return;
       case 'buildingDone': place(e.id, 'build.done'); return;
       case 'buildingUpgraded': place(e.id, 'build.upgrade'); return;
-      case 'buildingDestroyed': at('build.collapse', e.x, e.y, 1, 0, (BUILDINGS[e.type]?.size ?? 2) >= 4 ? 0.8 : 1); if (friend(e.owner)) meter.add(6, now); return;
+      case 'buildingDestroyed':
+        if (e.type === 'quest_altar') return;
+        if (e.type === 'quest_chest') { at('chest.burst', e.x, e.y); return; }
+        if (e.type === 'lair_inkwell') at('ink.wave', e.x, e.y);
+        at('build.collapse', e.x, e.y, 1, 0, (BUILDINGS[e.type]?.size ?? 2) >= 4 ? 0.8 : 1); if (friend(e.owner)) meter.add(6, now); return;
       case 'gold': if (e.slot === slot) at(e.amount >= 120 ? 'coin.big' : 'coin.small', e.x, e.y, 0.85, 0.05); return;
       case 'levelUp': { const u = sim.unit(e.id); if (u) at('levelup', u.x, u.y, u.owner === slot ? 1 : 0.4); return; }
       case 'speech': { const u = sim.unit(e.id); if (u) at('bubble', u.x, u.y); return; }
@@ -129,6 +150,15 @@ export function createGameAudio(session: GameSession, view: GameView): { dispose
       case 'ping': if (friend(e.slot)) audio.sfx('ping'); return;
       case 'gift': if (e.to === slot) alert('gift'); return;
       case 'rejected': if (e.slot === slot) audio.sfx('ui.error'); return;
+      case 'edictDone': if (e.slot === slot) audio.sfx('edict'); return;
+      case 'itemGained': if (e.item && e.slot === slot) audio.sfx('item.gain'); return;
+      case 'itemGiven': { const u = sim.unit(e.hero); if (e.slot === slot) audio.sfx('item.take', { delay: 0.35 }); else if (u) at('item.take', u.x, u.y, 0.7); return; }
+      case 'itemDropped': at('item.drop', e.x, e.y); return;
+      case 'itemReturned': if (e.slot === slot) audio.sfx('item.return'); else at('item.return', e.x, e.y, 0.8); return;
+      case 'rebirth': at('rebirth', e.x, e.y); return;
+      case 'questStarted': audio.sfx('quest.start'); return;
+      case 'questEnded': if (e.slot >= 0 && friend(e.slot)) audio.sfx('quest.win'); return;
+      case 'objective': if (e.status === 'done') audio.sfx('quest.win'); else if (e.status === 'failed') audio.sfx('quest.lost'); return;
       case 'eliminated': if (e.slot !== slot) audio.sfx('alert.info'); return;
       default: return;
     }
@@ -148,13 +178,20 @@ export function createGameAudio(session: GameSession, view: GameView): { dispose
     }
   };
 
+  /** Bête ou Grand Pâté aux prises avec quelqu'un, dans le champ de la caméra. */
+  const brawling = (u: Unit): boolean => {
+    if (!(u.type in VOICE) || u.hp <= 0 || !(session.sim.state.tick - u.hurtAt < 50 || u.activity === 'fight') || !seen(u.x, u.y)) return false;
+    const c = view.camera;
+    return hear(u.x - c.x, u.y - c.y, hx, hy, c.zoom).gain > 0.25;
+  };
+
   undo.push(session.onEvents((events) => { for (const e of events) handle(e); }));
   undo.push(session.uiTick.subscribe(() => {
     refreshEar();
     if (over || session.paused.peek()) return;
     hammer();
-    const want = meter.update(performance.now()) ? battle : calm;
-    if (audio.currentMusic !== want) audio.playMusic(want, want === battle ? 1.2 : 4);
+    const now = performance.now(), fight = meter.update(now), want: MusicId = colossus.update(session.sim.state.units.some(brawling), now) ? 'boss' : fight ? battle : calm;
+    if (audio.currentMusic !== want) audio.playMusic(want, want === calm ? 4 : 1.2);
   }));
   undo.push(session.result.subscribe((r) => {
     if (!r) {
@@ -183,7 +220,7 @@ export function createGameAudio(session: GameSession, view: GameView): { dispose
       audio.stopVoice();
       // Si le menu a déjà lancé sa musique, on n'y touche pas.
       const cur = audio.currentMusic;
-      if (cur === calm || cur === battle || cur === 'victory' || cur === 'defeat') audio.stopMusic(1.5);
+      if (cur === calm || cur === battle || cur === 'boss' || cur === 'victory' || cur === 'defeat') audio.stopMusic(1.5);
     },
   };
 }

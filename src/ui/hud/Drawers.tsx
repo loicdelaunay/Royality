@@ -9,22 +9,25 @@ import { SpellsDrawer } from './ActionBar.tsx';
 import { GoldStepper } from './Bounty.tsx';
 import { Bar, Cost, OrderButton, Portrait } from './bits.tsx';
 import { BUILD_GROUPS, buildCards, deadRows, flagRows, heroRows, kingdomRows, type BuildCard, type KingdomRow } from './derive.ts';
+import { EdictsDrawer } from './EdictTree.tsx';
 import { num, wait } from './format.ts';
-import { buildingDesc, buildingName, teamHex, unitName } from './names.ts';
+import { buildingDesc, buildingName, itemName, teamHex, unitName } from './names.ts';
 import { useHud, useSim, type Drawer } from './state.ts';
+import { RelicsDrawer } from './Treasure.tsx';
 
-const TITLES: Record<Drawer, string> = { build: 'hud.build.title', spells: 'hud.spells.title', flags: 'hud.flags.title', heroes: 'hud.heroes.title', kingdoms: 'hud.kings.title' };
+const TITLES: Record<Drawer, string> = { build: 'hud.build.title', spells: 'hud.spells.title', flags: 'hud.flags.title', heroes: 'hud.heroes.title', kingdoms: 'hud.kings.title', edicts: 'hud.edict.title', relics: 'hud.item.title' };
 
 export function DrawerHost(): JSX.Element | null {
   const hud = useHud();
   const d = hud.drawer.value;
   if (!d) return null;
+  if (d === 'edicts') return <EdictsDrawer key={d} />;
   return (
     <section class={`h-drawer h-drawer--${d} sheet`} aria-label={t(TITLES[d])} key={d}>
       <header class="h-drawer__head"><h2>{t(TITLES[d])}</h2>
         <Button tone="bare" iconOnly icon="close" label={t('hud.close')} onClick={() => { hud.drawer.value = null; }} /></header>
       <div class="h-drawer__body scroll">
-        {d === 'build' ? <BuildDrawer /> : d === 'spells' ? <SpellsDrawer /> : d === 'flags' ? <FlagsDrawer /> : d === 'heroes' ? <HeroesDrawer /> : <KingdomsDrawer />}
+        {d === 'build' ? <BuildDrawer /> : d === 'spells' ? <SpellsDrawer /> : d === 'flags' ? <FlagsDrawer /> : d === 'heroes' ? <HeroesDrawer /> : d === 'relics' ? <RelicsDrawer /> : <KingdomsDrawer />}
       </div>
     </section>
   );
@@ -38,7 +41,7 @@ function BuildDrawer(): JSX.Element {
   const [asked, setAsked] = useState('');
   return (
     <div class="h-build">
-      {BUILD_GROUPS.map((g) => (
+      {BUILD_GROUPS.filter((g) => cards.some((c) => c.group === g)).map((g) => (
         <section key={g} class="h-build__group"><h3>{t(`hud.build.${g}`)}</h3>
           <ul class="h-build__cards">{cards.filter((c) => c.group === g).flatMap((c) => [<li key={c.type}><BuildButton c={c} hex={hex} onAsk={(x) => setAsked(x === asked ? '' : x)} /></li>, ...(c.type === asked && c.lock ? [<Explain key="about" c={c} />] : [])])}</ul>
         </section>
@@ -57,7 +60,7 @@ function BuildAbout({ c }: { c: BuildCard }): JSX.Element {
   const count = c.limit ? t('hud.build.ownedMax', { n: c.owned, max: c.limit }) : c.owned ? t('hud.build.owned', { n: c.owned }) : '';
   return (
     <div class="h-tipcard"><strong>{buildingName(c.type)}</strong><p>{buildingDesc(c.type)}</p>
-      <p class="h-tipcard__row"><Cost gold={c.cost} lack={c.lock?.reason === 'gold'} /><span>{t('hud.build.time', { t: wait(def.buildTicks) })}</span>
+      <p class="h-tipcard__row"><Cost gold={c.cost} lack={c.lock?.reason === 'gold'} /><span>{t('hud.build.time', { t: wait(c.ticks) })}</span>
         {def.recruits && <span>{t('hud.build.recruits', { name: unitName(def.recruits) })}</span>}{count && <span>{count}</span>}</p>
       {c.lock && <p class="h-lack">{c.lock.text}</p>}
     </div>
@@ -134,6 +137,7 @@ function HeroesDrawer(): JSX.Element {
           <li key={r.id}><button type="button" class="h-row" aria-pressed={follow === r.id} aria-label={`${t('hud.heroes.follow', { name: r.name })}. ${t('hud.heroes.level', { n: r.level })}. ${r.activity}`} onClick={() => hud.followUnit(r.id)}>
             <Portrait type={r.type} hex={hex} level={r.level} />
             <span class="h-row__text"><strong>{r.name}</strong><Bar value={r.hp} label={t('hud.sel.hp', { hp: `${r.hp}\u00a0%`, max: `100\u00a0%` })} /><small class={r.flag ? 'h-onflag' : ''}>{r.activity}</small></span>
+            {r.item && <span class="h-row__item" title={itemName(r.item)}><SpriteImg id={`i/item_${r.item}`} size={2} alt={itemName(r.item)} /></span>}
           </button></li>
         ))}
       </ul>

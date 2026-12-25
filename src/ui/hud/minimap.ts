@@ -13,12 +13,16 @@ export const SQUASH = 0.62;
 
 const NIGHT = '#24344a', UNKNOWN = '#33485f', HINT = '#7288a0', RIM = '#fbf5e8', SHADE = 'rgba(20,14,8,.34)', FOE = '#c4402f';
 
+/** quest : objectif disputé. goal, bonus : lieu d'un objectif de mission. drop : objet légendaire à terre. */
+export interface Mark { x: number; y: number; k: 'quest' | 'goal' | 'bonus' | 'drop' }
 export interface Ping { x: number; y: number; slot: Slot; at: number }
 export interface MinimapInput {
   sim: ISim; team: number; reveal: boolean; now: number;
   footprint: readonly [number, number][] | null;
   selection: EntityId | null;
   pings: readonly Ping[];
+  /** Objectifs et objets à terre : ils passent au-dessus de tout le reste. */
+  marks: readonly Mark[];
 }
 
 export class MinimapPainter {
@@ -131,6 +135,7 @@ export class MinimapPainter {
     this.buildings(sim, q);
     this.units(sim, q);
     for (const f of sim.state.flags) if (q.reveal || sim.player(f.owner).team === q.team) this.flag(f.x, f.y, teamHex(sim, f.owner));
+    for (const m of q.marks) this.mark(m);
     if (q.footprint) {
       // Le cadre s'arrête au bord de la carte au lieu de flotter à côté.
       const frame = new Path2D();
@@ -205,6 +210,15 @@ export class MinimapPainter {
     const p = new Path2D();
     p.moveTo(x - 0.8, y); p.lineTo(x - 0.8, y - 10); p.lineTo(x + 7.5, y - 7.2); p.lineTo(x + 0.8, y - 4.4); p.lineTo(x + 0.8, y); p.closePath();
     this.block(p, hex, false);
+  }
+  /** Une étoile d'or pour un trésor à gagner, un losange de nuit pour un objet tombé, une épingle pour un lieu de mission. */
+  private mark(m: Mark): void {
+    const { x, y } = this.toScreen(m.x, m.y), p = new Path2D(), r = Math.max(6, this.w * 0.026);
+    if (m.k === 'drop') for (const [a, b] of [[0, -0.8], [0.7, 0], [0, 0.8], [-0.7, 0]] as const) p.lineTo(x + a * r, y + b * r);
+    else if (m.k === 'quest') for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2, d = i % 2 ? r * 0.46 : r; p.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+    else for (const [a, b] of [[0, 0], [-0.7, -1.05], [-0.42, -1.7], [0.42, -1.7], [0.7, -1.05]] as const) p.lineTo(x + a * r, y + b * r);
+    p.closePath();
+    this.block(p, m.k === 'drop' ? '#c2402f' : m.k === 'bonus' ? '#ead9b5' : '#e4ab30', false);
   }
   private ping(p: Ping, now: number, hex: string): void {
     const g = this.ctx;

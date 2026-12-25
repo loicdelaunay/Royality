@@ -98,7 +98,7 @@ export function reviveLobby(raw: unknown, name: string): LobbyState {
   const o = r.options;
   const good = o && [1000, 1500, 3000].includes(o.startGold) && ['low', 'normal', 'high'].includes(o.monsters);
   const l = { ...base, slots };
-  return good ? setOptions(l, { startGold: o.startGold, monsters: o.monsters, fog: o.fog !== false }) : l;
+  return good ? setOptions(l, { startGold: o.startGold, monsters: o.monsters, fog: o.fog !== false, legends: o.legends !== false }) : l;
 }
 
 export function soloControl(name: string, launch: (c: MatchConfig) => void): LobbyControl {

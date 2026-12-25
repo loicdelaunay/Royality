@@ -8,7 +8,7 @@ import type { Curtain } from './flow.ts';
 
 const SHADE = '#23170a';
 /** Une pièce de papier et l'ombre nette qu'elle jette sur celle du dessous. */
-function Piece({ d, fill, dx = 3, dy = 5, shade = 0.24 }: { d: string; fill: string; dx?: number; dy?: number; shade?: number }): JSX.Element {
+export function Piece({ d, fill, dx = 3, dy = 5, shade = 0.24 }: { d: string; fill: string; dx?: number; dy?: number; shade?: number }): JSX.Element {
   return <><path d={d} fill={SHADE} fill-opacity={shade} transform={`translate(${dx} ${dy})`} /><path d={d} fill={fill} /></>;
 }
 
@@ -32,16 +32,16 @@ export function CurtainCall({ state }: { state: Curtain }): JSX.Element | null {
   return <div class={`callcurtain callcurtain--${state}`} aria-hidden="true"><div><Drape /></div><div><Drape flip /></div></div>;
 }
 
-/** Illustration du titre : undefined tant qu'on la cherche (ciel nu), null si elle manque (la scène est alors dessinée). */
-function useTitleArt(): string | null | undefined {
+/** Grande illustration : undefined tant qu'on la cherche, null si l'atlas ne l'a pas (l'écran dessine alors la sienne). */
+export function useSceneArt(id: string): string | null | undefined {
   const [src, setSrc] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
     void fetchAtlas()
-      .then((a) => (a && (a.files['s/title'] || a.sprites['s/title']) ? spriteUrl('s/title') : null))
+      .then((a) => (a && (a.files[id] || a.sprites[id]) ? spriteUrl(id) : null))
       .then((u) => { if (live) setSrc(u); }, () => { if (live) setSrc(null); });
     return () => { live = false; };
-  }, []);
+  }, [id]);
   return src;
 }
 
@@ -69,7 +69,7 @@ const Castle = (): JSX.Element => (
 export function TitleScene(): JSX.Element {
   const root = useRef<HTMLDivElement>(null);
   const still = settings.reducedMotion.value;
-  const art = useTitleArt();
+  const art = useSceneArt('s/title');
   useEffect(() => {
     if (still) return;
     // Posé sur l'écran entier : le menu, au premier plan, glisse à contresens.

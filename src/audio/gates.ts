@@ -57,6 +57,19 @@ export class BattleMeter {
   }
 }
 
+export const BOSS = { enterMs: 500, leaveMs: 9000 } as const;
+/** Un colosse se bat à l'écran : sa musique prend le dessus vite, et ne s'en va pas dès qu'il souffle ou sort du cadre. */
+export class BossMeter {
+  boss = false;
+  private since = -1;
+  update(fighting: boolean, now: number): boolean {
+    if (fighting === this.boss) { this.since = -1; return this.boss; }
+    if (this.since < 0) this.since = now;
+    if (now - this.since >= (this.boss ? BOSS.leaveMs : BOSS.enterMs)) { this.boss = !this.boss; this.since = -1; }
+    return this.boss;
+  }
+}
+
 export const VOICE_GAP_MS = 6000;
 /** 0 = réplique ordinaire ; 1 = alerte du palais ; 2 = mot de la fin, dit une seule fois. */
 export type VoiceRank = 0 | 1 | 2;

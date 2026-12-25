@@ -7,7 +7,10 @@ import type { ISim } from '../sim/api.ts';
 import { AWAY, RIGHT } from './camera.ts';
 import { cardPoint, colorOf, isMine, type Ctx } from './ctx.ts';
 import { BAR } from './fx/bars.ts';
+import { Chest } from './fx/chest.ts';
 import { DECAL } from './fx/decals.ts';
+import { ooze } from './fx/ink.ts';
+import { shares } from './fx/quests.ts';
 import { clamp01, damp, easeOutBack, easeOutBounce, hash2, hexRgb, lerp, wobble, type RGB } from './util.ts';
 
 /** Avancée de l'image vers l'avant de l'emprise, en fraction de la taille du bâtiment. */
@@ -29,6 +32,8 @@ export interface BuildingView {
   def: BuildingDef; ref: SpriteRef; w: number; tall: number;
   /** Hauteur du sommet du dessin au-dessus de l'ancrage, en tuiles. */
   top: number;
+  /** Milieu du dessin, à droite de l'ancrage, en tuiles : barres et repères s'y centrent. */
+  mid: number;
   /** Point d'ancrage de l'image au sol. */
   ax: number; ay: number;
   /** Présent dans la sim au dernier relevé, et vu en ce moment. */
@@ -40,7 +45,11 @@ export interface BuildingView {
   smoke: number;
   onScreen: boolean;
 }
-interface Fallen { ref: SpriteRef; owner: Slot; x: number; y: number; w: number; tall: number; size: number; t: number; dust: boolean }
+interface Fallen {
+  ref: SpriteRef; owner: Slot; x: number; y: number; w: number; tall: number; size: number; t: number; dust: boolean;
+  /** Lieu d'objectif : replié proprement, comme une page qu'on tourne, et non détruit. */
+  fold: boolean;
+}
 interface Rubble { x: number; y: number; size: number; t: number }
 
 export class Buildings {
@@ -49,6 +58,7 @@ export class Buildings {
   private readonly rubble: Rubble[] = [];
   private readonly scaffold: SpriteRef;
   private readonly rubbleRef: SpriteRef;
+  private readonly chest = new Chest();
   private lastTick = -1;
   private lastVis = -1;
   private lastReveal = false;
@@ -73,7 +83,8 @@ export class Buildings {
       let v = this.views.get(b.id);
       const def = BUILDINGS[b.type];
       if (!def) continue;
-      const seen = c.reveal || isMine(c, b.owner) || c.fog.anyVisible(b.x, b.y, def.size);
+      // Un objectif disputé est annoncé à tous : son lieu se voit de partout.
+      const seen = c.reveal || isMine(c, b.owner) || def.role === 'quest' || c.fog.anyVisible(b.x, b.y, def.size);
       if (!v) {
         if (!seen) continue;
         v = this.create(c, b, def);
@@ -92,7 +103,10 @@ export class Buildings {
     for (const v of this.views.values()) {
       if (v.mark === this.stamp) continue;
       // Disparu : on ne l'apprend qu'en voyant l'endroit.
-      if (c.reveal || isMine(c, v.owner) || c.fog.anyVisible(v.x, v.y, v.size)) { this.views.delete(v.id); layout = true; }
+      if (c.reveal || isMine(c, v.owner) || v.def.role === 'quest' || c.fog.anyVisible(v.x, v.y, v.size)) {
+        if (v.def.role === 'quest') this.leave(v, true);
+        this.views.delete(v.id); layout = true;
+      }
       else v.seen = false;
     }
     if (layout) this.block(c);
@@ -102,12 +116,17 @@ export class Buildings {
   destroyed(c: Ctx, id: EntityId, x: number, y: number, type: BuildingTypeId): void {
     const def = BUILDINGS[type], size = def?.size ?? 2;
     const v = this.views.get(id);
-    if (!v || !(c.reveal || isMine(c, v.owner) || c.fog.anyVisible(x, y, size))) return;
+    if (!v || !(c.reveal || isMine(c, v.owner) || v.def.role === 'quest' || c.fog.anyVisible(x, y, size))) return;
     this.views.delete(id);
-    if (this.fallen.length < 12) this.fallen.push({ ref: v.ref, owner: v.owner, x: v.ax, y: v.ay, w: v.w, tall: v.tall, size, t: 0, dust: false });
+    // Un autel ne se casse pas, un coffre éclate (voir events.ts) : ni l'un ni l'autre ne laisse de gravats.
+    if (v.def.role === 'quest') { if (type === 'quest_altar') this.leave(v, true); this.block(c); return; }
+    this.leave(v, false);
     if (this.rubble.length >= 24) this.rubble.shift();
     this.rubble.push({ x: x + size / 2, y: y + size / 2, size, t: -0.45 });
     this.block(c);
+  }
+  private leave(v: BuildingView, fold: boolean): void {
+    if (this.fallen.length < 12) this.fallen.push({ ref: v.ref, owner: v.owner, x: v.ax, y: v.ay, w: v.w, tall: v.tall, size: v.size, t: 0, dust: false, fold });
   }
   completed(id: EntityId): void { const v = this.views.get(id); if (v) { v.done = 0; v.bounce = 0; } }
   upgraded(id: EntityId): void { const v = this.views.get(id); if (v) v.bounce = 0; }
@@ -120,7 +139,9 @@ export class Buildings {
       v.onScreen = c.cam.sees(v.ax, v.ay, v.w * 0.8, v.tall * 1.1);
       if (!v.onScreen) continue;
       const col = colorOf(c, v.owner), sel = c.selection === v.id, hov = c.hover === v.id;
-      this.pad(c, v, sel ? PICKED : hov ? POINTED : null);
+      // Un encrier n'a pas de terre battue : il baigne dans sa propre nappe.
+      if (v.type === 'lair_inkwell') { if (sel || hov) c.decals.pad(v.x + v.size / 2, v.y + v.size / 2, v.size * 0.8, sel ? PICKED : POINTED, null); ooze(c, v.id, v.x + v.size / 2 + 0.2, v.y + v.size / 2 + 0.2, v.size, v.open); }
+      else this.pad(c, v, sel ? PICKED : hov ? POINTED : null);
       const building = v.progress < 1;
       const born = clamp01(v.open / 0.7), pop = born < 1 ? easeOutBack(born, 2.2) : 1;
       // Chantier : la carte se relève à mesure que les bâtisseurs travaillent.
@@ -137,7 +158,7 @@ export class Buildings {
       d.roll = shake * 0.02;
       d.r = col[0]; d.g = col[1]; d.b = col[2];
       d.flash = v.hit < 0.12 ? (1 - v.hit / 0.12) * 0.45 : sel || hov ? 0.05 : 0;
-      L.put(v.ref);
+      if (v.type === 'quest_chest') this.chest.draw(c, v, d); else L.put(v.ref);
       if (building || v.done < 0.5) this.scaffolding(c, v, building);
       if (v.seen) this.damage(c, v);
       if (v.gold >= 40 && isMine(c, v.owner) && !building) this.taxes(c, v);
@@ -153,10 +174,15 @@ export class Buildings {
       const f = this.fallen[i]!;
       f.t += dt;
       if (f.t > 2.6) { this.fallen.splice(i--, 1); continue; }
-      if (f.t > 0.38 && !f.dust) { f.dust = true; dust(c, f.x + AWAY.x * f.tall * 0.4, f.y + AWAY.y * f.tall * 0.4, f.size); }
+      if (f.t > (f.fold ? 0.5 : 0.38) && !f.dust) { f.dust = true; dust(c, f.x + AWAY.x * f.tall * 0.4, f.y + AWAY.y * f.tall * 0.4, f.size); }
       if (!c.cam.sees(f.x, f.y, f.w, f.tall)) continue;
       const col = colorOf(c, f.owner), drop = clamp01((f.t - 0.12) / 0.62);
       d.reset();
+      if (f.fold) {
+        const q = clamp01(f.t / 0.55), e = q * q;
+        if (q < 1) { d.x = f.x; d.y = f.y; d.w = f.w; d.tall = f.tall; d.bias = -f.size * FRONT * Math.SQRT2; d.lean = e * 1.35; d.sy = 1 - 0.9 * e; L.put(f.ref); }
+        continue;
+      }
       d.x = f.x; d.y = f.y; d.w = f.w; d.tall = f.tall; d.bias = -f.size * FRONT * Math.SQRT2;
       const flat = easeOutBounce(drop);
       d.lean = flat * 1.14; d.sy = 1 - 0.5 * flat; d.sx = 1 + 0.08 * flat;
@@ -201,12 +227,14 @@ export class Buildings {
     const hurt = v.hp < v.maxHp * v.progress - 1;
     if (v.progress >= 1 && !hurt && !focus) return;
     if (v.def.role === 'lair' && !focus && !hurt) return;
-    cardPoint(c, v.ax, v.ay, 0, v.top * (v.progress < 1 ? 0.8 : 1), this.p);
+    if (v.type === 'quest_altar') return;
+    cardPoint(c, v.ax, v.ay, v.mid, v.top * (v.progress < 1 ? 0.8 : 1), this.p);
     const px = v.w / c.cam.worldPerPxAt(v.ax, v.ay), w = Math.min(120, Math.max(30, px * 0.62)), h = Math.max(4.5, Math.min(8, w * 0.085));
     if (v.progress < 1) {
       c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, v.shown, BAR.build, col[0], col[1], col[2], 0);
       if (hurt) c.bars.put(this.p.x, this.p.y, this.p.h, -8 - h - 5, w, h, v.hp / v.maxHp / Math.max(0.02, v.progress), BAR.life, col[0], col[1], col[2], 0);
-    } else c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, clamp01(v.hp / v.maxHp), BAR.life, col[0], col[1], col[2], focus && v.def.hp.length > 1 ? v.level : 0);
+    } else c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, clamp01(v.hp / v.maxHp), v.def.role === 'quest' ? BAR.boss : BAR.life, col[0], col[1], col[2], focus && v.def.hp.length > 1 ? v.level : 0);
+    if (v.def.role === 'quest') shares(c, v.id, this.p.x, this.p.y, this.p.h, 3, w * 0.9);
   }
 
   /** Pile de pièces sur le perron : cet or attend un collecteur. */
@@ -247,7 +275,7 @@ export class Buildings {
     const s = def.size, k = s * FRONT;
     const v: BuildingView = {
       id: b.id, type: b.type, owner: b.owner, label: `building.${b.type}`, x: b.x, y: b.y, size: s, level: b.level, hp: b.hp, maxHp: def.hp[0]!, progress: b.progress, gold: b.gold, def,
-      ref: this.scaffold, w: 1, tall: 1, top: 1, ax: b.x + s / 2 + k, ay: b.y + s / 2 + k, mark: 0, seen: true,
+      ref: this.scaffold, w: 1, tall: 1, top: 1, mid: 0, ax: b.x + s / 2 + k, ay: b.y + s / 2 + k, mark: 0, seen: true,
       shown: b.progress, open: 0, bounce: 9, hit: 9, done: 9, hurtAt: b.hurtAt, smoke: hash2(b.id, 1, 1), onScreen: false,
     };
     this.dress(c, v);
@@ -258,7 +286,8 @@ export class Buildings {
     v.ref = c.lib.get(id);
     v.w = SPRITES[id]?.width ?? v.size * 1.2;
     v.tall = v.w / v.ref.aspect;
-    v.top = v.tall * (v.ref.ay - c.shapes.bounds(v.ref).top);
+    const b = c.shapes.bounds(v.ref);
+    v.top = v.tall * (v.ref.ay - b.top); v.mid = v.w * ((b.left + b.right) / 2 - v.ref.ax);
   }
   private block(c: Ctx): void {
     const b = c.decor.blocked, w = c.map.w, h = c.map.h;

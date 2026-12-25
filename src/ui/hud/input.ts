@@ -185,7 +185,7 @@ const PAN: Record<string, Dir> = {
 export const SPEEDS = [1, 1.5, 2, 3] as const;
 
 export type KeyAction =
-  | { k: 'build' } | { k: 'flags' } | { k: 'heroes' } | { k: 'spell'; index: number } | { k: 'alert' } | { k: 'cancel' }
+  | { k: 'build' } | { k: 'flags' } | { k: 'heroes' } | { k: 'edicts' } | { k: 'relics' } | { k: 'spell'; index: number } | { k: 'alert' } | { k: 'cancel' }
   | { k: 'speed'; step: 1 | -1 } | { k: 'pause' } | { k: 'confirm' };
 
 /** Traduit une touche en action. Les chiffres passent avant « - », qui partage la touche du 6 sur un clavier AZERTY. */
@@ -203,6 +203,8 @@ export function keyAction(e: { code: string; key: string }): KeyAction | null {
     case 'b': return { k: 'build' };
     case 'f': return { k: 'flags' };
     case 'h': return { k: 'heroes' };
+    case 'r': return { k: 'edicts' };
+    case 't': return { k: 'relics' };
     case 'p': return { k: 'pause' };
     case '+': return { k: 'speed', step: 1 };
     case '-': return { k: 'speed', step: -1 };

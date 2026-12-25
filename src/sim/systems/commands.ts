@@ -1,12 +1,15 @@
 /** Application des ordres : validation, paiement, effet. Un ordre venu du réseau peut contenir n'importe quoi. */
 import type { Verdict } from '../api.ts';
 import { BUILDINGS, RESEARCH, RULES, UNITS } from '../content/index.ts';
-import { NEUTRAL, type BotConfig, type Building, type Command, type Flag, type QueueItem, type Slot } from '../types.ts';
+import { NEUTRAL, type BotConfig, type Building, type Command, type Flag, type ModKey, type QueueItem, type Slot } from '../types.ts';
 import { destroyBuilding, eliminate } from './death.ts';
 import { withdraw } from './flags.ts';
+import { canEdict, cancelEdict, startEdict } from './legends.ts';
+import { realmMod } from './mods.ts';
 import { halt } from './move.ts';
 import { idleRival, placementOf } from './placement.ts';
-import { canBuild, canCastAt, canFlag, canRecruit, canResearch, canResurrect, canUpgrade, flagLike, no, resurrectCost, resurrectSite } from './rules.ts';
+import { canGive, giveItem } from './relics.ts';
+import { canBuild, canCastAt, canFlag, canRecruit, canResearch, canResurrect, canUpgrade, flagLike, no, priceOf, resurrectCost, resurrectSite } from './rules.ts';
 import { castSpell, spellDef } from './spells.ts';
 import { bCx, bCy, bDef, razeRefund } from './stats.ts';
 import type { World } from './world.ts';
@@ -30,6 +33,9 @@ function enqueue(w: World, b: Building, kind: QueueItem['kind'], what: string, c
   return OK;
 }
 
+/** Durée réelle, édits compris. */
+const lasts = (w: World, slot: Slot, ticks: number, k: ModKey, who: string): number => Math.max(1, Math.round(ticks * realmMod(w, slot, k, who)));
+
 function apply(w: World, slot: Slot, c: Command): Verdict {
   const p = w.player(slot);
   if (c.t === 'ping') {
@@ -45,14 +51,14 @@ function apply(w: World, slot: Slot, c: Command): Verdict {
     case 'upgrade': {
       const v = canUpgrade(w, slot, c.id);
       if (!v.ok) return v;
-      const b = w.buildings.get(c.id)!, up = bDef(b).upgrades[b.level - 1]!;
-      return enqueue(w, b, 'upgrade', '', up.cost, up.ticks);
+      const b = w.buildings.get(c.id)!, d = bDef(b);
+      return enqueue(w, b, 'upgrade', '', priceOf(w, slot, 'upgrade', b.type, b.level), lasts(w, slot, d.upgrades[b.level - 1]!.ticks, 'buildTime', d.role));
     }
     case 'recruit': {
       const v = canRecruit(w, slot, c.id);
       if (!v.ok) return v;
       const b = w.buildings.get(c.id)!, d = UNITS[bDef(b).recruits!]!;
-      return enqueue(w, b, 'recruit', d.id, d.cost ?? 0, d.recruitTicks ?? 100);
+      return enqueue(w, b, 'recruit', d.id, priceOf(w, slot, 'recruit', d.id), lasts(w, slot, d.recruitTicks ?? 100, 'recruitTime', d.id));
     }
     case 'research': {
       const v = canResearch(w, slot, c.id, c.what);
@@ -69,14 +75,15 @@ function apply(w: World, slot: Slot, c: Command): Verdict {
     case 'resurrect': {
       const v = canResurrect(w, slot, c.hero);
       if (!v.ok) return v;
-      return enqueue(w, resurrectSite(w, slot)!, 'resurrect', String(c.hero), resurrectCost(w, slot, c.hero), RULES.resurrectTicks);
+      const type = p.dead.find((o) => o.id === c.hero)!.type;
+      return enqueue(w, resurrectSite(w, slot)!, 'resurrect', String(c.hero), resurrectCost(w, slot, c.hero), lasts(w, slot, RULES.resurrectTicks, 'resTime', type));
     }
     case 'cast': {
       const v = canCastAt(w, slot, c.spell, c.x, c.y, c.target);
       if (!v.ok) return v;
       const sp = spellDef(c.spell)!;
-      w.spend(slot, sp.cost);
-      p.spellReady[sp.id] = w.tick + sp.cooldown;
+      w.spend(slot, priceOf(w, slot, 'spell', sp.id));
+      p.spellReady[sp.id] = w.tick + lasts(w, slot, sp.cooldown, 'spellCooldown', sp.id);
       p.stats.spellsCast++;
       castSpell(w, slot, sp, c.x, c.y, c.target);
       return OK;
@@ -105,6 +112,17 @@ function apply(w: World, slot: Slot, c: Command): Verdict {
       w.alert(c.to, 'gift', h ? bCx(h) : 0, h ? bCy(h) : 0, String(slot));
       return OK;
     }
+    case 'edict': {
+      const v = canEdict(w, slot, c.id);
+      if (v.ok) startEdict(w, slot, c.id);
+      return v;
+    }
+    case 'edictCancel': return cancelEdict(w, slot);
+    case 'giveItem': {
+      const v = canGive(w, slot, c.item, c.hero);
+      if (v.ok) giveItem(w, slot, c.item, c.hero);
+      return v;
+    }
     case 'surrender': {
       const h = w.palace(slot);
       if (h) destroyBuilding(w, h, NEUTRAL, 0, true);
@@ -121,7 +139,7 @@ function build(w: World, slot: Slot, type: string, x: number, y: number): Verdic
   if (!v.ok) return v;
   const d = BUILDINGS[type]!, idle = d.role === 'post' ? idleRival(w, slot, x, y) : undefined;
   if (idle) raze(w, idle);
-  w.spend(slot, d.cost);
+  w.spend(slot, priceOf(w, slot, 'build', type));
   const b = w.addBuilding(type, slot, x, y, false, d.role === 'post' ? w.depositAt.get(y * w.map.w + x)! - 1 : -1);
   w.emit({ t: 'buildingPlaced', id: b.id, type, owner: slot });
   // Ceux qui flânaient sur l'emplacement cherchent un nouveau chemin.

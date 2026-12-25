@@ -22,4 +22,5 @@ export function wait(ticks: number): string {
   const m = Math.floor(s / 60);
   return s % 60 ? `${m}\u00a0min\u00a0${pad(s % 60)}` : `${m}\u00a0min`;
 }
+export const percent = (a: number, b: number): number => Math.round(ratio(a, b) * 100);
 export const ratio = (a: number, b: number): number => (b > 0 ? Math.min(1, Math.max(0, a / b)) : 0);

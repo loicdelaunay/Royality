@@ -3,6 +3,7 @@ import type { ReadonlySignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t, tn } from '../../i18n/index.ts';
+import type { CampaignContext } from '../../game/campaign.ts';
 import type { GameSession } from '../../game/contracts.ts';
 import { Button, SpriteImg } from '../kit/index.ts';
 import { COMPACT, useMedia } from '../menus/useMedia.ts';
@@ -11,20 +12,29 @@ import { Advisor } from './Advisor.tsx';
 import { Banners, NewsDesk } from './Banners.tsx';
 import { ChatPanel, ChatPeeks } from './Chat.tsx';
 import type { ChatPort } from './chat.ts';
+import { DialogBar } from './Dialog.tsx';
 import { DrawerHost } from './Drawers.tsx';
 import { EndScreen } from './EndScreen.tsx';
+import { Goals } from './Goals.tsx';
+import { edictsOpen } from './edicts.ts';
 import { bindKeyboard, bindPointer, guardPage, type KeyAction } from './input.ts';
 import { Stage, type LoadView } from './loop.ts';
 import { Minimap } from './Minimap.tsx';
+import { MissionEnd } from './MissionEnd.tsx';
 import { PauseMenu } from './PauseMenu.tsx';
 import { PlacementBar, Toasts } from './Placement.tsx';
 import { SelectionPanel } from './Selection.tsx';
 import { HudContext, HudState } from './state.ts';
 import { Tips } from './Tips.tsx';
 import { ClockTags, ResourceTags, nextSpeed } from './TopBar.tsx';
+import { ItemReveal } from './Treasure.tsx';
 import './hud.css';
 import './panels.css';
 import './end.css';
+import './goals.css';
+import './edicts.css';
+import './treasure.css';
+import './campaign.css';
 
 export interface GameScreenProps {
   session: GameSession;
@@ -35,11 +45,13 @@ export interface GameScreenProps {
   isHost?: ReadonlySignal<boolean>;
   /** Discussion d'une partie réseau à plusieurs humains ; absente en solo. */
   chat?: ChatPort | null;
+  /** Mission de campagne : sa feuille d'objectifs, ses dialogues et son rideau de fin remplacent ceux de l'escarmouche. */
+  campaign?: CampaignContext | null;
   /** Réservé aux démonstrations et aux tests : une autre vue que le rendu 3D. */
   loadView?: LoadView;
 }
 
-export function GameScreen({ session, onExit, onRestart, isHost, chat, loadView }: GameScreenProps): JSX.Element {
+export function GameScreen({ session, onExit, onRestart, isHost, chat, campaign, loadView }: GameScreenProps): JSX.Element {
   const compact = useMedia(COMPACT);
   const [hud, desk] = useMemo(() => {
     const h = new HudState(session, chat ?? null);
@@ -83,9 +95,15 @@ export function GameScreen({ session, onExit, onRestart, isHost, chat, loadView 
     const el = stageBox.current, all = root.current;
     if (!el || !all || !ready) return;
     const act = (a: KeyAction): void => {
+      // Un dialogue se tourne comme une page, avant toute autre chose.
+      if (hud.story.talking.peek() && !hud.menu.peek() && (a.k === 'confirm' || a.k === 'alert' || a.k === 'cancel')) {
+        if (a.k === 'cancel') hud.story.skip(performance.now()); else hud.story.next(performance.now());
+        return;
+      }
+      if (hud.story.now.peek()?.hold && a.k !== 'cancel') return;
       if (session.result.peek() && !watching) return;
       switch (a.k) {
-        case 'build': case 'flags': case 'heroes': if (!session.spectating.peek()) hud.openDrawer(a.k); return;
+        case 'build': case 'flags': case 'heroes': case 'edicts': case 'relics': if (!session.spectating.peek() && (a.k !== 'edicts' || edictsOpen(hud.sim, hud.slot))) hud.openDrawer(a.k); return;
         case 'spell': if (!session.spectating.peek()) hud.spellByIndex(a.index); return;
         case 'alert': hud.lastAlert(); return;
         case 'confirm': if (hud.aiming.peek()) hud.confirm(); else hud.toggleChat(true); return;
@@ -99,7 +117,8 @@ export function GameScreen({ session, onExit, onRestart, isHost, chat, loadView 
     return () => { for (const u of undo) u(); };
   }, [hud, ready, canSpeed, watching]);
 
-  const over = session.result.value !== null;
+  // Le mot de la fin d'une mission se joue devant le décor, avant le rideau.
+  const talk = hud.story.now.value, over = session.result.value !== null && !(campaign && talk);
   const spectating = session.spectating.value;
   const playing = ready && !over && !spectating;
   const aiming = hud.aiming.value;
@@ -116,6 +135,7 @@ export function GameScreen({ session, onExit, onRestart, isHost, chat, loadView 
             {!over && <ClockTags canSpeed={canSpeed} onMenu={openMenu} />}
             <Minimap />
             <div class="h-left">
+              {!over && !(compact && aiming) && <Goals />}
               {playing && <Advisor />}
               <Banners desk={desk} onResults={over && watching ? () => setWatching(false) : null} onLeave={onExit} />
             </div>
@@ -123,8 +143,11 @@ export function GameScreen({ session, onExit, onRestart, isHost, chat, loadView 
             {!over && <DrawerHost />}
             {!(compact && (aiming || hud.drawer.value)) && (!over || watching) && <SelectionPanel />}
             <PlacementBar />
+            {playing && <ItemReveal />}
             <Toasts />
-            {playing && <Tips />}
+            {playing && !talk && <Tips />}
+            {talk?.hold && <div class="h-talkveil" onClick={() => hud.story.next(performance.now())} />}
+            <DialogBar />
           </div>
         )}
         {phase === 'loading' && <Loading stage={stage} hud={hud} onExit={onExit} />}
@@ -134,7 +157,8 @@ export function GameScreen({ session, onExit, onRestart, isHost, chat, loadView 
         )}
         {ready && hud.menu.value && !over && <PauseMenu canSpeed={canSpeed} onClose={closeMenu} onExit={onExit} />}
         {ready && hud.chat && <div class="h-chatlayer"><ChatPeeks box={hud.chat} /><ChatPanel box={hud.chat} /></div>}
-        {ready && covered && <EndScreen onWatch={() => { hud.menu.value = false; setWatching(true); }} onExit={onExit} {...(onRestart ? { onRestart } : {})} />}
+        {ready && covered && campaign && <MissionEnd campaign={campaign} onWatch={() => { hud.menu.value = false; setWatching(true); }} />}
+        {ready && covered && !campaign && <EndScreen onWatch={() => { hud.menu.value = false; setWatching(true); }} onExit={onExit} {...(onRestart ? { onRestart } : {})} />}
       </div>
     </HudContext.Provider>
   );

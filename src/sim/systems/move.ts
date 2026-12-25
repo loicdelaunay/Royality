@@ -1,6 +1,7 @@
 /** Déplacements : chemins, pas, séparation douce. */
 import { Terrain, type Unit } from '../types.ts';
 import { dist, distToRect } from './spatial.ts';
+import { sheetOf } from './mods.ts';
 import { has, mag, unitDef } from './stats.ts';
 import type { World } from './world.ts';
 
@@ -10,7 +11,7 @@ export type Move = 'arrived' | 'moving' | 'stuck';
 export function speedOf(w: World, u: Unit): number {
   const t = w.tick;
   if (has(u, 'stun', t) || has(u, 'root', t)) return 0;
-  let v = unitDef(u).speed / 10;
+  let v = (unitDef(u).speed / 10) * sheetOf(u).speed;
   if (u.effects.length) v *= (1 + mag(u, 'haste', t)) * Math.max(0.15, 1 - mag(u, 'slow', t));
   const tile = Math.floor(u.y) * w.map.w + Math.floor(u.x);
   if (w.map.terrain[tile] === Terrain.Road) v *= 1.25;

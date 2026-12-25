@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MUSIC } from '../../src/assets/catalog.ts';
 import { renderAmbience } from '../../src/audio/ambience.ts';
 import { compose, scaleOf } from '../../src/audio/compose.ts';
-import { BATTLE, BattleMeter, hear, SfxGate, VoiceGate, VOICE_GAP_MS } from '../../src/audio/gates.ts';
+import { BATTLE, BattleMeter, BOSS, BossMeter, hear, SfxGate, VoiceGate, VOICE_GAP_MS } from '../../src/audio/gates.ts';
 import { renderNote, VOICES } from '../../src/audio/instruments.ts';
 import { RECIPES, renderSfx, SFX_NAMES } from '../../src/audio/recipes.ts';
 import { BIOMES } from '../../src/sim/types.ts';
@@ -78,6 +78,13 @@ describe('dosage', () => {
     expect(m.battle).toBe(true);
     run(30000, 0);
     expect(m.battle).toBe(false);
+  });
+  it('un colosse au combat prend la musique vite et la garde le temps de souffler', () => {
+    const b = new BossMeter();
+    expect([b.update(true, 0), b.update(true, BOSS.enterMs - 1), b.update(true, BOSS.enterMs)]).toEqual([false, false, true]);
+    // Il souffle un instant : rien ne change, et le compte repart au coup suivant.
+    expect([b.update(false, 2000), b.update(false, 2000 + BOSS.leaveMs - 1), b.update(true, 12000), b.update(false, 13000), b.update(false, 13000 + BOSS.leaveMs - 1)]).toEqual([true, true, true, true, true]);
+    expect(b.update(false, 13000 + BOSS.leaveMs)).toBe(false);
   });
   it('place les sons : fort au centre, muet au loin, à droite quand x - y augmente', () => {
     expect(hear(0, 0, 14, 9, 1)).toEqual({ gain: 1, pan: 0 });

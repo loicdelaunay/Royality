@@ -10,8 +10,10 @@ import { VoiceGate, type VoiceRank } from './gates.ts';
 /** /assets/voice/index.json, écrit par tools/assets/voices.ts : nombre de variantes enregistrées par race et par clé. */
 export interface VoiceIndex {
   version: 1; lang: 'fr' | 'en'; lines: Partial<Record<RaceId, Partial<Record<string, number>>>>;
-  /** Version d'essai : les répliques d'une race mises bout à bout dans un seul fichier, avec leur place [début, longueur]. */
-  packs?: Partial<Record<RaceId, Record<string, [number, number]>>>;
+  /** Répliques de campagne enregistrées, « m01.intro.0 » : fichiers campaign/<clé>.mp3. */
+  campaign?: string[];
+  /** Version d'essai : les répliques d'une race (ou d'une mission, « campaign-m01 ») mises bout à bout dans un seul fichier, avec leur place [début, longueur]. */
+  packs?: Partial<Record<string, Record<string, [number, number]>>>;
 }
 
 const RANK: Partial<Record<AdvisorKey, VoiceRank>> = { palaceAttacked: 1, victory: 2, defeat: 2 };
@@ -23,6 +25,8 @@ export class VoicePlayer {
   private index: Promise<VoiceIndex | null> | null = null;
   private readonly clips = new Map<string, Promise<AudioBuffer | null>>();
   private live: { src: AudioBufferSourceNode; g: GainNode } | null = null;
+  /** Change à chaque réplique de campagne et à chaque arrêt : une voix chargée trop tard se tait. */
+  private turn = 0;
   constructor(engine: Engine) { this.engine = engine; }
 
   private load(): Promise<VoiceIndex | null> {
@@ -61,7 +65,35 @@ export class VoicePlayer {
     const line = `${key}_${((n % count) + count) % count}`, part = idx.packs?.[race]?.[line];
     const buffer = await (part ? this.clip(at(`assets/voice/${race}.mp3`), part) : this.clip(at(`assets/voice/${race}/${line}.mp3`)));
     if (!buffer || !this.gate.ask(rank, performance.now())) return false;
-    this.stop(0.08);
+    this.start(buffer, rank);
+    return true;
+  }
+  /**
+   * Joue une réplique de campagne (« campaign.m01.intro.0 »), en coupant ce qui parlait : le dialogue affiché fait foi.
+   * Rend sa durée en ms, 0 si elle ne se joue pas (pas de voix, muet, autre langue, ou déjà passée à la suite).
+   */
+  async line(key: string): Promise<number> {
+    const id = key.replace(/^campaign\./, ''), turn = ++this.turn, bus = this.engine.current;
+    if (this.live) this.cut(0.12);
+    if (!bus || settings.voice.peek() <= 0) return 0;
+    const idx = await this.load();
+    if (!idx?.campaign?.includes(id) || idx.lang !== lang.peek()) return 0;
+    const buffer = await this.campaignClip(idx, id);
+    if (!buffer || turn !== this.turn || bus.ctx.state !== 'running') return 0;
+    this.start(buffer, 2);
+    // La réponse suit de près : on la prépare pendant que la première parle.
+    const next = id.replace(/\d+$/, (n) => String(Number(n) + 1));
+    if (idx.campaign.includes(next)) void this.campaignClip(idx, next);
+    return buffer.duration * 1000;
+  }
+  private campaignClip(idx: VoiceIndex, id: string): Promise<AudioBuffer | null> {
+    const pack = `campaign-${id.slice(0, id.indexOf('.'))}`, part = idx.packs?.[pack]?.[id];
+    return part ? this.clip(at(`assets/voice/${pack}.mp3`), part) : this.clip(at(`assets/voice/campaign/${id}.mp3`));
+  }
+  private start(buffer: AudioBuffer, rank: VoiceRank): void {
+    const bus = this.engine.current;
+    if (!bus) return;
+    this.cut(0.08);
     const src = bus.ctx.createBufferSource(), g = bus.ctx.createGain();
     src.buffer = buffer; src.connect(g); g.connect(bus.voice);
     const me = { src, g };
@@ -70,9 +102,14 @@ export class VoicePlayer {
     this.engine.duckMusic(true);
     src.onended = () => { if (this.live === me) { this.live = null; this.engine.duckMusic(false); } };
     src.start();
-    return true;
   }
   stop(fade = 0.2): void {
+    this.turn++;
+    if (!this.live) return;
+    this.cut(fade);
+    this.gate.started(0, 0, performance.now());
+  }
+  private cut(fade: number): void {
     const l = this.live, bus = this.engine.current;
     if (!l || !bus) return;
     this.live = null;

@@ -7,15 +7,19 @@ import type { SfxName } from '../../audio/recipes.ts';
 import type { GameSession, GameView, Tool } from '../../game/contracts.ts';
 import type { ISim } from '../../sim/api.ts';
 import { BUILDINGS, RULES, SPELLS, SPELLS_BY_RACE } from '../../sim/content/index.ts';
-import type { Building, Command, EntityId, FlagKind, RejectReason, Slot } from '../../sim/types.ts';
+import type { Building, Command, Drop, EntityId, FlagKind, ItemId, Quest, RejectReason, Slot } from '../../sim/types.ts';
 import { readStore, settings, writeStore } from '../store.ts';
 import { AlertQueue, type Alert } from './alerts.ts';
 import { ChatBox, type ChatPort } from './chat.ts';
 import { Sightings } from './memory.ts';
 import { evaluateAim, nearestSpot, nearestUnknown, rejectKey, snapBuild, targetFor, type AimResult } from './aim.ts';
+import { questFlag, questSpot } from './goals.ts';
 import { sanctumNeed } from './names.ts';
+import { dropKnown } from './relics.ts';
+import { Story } from './story.ts';
+import { Treasury } from './treasury.ts';
 
-export type Drawer = 'build' | 'spells' | 'flags' | 'heroes' | 'kingdoms';
+export type Drawer = 'build' | 'spells' | 'flags' | 'heroes' | 'kingdoms' | 'edicts' | 'relics';
 export interface Toast { id: number; key: string; vars?: Record<string, string | number>; tone: 'bad' | 'good' | 'info'; until: number }
 /** Visée affichée dans la barre de placement ; n'est renouvelée que si le verdict change. */
 export interface AimInfo { ok: boolean; reason: RejectReason | null; detail: string; target: EntityId; placed: boolean }
@@ -52,6 +56,9 @@ export class HudState {
   readonly flagGold: Signal<number> = signal(readFlagGold());
   readonly pings: { x: number; y: number; slot: Slot; at: number }[] = [];
   readonly queue: AlertQueue;
+  /** Répliques de campagne et objets légendaires gagnés. */
+  readonly story: Story;
+  readonly treasury = new Treasury();
   /** Outil actif = tout sauf la sélection. */
   readonly aiming: ReadonlySignal<boolean> = computed(() => this.tool.value.k !== 'select');
 
@@ -77,6 +84,8 @@ export class HudState {
   constructor(session: GameSession, chat: ChatPort | null = null) {
     this.session = session;
     this.chat = chat && new ChatBox(chat);
+    this.story = new Story(session);
+    if (this.sim.state.tick < 50) this.treasury.carry(this.sim.state.config.scenario?.relic, this.sim.player(this.slot).relics);
     this.queue = new AlertQueue(() => (this.compact.peek() ? 2 : 3));
   }
 
@@ -261,7 +270,8 @@ export class HudState {
       if (!touch) this.confirm(keep);
       return;
     }
-    const hit = view.pick(sx, sy, touch);
+    const hit = view.pick(sx, sy, touch), drop = hit.k === 'unit' ? 0 : this.dropAt(sx, sy, touch);
+    if (drop) { this.select(drop); return; }
     if (hit.k === 'ground') {
       if (this.drawer.peek() && this.selection.peek() === null) this.drawer.value = null;
       this.select(null);
@@ -304,12 +314,24 @@ export class HudState {
     if (!view) return;
     if (this.tool.peek().k !== 'select') { this.steering.value = false; this.aimScreen(sx, sy, false); return; }
     const hit = view.pick(sx, sy, false);
-    const id = hit.k === 'ground' ? null : hit.id;
+    const id = hit.k === 'ground' ? this.dropAt(sx, sy, false) || null : hit.id;
     if (id !== this.hovered) { this.hovered = id; view.setHover(id); }
   }
   get overEntity(): boolean { return this.hovered !== null; }
+  /** Objet à terre sous le pointeur : petit et posé au sol, il a sa propre tolérance. */
+  private dropAt(sx: number, sy: number, touch: boolean): EntityId {
+    const view = this.view.peek();
+    let best = 0, near = touch ? 38 : 26;
+    if (view) for (const d of this.sim.state.drops) {
+      if (!dropKnown(this.sim, this.slot, d, this.allSeeing)) continue;
+      const p = view.groundToScreen(d.x, d.y, 0.3), far = Math.hypot(p.x - sx, p.y - sy);
+      if (far < near) { near = far; best = d.id; }
+    }
+    return best;
+  }
+  drop(id: EntityId): Drop | undefined { return this.sim.state.drops.find((d) => d.id === id); }
 
-  private get allSeeing(): boolean { return this.session.spectating.peek() || !this.sim.state.config.options.fog; }
+  get allSeeing(): boolean { return this.session.spectating.peek() || !this.sim.state.config.options.fog; }
   /** Bâtiment d'un autre, hors de vue : tel qu'on l'a vu pour la dernière fois. */
   lastKnown(id: EntityId): Building | undefined { return this.sightings.stale(this.sim, this.slot, id, this.allSeeing); }
 
@@ -323,7 +345,7 @@ export class HudState {
     }
     const b = sim.building(id) ?? this.lastKnown(id);
     if (b) { const s = sim.buildingDef(b).size / 2; return { x: b.x + s, y: b.y + s }; }
-    const f = sim.flag(id);
+    const f = sim.flag(id) ?? this.drop(id);
     return f ? { x: f.x, y: f.y } : null;
   }
   center(x: number, y: number, smooth = true): void {
@@ -411,12 +433,15 @@ export class HudState {
       // La voix dit la réplique affichée, pas une autre tirée de son côté.
       for (const a of this.queue.shown) if (!a.spoken) { a.spoken = true; if (a.kind !== 'buildingLost') this.audio?.voice(this.sim.player(this.slot).race, a.kind, a.variant); }
     }
+    this.story.tick(now, this.menu.peek() || this.session.paused.peek());
     if (this.chat?.tick(now).length) this.play('bubble');
     while (this.pings[0] && now - this.pings[0].at > 6000) this.pings.shift();
   }
   private stillSelectable(id: EntityId): boolean {
     const sim = this.sim;
     if (sim.building(id) || sim.flag(id) || this.lastKnown(id)) return true;
+    const d = this.drop(id);
+    if (d) return dropKnown(sim, this.slot, d, this.allSeeing);
     const u = sim.unit(id);
     if (!u) return false;
     return u.owner === this.slot || this.session.spectating.peek() || sim.isAlly(u.owner, this.slot) || sim.isVisible(this.team, u.x, u.y);
@@ -444,6 +469,39 @@ export class HudState {
     if (!r.ok) { this.toast(rejectKey(r), 'bad'); return; }
     this.send({ t: 'flag', kind, x: at.x, y: at.y, target, gold: this.flagGold.peek() });
   }
+  /** Prime qui sert un objectif disputé : attaque sur la bête ou le coffre, défense de l'autel. Hors de vue, on envoie d'abord des éclaireurs. */
+  questOrder(q: Quest): Extract<Command, { t: 'flag' }> {
+    const kind = questFlag(q), at = questSpot(this.sim, this.slot, q), gold = this.flagGold.peek();
+    const best: Extract<Command, { t: 'flag' }> = { t: 'flag', kind, x: at.x, y: at.y, target: kind === 'attack' ? q.target : 0, gold };
+    const v = this.sim.canFlag(this.slot, best);
+    if (v.ok || v.reason !== 'fog') return best;
+    const scout: typeof best = { ...best, kind: 'explore', target: 0 };
+    if (this.sim.canFlag(this.slot, scout).ok) return scout;
+    const watch: typeof best = { ...best, kind: 'defend', target: 0 };
+    return this.sim.canFlag(this.slot, watch).ok ? watch : best;
+  }
+  flagQuest(q: Quest): void {
+    const order = this.questOrder(q), v = this.sim.canFlag(this.slot, order);
+    if (!v.ok) { this.toast(rejectKey({ reason: v.reason, detail: v.detail ?? '' }), 'bad'); return; }
+    this.send(order);
+  }
+
+  // ───────────── Objets légendaires ─────────────
+  /** Ouvre le trésor sur un objet, prêt à être confié. */
+  openRelic(item: ItemId | null, hero: EntityId | null = null): void {
+    this.treasury.look(item, hero);
+    if (this.drawer.peek() !== 'relics') this.openDrawer('relics');
+  }
+  give(item: ItemId, hero: EntityId): boolean {
+    const v = this.sim.canGive(this.slot, item, hero);
+    if (!v.ok) { this.toast(`hud.reject.${v.reason}`, 'bad'); return false; }
+    this.send({ t: 'giveItem', item, hero });
+    this.play('levelup');
+    this.treasury.sent = item;
+    this.treasury.look(null);
+    return true;
+  }
+
   spellByIndex(i: number): void {
     const id = SPELLS_BY_RACE[this.sim.player(this.slot).race][i];
     if (!id) return;

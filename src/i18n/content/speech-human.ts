@@ -107,4 +107,12 @@ export const speechHuman: Record<SpeechKind, readonly Pair[]> = {
     ['Cette porte a survécu à ma belle-mère !', 'This door survived my mother-in-law!'],
     ['Je tiens la ligne ! Qui tient la mienne ?', 'I hold the line! Who is holding mine?'],
   ],
+  item: [
+    ['Pour moi ? Vraiment ? Où est le mode d\'emploi ?', 'For me? Really? Where is the manual?'],
+    ['Je le porterai avec honneur. Et avec des gants.', 'I shall bear it with honour. And with gloves.'],
+    ['Ma mère va encadrer cette journée.', 'Mother will have this day framed.'],
+    ['Enfin un objet à ma hauteur ! Il est un peu haut.', 'At last, something worthy of me! It\'s a bit heavy.'],
+    ['Est-ce que ça compte comme un avantage en nature ?', 'Does this count as a taxable benefit?'],
+    ['Reculez tous ! Je ne sais pas encore par où ça part.', 'Stand back! I don\'t know which end it fires from.'],
+  ],
 };

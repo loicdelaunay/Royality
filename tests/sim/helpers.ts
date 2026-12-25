@@ -1,5 +1,5 @@
 /** Outils de test : cartes nues, configurations, et un intendant scripté qui bâtit un royaume sans module de bots. */
-import { BUILDINGS, HEROES_BY_RACE, buildingId } from '../../src/sim/content/index.ts';
+import { BUILDINGS, DOCTRINES_BY_RACE, HEROES_BY_RACE, buildingId } from '../../src/sim/content/index.ts';
 import type { ISim } from '../../src/sim/api.ts';
 import { createSimOn } from '../../src/sim/sim.ts';
 import type { World } from '../../src/sim/systems/world.ts';
@@ -12,13 +12,13 @@ export function flatMap(size = 48, over: Fate = {}, paint?: (t: Uint8Array, w: n
   paint?.(terrain, size);
   return { id: 'test', w: size, h: size, biome: 'meadow', seed: 1, terrain, starts: over.starts ?? [{ x: 8, y: 8 }, { x: size - 8, y: size - 8 }], deposits: over.deposits ?? [], lairs: over.lairs ?? [] };
 }
-export interface Setup { races?: RaceId[]; teams?: number[]; gold?: number; seed?: number; fog?: boolean; map?: MapData }
+export interface Setup { races?: RaceId[]; teams?: number[]; gold?: number; seed?: number; fog?: boolean; map?: MapData; legends?: boolean }
 export function config(o: Setup = {}): MatchConfig {
   const races = o.races ?? ['human', 'human'];
   return {
     seed: o.seed ?? 1, map: { kind: 'fixed', id: 'two_fords' },
     players: races.map((race, i) => ({ slot: i, name: `J${i}`, race, color: i, team: o.teams?.[i] ?? i, start: i, bot: null })),
-    options: { startGold: o.gold ?? 5000, monsters: 'normal', fog: o.fog ?? false },
+    options: { startGold: o.gold ?? 5000, monsters: 'normal', fog: o.fog ?? false, ...(o.legends === undefined ? {} : { legends: o.legends }) },
   };
 }
 export const setup = (o: Setup = {}): ISim => createSimOn(config(o), o.map ?? flatMap());
@@ -54,7 +54,7 @@ export function putHeroType(s: ISim, slot: number, type: string, x: number, y: n
 }
 export const putUnit = (s: ISim, slot: number, type: string, x: number, y: number, home = 0): Unit => world(s).addUnit(type, slot, x, y, home);
 
-/** Intendant scripté : bâtit, recrute, améliore, pose des primes, lance des sorts. Déterministe (ne lit que l'état). */
+/** Intendant scripté : bâtit, recrute, améliore, proclame, pose des primes, confie ses objets. Déterministe (ne lit que l'état). */
 export function steward(s: ISim, slot: number): PlayerCommand[] {
   const p = s.player(slot), out: PlayerCommand[] = [];
   if (!p.alive || (s.state.tick + slot * 7) % 20 !== 0) return out;
@@ -76,6 +76,11 @@ export function steward(s: ISim, slot: number): PlayerCommand[] {
     const r = s.buildingDef(b).research?.find((id) => s.canResearch(slot, b.id, id).ok);
     if (r && p.gold > 700) { push({ t: 'research', id: b.id, what: r }); break; }
   }
+  const edict = p.gold > 900 ? DOCTRINES_BY_RACE[p.race].find((d) => s.canEdict(slot, d.id).ok) : undefined;
+  if (edict) push({ t: 'edict', id: edict.id });
+  const relic = p.relics[0], heir = relic && s.state.units.find((u) => u.owner === slot && u.hero && !u.hero.item);
+  if (relic && heir) push({ t: 'giveItem', item: relic, hero: heir.id });
+  for (const q of s.state.quests) if (p.gold > 500 && !s.state.flags.some((f) => f.owner === slot && f.target === q.target)) push({ t: 'flag', kind: q.kind === 'altar' ? 'defend' : 'attack', x: 0, y: 0, target: q.target, gold: 300 });
   const vis = s.visibility(p.team);
   if (p.gold > 600 && s.state.flags.filter((f) => f.owner === slot).length < 2) {
     const prey = s.state.buildings.find((b) => !s.isAlly(b.owner, slot) && vis[b.y * s.map.w + b.x]! > 0);

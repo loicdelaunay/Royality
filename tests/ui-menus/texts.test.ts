@@ -39,7 +39,7 @@ describe('messages du réseau', () => {
 
 describe('adresses', () => {
   it('fait l\'aller-retour', () => {
-    for (const [p, a] of [['title', ''], ['solo', ''], ['join', 'KRB7X'], ['races', 'elf']] as const) expect(parseHash(toHash(p, a))).toEqual({ page: p, arg: a });
+    for (const [p, a] of [['title', ''], ['campaign', ''], ['campaign', 'm07'], ['solo', ''], ['join', 'KRB7X'], ['races', 'elf']] as const) expect(parseHash(toHash(p, a))).toEqual({ page: p, arg: a });
   });
   it('tolère les liens abîmés', () => {
     expect(parseHash('#/join/krb7x')).toEqual({ page: 'join', arg: 'KRB7X' });

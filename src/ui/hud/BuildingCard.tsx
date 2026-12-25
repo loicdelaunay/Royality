@@ -5,10 +5,12 @@ import { t } from '../../i18n/index.ts';
 import { Button, Glyph, Icon, SpriteImg, Tooltip } from '../kit/index.ts';
 import { Bar, Cost, HudGlyph, OrderButton, Portrait } from './bits.tsx';
 import type { BuildingVM, Lock, QueueVM } from './derive.ts';
-import { BountyBox, Stats } from './Bounty.tsx';
+import { BountyBox, GoldStepper, Stats } from './Bounty.tsx';
 import { DeadList } from './Drawers.tsx';
+import { PalaceEdict } from './EdictTree.tsx';
 import { num, wait } from './format.ts';
-import { buildingDesc, researchDesc, researchName, unitName } from './names.ts';
+import { QuestActs, Scores } from './Goals.tsx';
+import { buildingDesc, itemName, researchDesc, researchName, unitName } from './names.ts';
 import { useHud } from './state.ts';
 
 export function BuildingBody({ b }: { b: BuildingVM }): JSX.Element {
@@ -25,6 +27,15 @@ export function BuildingBody({ b }: { b: BuildingVM }): JSX.Element {
         <p class="h-desc">{buildingDesc(b.type)}</p>
         {orders && <Demolish b={b} />}
         {foe && !hud.session.spectating.value && <BountyBox target={b.id} kind="attack" label={t('hud.sel.bountyBuilding')} flag={b.flag} />}
+      </>
+    );
+  }
+  if (b.role === 'quest') {
+    return (
+      <>
+        <p class="h-desc">{buildingDesc(b.type)}</p>
+        {b.quest ? <>{b.quest.item && <p class="h-activity">{t('hud.quest.winner', { name: itemName(b.quest.item) })}</p>}<Scores q={b.quest} />
+          {!hud.session.spectating.value && <><GoldStepper /><QuestActs q={b.quest} here /></>}</> : null}
       </>
     );
   }
@@ -49,6 +60,7 @@ export function BuildingBody({ b }: { b: BuildingVM }): JSX.Element {
       {compact ? <>{recruit}{queue}{roster}</> : <>{queue}{recruit}{roster}</>}
       {orders && b.noStock && <p class="h-note h-note--warn" data-testid="nostock"><Glyph name="warn" /><span>{t('hud.sel.noStock')}</span></p>}
       {b.noStock ? <>{research}{upgrade}</> : <>{upgrade}{research}</>}
+      {orders && b.role === 'palace' && <PalaceEdict />}
       {/* Au palais, la liste des morts cacherait l'amélioration : une ligne suffit, elle mène au tiroir des héros. */}
       {orders && b.fallen > 0 && <button type="button" class="h-row h-fallen" onClick={() => { if (hud.drawer.peek() !== 'heroes') hud.openDrawer('heroes'); }} data-testid="fallen"><Icon name="skull" size={1.5} /><span class="h-row__text"><strong>{t('hud.sel.fallen', { n: b.fallen })}</strong></span><span class="h-fallen__see">{t('hud.sel.seeFlag')}</span></button>}
       {orders && b.role === 'graveyard' && <DeadList empty />}

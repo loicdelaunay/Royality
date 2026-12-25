@@ -1,14 +1,15 @@
 /** Déroulé d'une partie : rideau, lancement solo ou réseau, sauvegarde automatique, retour aux menus. */
 import { type ReadonlySignal, batch, effect, signal } from '@preact/signals';
+import { followMission, startMission, type CampaignContext } from '../../game/campaign.ts';
 import type { GameSession } from '../../game/contracts.ts';
 import type { MatchStart, NetClient } from '../../net/api.ts';
 import { browserStores, clearTicket, loadTicket, type Ticket } from '../../net/storage.ts';
-import { TICKS_PER_SECOND, type MapSpec, type MatchConfig } from '../../sim/types.ts';
+import type { CampaignDifficulty, ItemId, MatchConfig, ScenarioId } from '../../sim/types.ts';
 import { t } from '../../i18n/index.ts';
 import { toast } from '../kit/Toast.tsx';
 import type { ChatPort } from '../hud/chat.ts';
 import { expose } from '../debug.ts';
-import { clearSolo, settings, soloSave, storeSolo } from '../store.ts';
+import { campaignSave, clearSolo, saveSession, settings, soloSave, type SaveKind, type SoloSave } from '../store.ts';
 import { stageForPlay } from './fullscreen.ts';
 import { go, route, setGuard } from './route.ts';
 
@@ -21,6 +22,8 @@ export interface Playing {
   isHost: ReadonlySignal<boolean> | null;
   /** Discussion, s'il y a d'autres humains à qui parler. */
   chat: ChatPort | null;
+  /** Mission de campagne en cours ; null en escarmouche et en réseau. */
+  campaign: CampaignContext | null;
 }
 export const playing = signal<Playing | null>(null);
 
@@ -45,12 +48,12 @@ async function behindCurtain(work: () => Promise<void>, queue = false): Promise<
 }
 
 export const newSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! >>> 1;
-export const mapKey = (m: MapSpec): string => (m.kind === 'fixed' ? m.id : 'random');
 
 let count = 0;
 let timer = 0;
 let backAt = 0;
 let unguard = (): void => undefined;
+let unfollow = (): void => undefined;
 
 /** Ce que l'écran de partie doit savoir du réseau pour discuter : le client lui-même lui reste inconnu. */
 function chatPort(config: MatchConfig): ChatPort | null {
@@ -61,7 +64,9 @@ function chatPort(config: MatchConfig): ChatPort | null {
 
 function open(session: GameSession, config: MatchConfig, isHost: ReadonlySignal<boolean> | null): void {
   const net = isHost !== null;
-  playing.value = { key: ++count, session, config, net, isHost, chat: net ? chatPort(config) : null };
+  const mission = net ? null : followMission(session, { onNext: nextMission, onRetry: restart, onMap: () => void exitMatch() });
+  unfollow = mission?.stop ?? (() => undefined);
+  playing.value = { key: ++count, session, config, net, isHost, chat: net ? chatPort(config) : null, campaign: mission?.context ?? null };
   expose({ session, net: netClient.peek() });
   go('play', '', { force: true });
   backAt = 0;
@@ -76,22 +81,16 @@ function open(session: GameSession, config: MatchConfig, isHost: ReadonlySignal<
   if (!net) timer = window.setInterval(saveNow, SAVE_EVERY_MS);
 }
 
+const kindOf = (config: MatchConfig): SaveKind => (config.scenario ? 'campaign' : 'skirmish');
 /** Écrit la partie solo en cours ; sans effet en réseau ou une fois la partie finie. */
 export function saveNow(): void {
   const p = playing.peek();
   if (!p || p.net) return;
-  if (p.session.result.peek()) { clearSolo(); return; }
+  if (p.session.result.peek()) { clearSolo(kindOf(p.config)); return; }
   const tick = p.session.sim.state.tick;
-  const last = soloSave.peek();
-  if (tick === 0 || (last && lastSaved.key === p.key && lastSaved.tick === tick)) return;
+  if (tick === 0 || (lastSaved.key === p.key && lastSaved.tick === tick)) return;
   lastSaved = { key: p.key, tick };
-  storeSolo({
-    data: p.session.save(),
-    info: {
-      at: Date.now(), minutes: Math.floor(tick / TICKS_PER_SECOND / 60), players: p.config.players.length, map: mapKey(p.config.map),
-      race: p.session.sim.player(p.session.localSlot).race,
-    },
-  });
+  saveSession(p.session);
 }
 let lastSaved = { key: 0, tick: -1 };
 if (typeof document !== 'undefined') {
@@ -109,6 +108,7 @@ function close(): void {
   const p = playing.peek();
   clearInterval(timer);
   unguard();
+  unfollow();
   playing.value = null;
   p?.session.dispose();
 }
@@ -140,8 +140,26 @@ export async function launchSolo(config: MatchConfig): Promise<void> {
     }
   });
 }
-export async function resumeSaved(): Promise<void> {
-  const save = soloSave.peek();
+/** Mission de campagne ; la sauvegarde de la mission précédente est remplacée, celle de l'escarmouche reste. */
+export async function launchMission(id: ScenarioId, difficulty: CampaignDifficulty, relic: ItemId | null): Promise<void> {
+  stageForPlay();
+  await behindCurtain(async () => {
+    if (!await loadGame()) return;
+    try {
+      const { session, config } = await startMission(id, difficulty, relic, settings.name.peek() || t('options.namePlaceholder'), newSeed());
+      batch(() => { close(); clearSolo('campaign'); open(session, config, null); });
+    } catch (e) {
+      console.error(e);
+      toast(t('lobby.startFailed'), { tone: 'seal' });
+    }
+  });
+}
+/** Sauvegarde la plus récente, celle que propose l'accueil. */
+export function latestSave(): SoloSave | null {
+  const a = soloSave.value, b = campaignSave.value;
+  return a && b ? (a.info.at > b.info.at ? a : b) : a ?? b;
+}
+export async function resumeSaved(save: SoloSave | null = latestSave()): Promise<void> {
   if (!save) return;
   stageForPlay();
   await behindCurtain(async () => {
@@ -153,7 +171,7 @@ export async function resumeSaved(): Promise<void> {
       open(session, session.sim.state.config, null);
     } catch (e) {
       console.error(e);
-      clearSolo();
+      clearSolo(save.info.mission === undefined ? 'skirmish' : 'campaign');
       toast(t('title.resumeFailed'), { tone: 'seal', ms: 7000 });
     }
   });
@@ -176,20 +194,25 @@ async function launchNet(m: MatchStart): Promise<void> {
 }
 /** Rejoue la même configuration avec un nouveau tirage. */
 export function restart(): void {
-  const p = playing.peek();
-  if (p && !p.net) void launchSolo({ ...p.config, seed: newSeed() });
+  const p = playing.peek(), mission = p?.config.scenario;
+  if (!p || p.net) return;
+  if (mission) void launchMission(mission.id, mission.difficulty, mission.relic); else void launchSolo({ ...p.config, seed: newSeed() });
 }
-/** `lost` : la partie nous a été retirée (place reprise dans un autre onglet, expulsion) ; une annonce du réseau dit déjà pourquoi. */
-export async function exitMatch(lost = false): Promise<void> {
+/** Après une victoire : la fiche de la mission suivante, pour y choisir réglage et relique. */
+function nextMission(): void {
+  void exitMatch(false, playing.peek()?.campaign?.next?.id ?? '');
+}
+/** `lost` : la partie nous a été retirée (place reprise dans un autre onglet, expulsion) ; une annonce du réseau dit déjà pourquoi. `mission` : fiche à ouvrir sur la carte de campagne. */
+export async function exitMatch(lost = false, mission = ''): Promise<void> {
   const p = playing.peek();
   if (!p) return;
   saveNow();
   await behindCurtain(async () => {
     close();
     if (p.net) netClient.peek()?.endMatch();
-    const back = p.net ? (netClient.peek()?.room.peek() ? 'room' : 'multi') : soloSave.peek() ? 'title' : 'solo';
+    const back = p.net ? (netClient.peek()?.room.peek() ? 'room' : 'multi') : p.campaign ? 'campaign' : soloSave.peek() ? 'title' : 'solo';
     if (back === 'multi' && !lost && !p.session.result.peek() && p.session.sim.player(p.session.localSlot).alive) toast(t('menu.leftMatch'), { key: 'left', ms: 5000 });
-    go(back, '', { replace: true, force: true });
+    go(back, back === 'campaign' ? mission : '', { replace: true, force: true });
     await wait(0);
   });
 }

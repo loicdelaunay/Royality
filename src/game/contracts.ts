@@ -85,6 +85,10 @@ export interface GameView {
   setSelection(id: EntityId | null): void;
   setHover(id: EntityId | null): void;
   setQuality(q: 'low' | 'medium' | 'high' | 'auto'): void;
+  /** Résolution automatique, ou fixée par le joueur à une part (0,5..1) des points de l'écran. */
+  setResolution(auto: boolean, share: number): void;
+  /** Taille réelle de l'image rendue. */
+  readonly pixels: { w: number; h: number };
   readonly fps: number;
   dispose(): void;
 }

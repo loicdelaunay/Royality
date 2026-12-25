@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createSim, createSimFromSnapshot } from '../../src/sim/sim.ts';
 import type { ISim } from '../../src/sim/api.ts';
 import type { MatchConfig, PlayerCommand, RaceId } from '../../src/sim/types.ts';
-import { steward } from './helpers.ts';
+import { DOCTRINES_BY_RACE, ITEM_IDS } from '../../src/sim/content/index.ts';
+import { proclaim } from '../../src/sim/systems/legends.ts';
+import { fairSpot, openQuest } from '../../src/sim/systems/quests.ts';
+import { dropItem, gainItem } from '../../src/sim/systems/relics.ts';
+import { steward, world } from './helpers.ts';
 
 const RACES: RaceId[] = ['human', 'elf', 'dwarf', 'undead', 'undead', 'elf'];
 const match = (id: string, n: number, seed: number, fog = true): MatchConfig => ({
@@ -50,9 +54,37 @@ describe('déterminisme', () => {
     expect(b.snapshot()).toBe(a.snapshot());
   });
 
+  it.each([['altar', 3], ['beast', 5], ['chest', 9]] as const)('légendes au plein milieu (%s) : édits, objets, recharges, objectif, objets à terre', (kind, seed) => {
+    const a = createSim({ ...match('oasis', 4, seed), options: { startGold: 6000, monsters: 'high', fog: true } }), w = world(a);
+    a.state.nextQuestAt = 0;
+    for (let i = 0; i < 1400; i++) a.step(orders(a));
+    // Chacun a de quoi se servir de tout : édits du premier rang au sommet, objets portés, au trésor et à terre.
+    const items = [...ITEM_IDS];
+    for (const p of a.state.players) {
+      for (const d of DOCTRINES_BY_RACE[p.race]) if (d.branch === 'war' && d.alt !== 'b') proclaim(w, p.slot, d.id);
+      for (const u of a.state.units.filter((o) => o.owner === p.slot && o.hero).slice(0, 2)) { const item = items.pop(); if (item) { gainItem(w, p.slot, item, u.x, u.y); a.step([{ slot: p.slot, cmd: { t: 'giveItem', item, hero: u.id } }]); } }
+    }
+    const spot = fairSpot(w)!;
+    openQuest(w, { kind, ...spot, item: items.pop()!, life: 2400, beast: 'leg_owl' });
+    dropItem(w, items.pop()!, spot.x + 5, spot.y + 5, 1);
+    for (let i = 0; i < 500; i++) a.step(orders(a));
+    expect(a.state.players.some((p) => p.edict !== null || p.doctrines.length > 3)).toBe(true);
+    expect(a.state.units.some((u) => u.hero?.item)).toBe(true);
+    const json = a.snapshot(), b = createSimFromSnapshot(json);
+    expect(b.snapshot()).toBe(json);
+    for (let i = 0; i < 1500; i++) {
+      const cmds = orders(a);
+      expect(orders(b)).toEqual(cmds);
+      a.step(cmds); b.step(cmds);
+      if (i % 50 === 0) expect(b.hash()).toBe(a.hash());
+    }
+    expect(b.snapshot()).toBe(a.snapshot());
+    expect(a.state.itemsSeen.length).toBeGreaterThan(4);
+  });
+
   it('l’état est du JSON pur', () => {
     const s = createSim(match('three_passes', 3, 5));
-    for (let i = 0; i < 2000; i++) s.step(orders(s));
+    for (let i = 0; i < 4000; i++) s.step(orders(s));
     expect(JSON.parse(JSON.stringify(s.state))).toEqual(s.state);
     const bad: string[] = [];
     const walk = (v: unknown, path: string): void => {

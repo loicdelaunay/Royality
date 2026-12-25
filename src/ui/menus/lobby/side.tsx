@@ -57,6 +57,7 @@ export function Rules({ ctl, lobby }: { ctl: LobbyControl; lobby: LobbyState }):
       <div class="rules__row"><span class="rules__label"><Icon name="skull" size={1.4} />{t('lobby.monsters')}</span>
         <Select<MatchOptions['monsters']> label={t('lobby.monsters')} value={o.monsters} disabled={off} options={MONSTERS.map((m) => ({ value: m, label: t(`lobby.monsters.${m}`) }))} onChange={(monsters) => ctl.setOptions({ monsters })} /></div>
       <Toggle label={t('lobby.fog')} hint={t('lobby.fogHint')} checked={o.fog} disabled={off} onChange={(fog) => ctl.setOptions({ fog })} />
+      <Toggle label={t('lobby.legends')} hint={t('lobby.legendsHint')} checked={o.legends !== false} disabled={off} onChange={(legends) => ctl.setOptions({ legends })} />
       {off && <p class="rules__note">{t('lobby.hostOnly')}</p>}
     </div>
   );

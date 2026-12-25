@@ -2,16 +2,18 @@
 import { t } from '../../i18n/index.ts';
 import type { ISim, Verdict } from '../../sim/api.ts';
 import { armorOf, levelMul } from '../../sim/systems/stats.ts';
-import { ABILITIES, BUILD_MENU, BUILDINGS, RESEARCH, SHOP, SPELLS, SPELLS_BY_RACE, UNITS, XP_TABLE, buildingId } from '../../sim/content/index.ts';
-import type { Activity, Building, BuildingRole, EntityId, Flag, FlagKind, QueueItem, RaceId, RejectReason, Slot, Unit } from '../../sim/types.ts';
-import { num, ratio } from './format.ts';
+import { ABILITIES, BUILD_MENU, BUILDINGS, ITEMS, RESEARCH, RULES, SHOP, SPELLS, SPELLS_BY_RACE, UNITS, XP_TABLE, buildingId } from '../../sim/content/index.ts';
+import type { AbilityId, Activity, Building, BuildingRole, Drop, EntityId, Flag, FlagKind, ItemId, QueueItem, RaceId, RejectReason, Slot, Unit } from '../../sim/types.ts';
+import { num, percent, ratio } from './format.ts';
 import { incomeOf, upgradeGains } from './gains.ts';
-import { buildingName, entityLabel, researchName, sanctumNeed, teamHex, unitLabel, unitName } from './names.ts';
+import { questVM, type QuestVM } from './goals.ts';
+import { buildingName, entityLabel, itemName, researchName, sanctumNeed, teamHex, unitLabel, unitName } from './names.ts';
+import { powerOf, type PowerVM } from './relics.ts';
 
 // ───────────────────────────── Verrous ─────────────────────────────
 export interface Lock { reason: RejectReason; text: string }
 const lock = (v: Verdict, text: string): Lock | null => (v.ok ? null : { reason: v.reason, text });
-const plain = (v: Verdict): string => (v.ok ? '' : v.detail === 'queued' ? t('hud.need.queued') : t(`hud.reject.${v.reason}`));
+const plain = (v: Verdict): string => (v.ok ? '' : v.detail === 'queued' ? t('hud.need.queued') : v.detail === 'banned' ? t('hud.need.banned') : t(`hud.reject.${v.reason}`));
 
 export function buildLock(sim: ISim, slot: Slot, type: string): Lock | null {
   const v = sim.canBuild(slot, type);
@@ -53,28 +55,30 @@ export function groupOf(role: BuildingRole, race: RaceId): BuildGroup {
   if (role === 'unique') return race === 'dwarf' || race === 'elf' ? 'power' : 'trade';
   return 'trade';
 }
-export interface BuildCard { type: string; group: BuildGroup; cost: number; owned: number; limit: number; lock: Lock | null }
+export interface BuildCard { type: string; group: BuildGroup; cost: number; ticks: number; owned: number; limit: number; lock: Lock | null }
 export function buildCards(sim: ISim, slot: Slot): BuildCard[] {
   const race = sim.player(slot).race;
-  return BUILD_MENU.map((role) => {
+  // Ce que la mission interdit ne s'affiche pas : inutile de proposer onze cartes grises à qui en attend une.
+  const allowed = (role: BuildingRole): boolean => { const v = sim.canBuild(slot, buildingId(race, role)); return v.ok || v.detail !== 'banned'; };
+  return BUILD_MENU.filter(allowed).map((role) => {
     const type = buildingId(race, role);
     const def = BUILDINGS[type]!;
     const owned = sim.state.buildings.reduce((n, b) => n + (b.owner === slot && b.type === type ? 1 : 0), 0);
-    return { type, group: groupOf(role, race), cost: def.cost, owned, limit: def.limit, lock: buildLock(sim, slot, type) };
+    return { type, group: groupOf(role, race), cost: sim.priceOf(slot, 'build', type), ticks: Math.round(def.buildTicks * sim.realmMod(slot, 'buildTime', role)), owned, limit: def.limit, lock: buildLock(sim, slot, type) };
   });
 }
 
 // ───────────────────────────── Sorts ─────────────────────────────
 export interface SpellCard { id: string; cost: number; left: number; cooldown: number; sanctum: number; lock: Lock | null }
 export function spellCards(sim: ISim, slot: Slot): SpellCard[] {
-  const p = sim.player(slot);
+  const p = sim.player(slot), shrine = sim.canBuild(slot, buildingId(p.race, 'sanctum')), noShrine = !shrine.ok && shrine.detail === 'banned';
   return SPELLS_BY_RACE[p.race].map((id) => {
     const def = SPELLS[id]!;
     const v = sim.canCast(slot, id);
     // Dixième de seconde près : assez fin pour l'anneau de recharge, assez grossier pour ne pas tout redessiner.
     const left = Math.max(0, (p.spellReady[id] ?? 0) - sim.state.tick);
-    const text = v.ok ? '' : v.reason === 'requirement' ? sanctumNeed(p.race, def.sanctum) : t(`hud.reject.${v.reason}`);
-    return { id, cost: def.cost, left, cooldown: def.cooldown, sanctum: def.sanctum, lock: lock(v, text) };
+    const text = v.ok ? '' : v.reason === 'requirement' ? (noShrine ? t('hud.need.banned') : sanctumNeed(p.race, def.sanctum)) : plain(v);
+    return { id, cost: sim.priceOf(slot, 'spell', id), left, cooldown: Math.round(def.cooldown * sim.realmMod(slot, 'spellCooldown')), sanctum: def.sanctum, lock: lock(v, text) };
   });
 }
 
@@ -100,6 +104,9 @@ export function flagFollowed(sim: ISim, u: Unit): { id: EntityId; gold: number }
 export function activityText(sim: ISim, u: Unit): string {
   const base = `hud.activity.${u.activity}`;
   const flag = flagFollowed(sim, u);
+  // Un objet légendaire à terre vaut bien qu'on dise lequel.
+  const prize = u.activity === 'loot' ? sim.state.drops.find((d) => d.id === u.target) : undefined;
+  if (prize) return t(`${base}.on`, { target: itemName(prize.item) });
   if (FLAG_OF[u.activity]) return flag ? t(`${base}.gold`, { gold: num(flag.gold) }) : t(base);
   if (u.inside && (u.activity === 'rest' || u.activity === 'buyGear' || u.activity === 'buyPotion')) {
     const b = sim.building(u.inside);
@@ -114,10 +121,10 @@ export function activityText(sim: ISim, u: Unit): string {
 }
 
 // ───────────────────────────── Héros ─────────────────────────────
-export interface HeroRow { id: EntityId; type: string; name: string; level: number; hp: number; activity: string; flag: boolean; inside: boolean }
+export interface HeroRow { id: EntityId; type: string; name: string; level: number; hp: number; activity: string; flag: boolean; inside: boolean; item: ItemId | null }
 export function heroRows(sim: ISim, slot: Slot): HeroRow[] {
   return sim.state.units.filter((u) => u.owner === slot && u.hero).map((u): HeroRow => ({
-    id: u.id, type: u.type, name: unitLabel(u), level: u.hero!.level, hp: percent(u.hp, u.maxHp), activity: activityText(sim, u), flag: FLAG_OF[u.activity] !== undefined, inside: u.inside !== 0,
+    id: u.id, type: u.type, name: unitLabel(u), level: u.hero!.level, hp: percent(u.hp, u.maxHp), activity: activityText(sim, u), flag: FLAG_OF[u.activity] !== undefined, inside: u.inside !== 0, item: u.hero!.item,
   })).sort((a, b) => b.level - a.level || a.id - b.id);
 }
 export interface DeadRow { id: EntityId; type: string; name: string; level: number; cost: number; lock: Lock | null; progress: number | null }
@@ -132,7 +139,6 @@ export function deadRows(sim: ISim, slot: Slot): DeadRow[] {
     };
   });
 }
-export const percent = (a: number, b: number): number => Math.round(ratio(a, b) * 100);
 const queueRatio = (q: QueueItem): number => Math.round(ratio(q.ticksTotal - q.ticksLeft, q.ticksTotal) * 100);
 
 // ───────────────────────────── Fiches de sélection ─────────────────────────────
@@ -150,17 +156,21 @@ export interface BuildingVM {
   refund: number; demolish: boolean; repairing: boolean; flag: { id: EntityId; gold: number } | null;
   /** Hors de vue : la fiche montre le dernier état connu. */
   stale: boolean;
+  /** Autel ou coffre d'un objectif disputé. */
+  quest: QuestVM | null;
 }
 export interface UnitVM {
   k: 'unit'; id: EntityId; type: string; name: string; className: string; role: string; owner: OwnerVM; hp: number; maxHp: number;
-  activity: string; gold: number; bounty: number; flag: { id: EntityId; gold: number } | null; damage: string | null; armor: number;
+  activity: string; gold: number; bounty: number; flag: { id: EntityId; gold: number } | null; damage: string | null; armor: number; quest: QuestVM | null;
   hero: null | {
     level: number; xp: number; weapon: number; gear: number; potions: number; trinket: boolean; kills: number;
-    greed: number; courage: number; curiosity: number; loyalty: number; abilities: { id: string; ready: boolean; minLevel: number }[]; home: EntityId;
+    greed: number; courage: number; curiosity: number; loyalty: number; abilities: { id: AbilityId; ready: boolean; minLevel: number }[]; home: EntityId;
+    item: ItemId | null; power: PowerVM | null;
   };
 }
 export interface FlagVM { k: 'flag'; id: EntityId; kind: FlagKind; gold: number; /** Or rendu si on la retire. */ refund: number; target: string; owner: OwnerVM; followers: { id: EntityId; type: string; name: string }[]; lonely: Lonely }
-export type SelectionVM = BuildingVM | UnitVM | FlagVM;
+export interface DropVM { k: 'drop'; id: EntityId; item: ItemId; left: number; mine: boolean }
+export type SelectionVM = BuildingVM | UnitVM | FlagVM | DropVM;
 
 function ownerOf(sim: ISim, me: Slot, slot: Slot): OwnerVM {
   const p = slot >= 0 ? sim.player(slot) : null;
@@ -174,11 +184,18 @@ const flagOn = (sim: ISim, me: Slot, id: EntityId): { id: EntityId; gold: number
   return f ? { id: f.id, gold: Math.floor(f.gold) } : null;
 };
 
+/** Objectif disputé dont cette entité est le cœur : l'autel, le coffre ou la bête. */
+function questOf(sim: ISim, me: Slot, id: EntityId): QuestVM | null {
+  const q = sim.state.quests.find((x) => x.target === id);
+  return q ? questVM(sim, me, q) : null;
+}
+
 function buildingVM(sim: ISim, me: Slot, b: Building, stale: boolean): BuildingVM {
   const def = sim.buildingDef(b);
   const owner = ownerOf(sim, me, b.owner);
   const up = def.upgrades[b.level - 1];
-  const maxHp = def.hp[b.level - 1] ?? b.hp;
+  const mod = (k: 'buildingHp' | 'towerDmg' | 'income' | 'buildTime' | 'recruitTime'): number => (b.owner >= 0 ? sim.realmMod(b.owner, k, k === 'recruitTime' ? def.recruits : def.role) : 1);
+  const maxHp = Math.round((def.hp[b.level - 1] ?? b.hp) * mod('buildingHp'));
   const done = b.progress >= 1;
   const atk = def.attack?.[b.level - 1];
   const roster = owner.mine && def.recruits && done ? sim.guildRoster(b.id) : null;
@@ -186,10 +203,10 @@ function buildingVM(sim: ISim, me: Slot, b: Building, stale: boolean): BuildingV
   return {
     k: 'building', id: b.id, type: b.type, role: def.role, name: buildingName(b.type), owner, race: def.race,
     level: b.level, maxLevel: def.hp.length, hp: Math.ceil(b.hp), maxHp, site: done ? null : Math.floor(b.progress * 100),
-    gold: owner.mine ? Math.floor(b.gold) : 0, income: incomeOf(b.type, b.level), attack: atk ? attackText(atk.min, atk.max) : null,
+    gold: owner.mine ? Math.floor(b.gold) : 0, income: Math.round(incomeOf(b.type, b.level) * mod('income')), attack: atk ? attackText(Math.round(atk.min * mod('towerDmg')), Math.round(atk.max * mod('towerDmg'))) : null,
     queue: owner.mine ? b.queue.map((q): QueueVM => ({ kind: q.kind, what: q.what, label: queueLabel(sim, me, b, q), done: queueRatio(q), left: Math.ceil(q.ticksLeft / 10) * 10, paid: q.paid })) : [],
-    upgrade: owner.mine && done && up ? { cost: up.cost, ticks: up.ticks, lock: upgradeLock(sim, me, b), gains: upgradeGains(sim.player(me).race, b.type, b.level + 1) } : null,
-    recruit: owner.mine && done && recruit ? { unit: recruit.id, cost: recruit.cost ?? 0, ticks: recruit.recruitTicks ?? 0, lock: recruitLock(sim, me, b) } : null,
+    upgrade: owner.mine && done && up ? { cost: sim.priceOf(me, 'upgrade', b.type, b.level), ticks: Math.round(up.ticks * mod('buildTime')), lock: upgradeLock(sim, me, b), gains: upgradeGains(sim, me, b.type, b.level + 1) } : null,
+    recruit: owner.mine && done && recruit ? { unit: recruit.id, cost: sim.priceOf(me, 'recruit', recruit.id), ticks: Math.round((recruit.recruitTicks ?? 0) * mod('recruitTime')), lock: recruitLock(sim, me, b) } : null,
     roster: roster ? {
       heroes: roster.heroes.map((u) => ({ id: u.id, type: u.type, name: unitLabel(u), level: u.hero?.level ?? 1, hp: percent(u.hp, u.maxHp) })),
       queued: roster.queued, dead: roster.dead, capacity: roster.capacity,
@@ -201,7 +218,7 @@ function buildingVM(sim: ISim, me: Slot, b: Building, stale: boolean): BuildingV
     fallen: owner.mine && def.role === 'palace' ? sim.player(me).dead.length : 0,
     noStock: owner.mine && done && (def.research?.length ?? 0) > 0 && !def.research!.some((r) => sim.player(me).research.includes(r)),
     refund: owner.mine && def.playerBuilt ? sim.demolishRefund(b.id) : 0, demolish: owner.mine && def.playerBuilt,
-    repairing: owner.mine && done && b.hp < maxHp - 1, flag: flagOn(sim, me, b.id), stale,
+    repairing: owner.mine && done && b.hp < maxHp - 1, flag: flagOn(sim, me, b.id), stale, quest: def.role === 'quest' ? questOf(sim, me, b.id) : null,
   };
 }
 function queueLabel(sim: ISim, me: Slot, b: Building, q: QueueItem): string {
@@ -218,15 +235,19 @@ function unitVM(sim: ISim, me: Slot, u: Unit, all: boolean): UnitVM {
   const next = h ? XP_TABLE[h.level] : undefined;
   const from = h ? XP_TABLE[h.level - 1] ?? 0 : 0;
   // Niveau et arme comptent : ce sont les dégâts que le joueur a payés, pas ceux d'une recrue.
-  const force = levelMul(u.type, h) * (h ? 1 + h.weapon * SHOP.weaponBonus : 1);
+  const force = levelMul(u.type, h) * (h ? (1 + h.weapon * SHOP.weaponBonus) * sim.heroMod(u.id, 'dmg') : 1);
   return {
     k: 'unit', id: u.id, type: u.type, name: unitLabel(u), className: unitName(u.type), role: def.role, owner, hp: Math.ceil(u.hp), maxHp: Math.round(u.maxHp),
     activity: !owner.neutral && (owner.mine || owner.ally || all) ? activityText(sim, u) : '', gold: owner.mine ? Math.floor(u.gold) : 0, bounty: def.bounty,
-    flag: flagOn(sim, me, u.id), damage: def.attack ? attackText(Math.round(def.attack.min * force), Math.round(def.attack.max * force)) : null, armor: armorOf(u, 'blade'),
+    flag: flagOn(sim, me, u.id), damage: def.attack ? attackText(Math.round(def.attack.min * force), Math.round(def.attack.max * force)) : null, armor: Math.round(armorOf(u, 'blade') * 10) / 10, quest: def.role === 'monster' ? questOf(sim, me, u.id) : null,
     hero: h ? {
       level: h.level, xp: next === undefined ? 100 : percent(h.xp - from, next - from), weapon: h.weapon, gear: h.armor, potions: h.potions, trinket: h.trinket > 0, kills: h.kills,
       greed: h.greed, courage: h.courage, curiosity: h.curiosity, loyalty: h.loyalty, home: owner.mine ? u.home : 0,
-      abilities: def.abilities.map((id, i) => ({ id, minLevel: ABILITIES[id]?.minLevel ?? 1, ready: h.level >= (ABILITIES[id]?.minLevel ?? 1) && (h.abilityCd[i] ?? 0) <= 0 })),
+      abilities: sim.heroAbilities(u.id).filter((id) => id !== ITEMS[h.item ?? '']?.ability).map((id) => {
+        const own = def.abilities.indexOf(id), least = ABILITIES[id]?.minLevel ?? 1;
+        return { id, minLevel: least, ready: h.level >= least && (own >= 0 ? h.abilityCd[own] ?? 0 : h.extraCd.find(([a]) => a === id)?.[1] ?? 0) <= 0 };
+      }),
+      item: h.item, power: owner.mine || owner.ally || all ? powerOf(u) : null,
     } : null,
   };
 }
@@ -234,6 +255,8 @@ function unitVM(sim: ISim, me: Slot, u: Unit, all: boolean): UnitVM {
 /** `all` : un spectateur a le droit de tout savoir. `last` : bâtiment hors de vue, tel qu'on l'a vu pour la dernière fois. */
 export function selectionVM(sim: ISim, me: Slot, id: EntityId | null, all = false, last?: Building): SelectionVM | null {
   if (id === null) return null;
+  const d = sim.state.drops.find((x) => x.id === id);
+  if (d) return dropVM(sim, me, d);
   const b = last ?? sim.building(id);
   if (b) return buildingVM(sim, me, b, last !== undefined);
   const u = sim.unit(id);
@@ -245,6 +268,7 @@ export function selectionVM(sim: ISim, me: Slot, id: EntityId | null, all = fals
     followers: followersOf(sim, f.id, f.owner), lonely: lonely(sim, f),
   };
 }
+const dropVM = (sim: ISim, me: Slot, d: Drop): DropVM => ({ k: 'drop', id: d.id, item: d.item, left: Math.max(0, Math.ceil((d.at + RULES.dropReturnTicks - sim.state.tick) / 10) * 10), mine: d.last === me });
 export function followersOf(sim: ISim, flag: EntityId, owner: Slot): { id: EntityId; type: string; name: string }[] {
   return sim.state.units.filter((u) => u.owner === owner && u.hero && FLAG_OF[u.activity] && flagFollowed(sim, u)?.id === flag).map((u) => ({ id: u.id, type: u.type, name: unitLabel(u) }));
 }

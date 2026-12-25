@@ -8,10 +8,12 @@ import { Button, Glyph, Icon, SpriteImg, Tooltip } from '../kit/index.ts';
 import { Bar, Cost, Portrait } from './bits.tsx';
 import { BountyBox, Stats } from './Bounty.tsx';
 import { BuildingBody } from './BuildingCard.tsx';
-import { percent, selectionVM, type FlagVM, type OwnerVM, type SelectionVM, type UnitVM } from './derive.ts';
-import { num } from './format.ts';
-import { unitDesc } from './names.ts';
+import { selectionVM, type FlagVM, type OwnerVM, type SelectionVM, type UnitVM } from './derive.ts';
+import { num, percent } from './format.ts';
+import { itemName, unitDesc } from './names.ts';
+import { Scores } from './Goals.tsx';
 import { useHud, useSim } from './state.ts';
+import { DropBody, GiveHint, ItemBlock } from './Treasure.tsx';
 
 const FOLD = 'royality.sheet.folded';
 
@@ -34,31 +36,33 @@ export function SelectionPanel(): JSX.Element | null {
           <Button tone="bare" iconOnly icon="close" label={t('hud.close')} onClick={() => hud.select(null)} />
         </div>
       </header>
-      {vm.k !== 'flag' && <div class="h-sel__hp"><Bar value={percent(vm.hp, vm.maxHp)} label={t('hud.sel.hp', { hp: num(vm.hp), max: num(vm.maxHp) })} /><span class="num">{num(vm.hp)}</span></div>}
+      {(vm.k === 'unit' || (vm.k === 'building' && vm.type !== 'quest_altar')) && <div class="h-sel__hp"><Bar value={percent(vm.hp, vm.maxHp)} label={t('hud.sel.hp', { hp: num(vm.hp), max: num(vm.maxHp) })} /><span class="num">{num(vm.hp)}</span></div>}
       {!hidden && (
         <div class="h-sel__body scroll">
           {vm.k === 'building' && vm.stale && <p class="h-note" title={t('hud.sel.lastKnownTip')} data-testid="stale"><Glyph name="eye" /><strong>{t('hud.sel.lastKnown')}</strong></p>}
-          {vm.k === 'building' ? <BuildingBody b={vm} /> : vm.k === 'unit' ? <UnitBody u={vm} /> : <FlagBody f={vm} />}
+          {vm.k === 'building' ? <BuildingBody b={vm} /> : vm.k === 'unit' ? <UnitBody u={vm} /> : vm.k === 'drop' ? <DropBody key={vm.id} item={vm.item} left={vm.left} mine={vm.mine} /> : <FlagBody f={vm} />}
         </div>
       )}
     </aside>
   );
 }
 
-const title = (vm: SelectionVM): string => (vm.k === 'flag' ? t(`hud.flags.${vm.kind}`) : vm.name);
-const ownerText = (o: OwnerVM): string =>
-  (o.neutral ? t('hud.sel.wild') : t(o.ally ? 'hud.sel.ally' : 'hud.sel.enemy', { name: o.name }));
+const title = (vm: SelectionVM): string => (vm.k === 'flag' ? t(`hud.flags.${vm.kind}`) : vm.k === 'drop' ? itemName(vm.item) : vm.name);
+const ownerText = (o: OwnerVM, quest: boolean): string =>
+  (quest ? t('hud.quest.site') : o.neutral ? t('hud.sel.wild') : t(o.ally ? 'hud.sel.ally' : 'hud.sel.enemy', { name: o.name }));
 
 function Thumb({ vm }: { vm: SelectionVM }): JSX.Element {
+  if (vm.k === 'drop') return <span class="h-sel__thumb"><SpriteImg id={`i/item_${vm.item}`} /></span>;
   if (vm.k === 'flag') return <span class="h-sel__thumb"><Icon name={vm.kind} size={2.8} /></span>;
   if (vm.k === 'building') return <span class="h-sel__thumb"><SpriteImg id={`b/${vm.type}_${vm.level}`} team={vm.owner.hex} /></span>;
   if (vm.hero) return <Portrait type={vm.type} hex={vm.owner.hex} size={3.5} level={vm.hero.level} />;
   return <span class="h-sel__thumb"><SpriteImg id={`u/${vm.type}`} team={vm.owner.hex} /></span>;
 }
 function SubLine({ vm }: { vm: SelectionVM }): JSX.Element {
+  if (vm.k === 'drop') return <p>{t('hud.item.onGround')}</p>;
   if (vm.k === 'flag') return <p>{vm.owner.mine ? (vm.target ? t('hud.flag.on', { name: vm.target }) : t('hud.flags.ground')) : t('hud.flag.ally', { name: vm.owner.name })}</p>;
   // « Votre royaume » n'apprendrait rien : le propriétaire n'est nommé que pour les autres.
-  const who = vm.owner.mine ? null : <><i class="h-dot" style={{ background: vm.owner.hex }} />{ownerText(vm.owner)}</>;
+  const who = vm.owner.mine ? null : <><i class="h-dot" style={{ background: vm.owner.hex }} />{ownerText(vm.owner, vm.quest !== null)}</>;
   if (vm.k === 'building') return <p>{who}{vm.maxLevel > 1 && <span class="h-lvl">{t('hud.sel.level', { n: vm.level, max: vm.maxLevel })}</span>}</p>;
   return <p>{who}{vm.hero && <span class="h-lvl">{vm.className}</span>}</p>;
 }
@@ -80,6 +84,7 @@ function UnitBody({ u }: { u: UnitVM }): JSX.Element {
         {(u.owner.mine || spectating) && <Button size="s" icon="eye" pressed={following} onClick={() => { if (following) hud.follow.value = null; else hud.followUnit(u.id); }}>{t(following ? 'hud.hero.unfollow' : 'hud.hero.follow')}</Button>}
         {u.hero && u.hero.home > 0 && <Button size="s" icon="home" onClick={() => hud.show(u.hero!.home)}>{t('hud.hero.guild')}</Button>}
       </div>
+      {u.quest && <><p class="h-desc">{u.quest.item ? t('hud.quest.winner', { name: itemName(u.quest.item) }) : ''}</p><Scores q={u.quest} /></>}
       {!spectating && foe && <BountyBox target={u.id} kind="attack" label={t('hud.sel.bounty')} flag={u.flag} />}
       {!spectating && !foe && u.hero && <BountyBox target={u.id} kind="defend" label={t('hud.sel.defendHero')} flag={u.flag} />}
     </>
@@ -93,6 +98,7 @@ function HeroBody({ u, h }: { u: UnitVM; h: NonNullable<UnitVM['hero']> }): JSX.
   return (
     <>
       <div class="h-xp"><Bar tone="night" value={h.xp} label={t('hud.hero.xp', { n: h.xp })} /></div>
+      {h.item ? <ItemBlock item={h.item} power={h.power} /> : own && <GiveHint hero={u.id} />}
       <ul class="h-gear" aria-label={t('hud.hero.gear')}>
         <Gear icon="weapon" name={t('hud.hero.weapon')} tier={h.weapon} />
         <Gear icon="armor" name={t('hud.hero.armor')} tier={h.gear} />

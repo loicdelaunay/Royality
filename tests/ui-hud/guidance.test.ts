@@ -24,7 +24,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 function flatView(x: number, y: number): GameView {
   const camera = { x, y, zoom: 0.5, panPixels: (dx: number, dy: number) => { camera.x -= dx / PX; camera.y -= dy / PX; }, zoomAt: () => undefined, centerOn: (nx: number, ny: number) => { camera.x = nx; camera.y = ny; }, footprint: () => [] };
   return {
-    camera, fps: 60, frame: () => undefined, resize: () => undefined, dispose: () => undefined, setGhost: () => undefined, setAim: () => undefined, setSelection: () => undefined, setHover: () => undefined, setQuality: () => undefined,
+    camera, fps: 60, frame: () => undefined, resize: () => undefined, dispose: () => undefined, setGhost: () => undefined, setAim: () => undefined, setSelection: () => undefined, setHover: () => undefined, setQuality: () => undefined, setResolution: () => undefined, pixels: { w: 1280, h: 720 },
     groundToScreen: (gx, gy) => ({ x: W / 2 + (gx - camera.x) * PX, y: H / 2 + (gy - camera.y) * PX }),
     screenToGround: (sx, sy) => ({ x: camera.x + (sx - W / 2) / PX, y: camera.y + (sy - H / 2) / PX }),
     pick: (sx, sy) => ({ k: 'ground', x: camera.x + (sx - W / 2) / PX, y: camera.y + (sy - H / 2) / PX }),
@@ -109,13 +109,13 @@ describe('explorer', () => {
 
 describe('ce que l’on achète', () => {
   it('une amélioration dit ce qu’elle débloque', () => {
-    const palace = upgradeGains('human', 'human_palace', 2);
+    const real = new MockSim(), palace = upgradeGains(real, 0, 'human_palace', 2);
     expect(palace).toContain('Chapelle des miracles');
     expect(palace).toContain('Académie de magie appliquée');
     expect(palace).toMatch(/niveau 2 de \d+ bâtiments/);
-    expect(upgradeGains('human', 'human_sanctum', 2)).toContain('Jugement céleste');
-    expect(upgradeGains('human', 'human_market', 2)).toContain('Amulettes');
-    expect(upgradeGains('human', 'human_guild1', 2)).toContain('4 places au lieu de 3');
+    expect(upgradeGains(real, 0, 'human_sanctum', 2)).toContain('Jugement céleste');
+    expect(upgradeGains(real, 0, 'human_market', 2)).toContain('Amulettes');
+    expect(upgradeGains(real, 0, 'human_guild1', 2)).toContain('4 places au lieu de 3');
   });
   it('les chiffres d’une fiche sont ceux de la partie', () => {
     expect(incomeOf('dwarf_post', 1)).toBe(incomeOf('human_post', 1) * RULES.dwarfPostMultiplier);

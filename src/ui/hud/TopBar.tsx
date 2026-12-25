@@ -9,6 +9,7 @@ import { clock, num } from './format.ts';
 import { SPEEDS } from './input.ts';
 import { teamHex } from './names.ts';
 import { useHud, useSim } from './state.ts';
+import { TreasureTag } from './Treasure.tsx';
 
 export function nextSpeed(cur: number, step: 1 | -1, wrap: boolean): number {
   const i = SPEEDS.findIndex((s) => s === cur);
@@ -41,6 +42,7 @@ export function ResourceTags(): JSX.Element {
       <button type="button" class="h-tag" onClick={() => hud.show(v.palaceId)} aria-label={`${t('hud.top.palace', { n: v.palace })}. ${t('hud.top.palaceTip')}`} title={t('hud.top.palaceTip')}>
         <SpriteImg id={`ui/emblem_${v.race}`} team={v.hex} size={1.7} /><strong>{t('hud.top.palaceShort', { n: v.palace })}</strong>
       </button>
+      {!hud.compact.value && <TreasureTag />}
     </div>
   );
 }

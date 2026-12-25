@@ -158,14 +158,19 @@
 
 /* La liste des royaumes et la fiche partagent le même coin : une seule à la fois. */
 .h-root--wide:has(.h-drawer--kingdoms) .h-sel { display: none; }
-/* Jusqu'à 1520 px, barre et tiroirs se calent contre la mini-carte pour laisser la fiche à leur droite ; sous 1430 px, la fiche monte au-dessus. */
-@media (max-width: 1520px) {
+/* Jusqu'à 1760 px, barre et tiroirs se calent contre la mini-carte pour laisser la fiche à leur droite ; sous 1490 px, la fiche monte au-dessus. */
+@media (max-width: 1760px) {
   .h-root--wide :is(.h-actions, .h-drawer:not(.h-drawer--kingdoms)) { left: calc(var(--gl) + var(--map-w) + 0.6rem); translate: none; }
+  .h-root--wide .h-drawer:not(.h-drawer--kingdoms) { max-width: calc(100vw - var(--gl) - var(--map-w) - 0.6rem - var(--gr)); }
 }
-@media (max-width: 1430px) { .h-root--wide .h-sel { bottom: calc(var(--gb) + var(--bar-h) + 0.3rem); max-height: calc(100dvh - var(--bar-h) - 6rem); } }
+@media (max-width: 1490px) { .h-root--wide .h-sel { bottom: calc(var(--gb) + var(--bar-h) + 0.3rem); max-height: calc(100dvh - var(--bar-h) - 6rem); } }
+/* Fenêtre à peine plus large que le seuil : la barre d'ordres se tasse au lieu de sortir de l'écran. */
+@media (max-width: 1180px) {
+  .h-root--wide .h-actions { gap: 0.4rem; padding-inline: 0.7rem; } .h-root--wide .h-medals { gap: 0.55rem; padding: 0 0.4rem; } .h-root--wide .h-act { min-width: 4rem; padding-inline: 0.2rem; }
+}
 /* Petite fenêtre : les tiroirs se serrent à côté de la fiche. */
 @media (max-width: 1240px) {
-  .h-root--wide .h-drawer { width: 23.4rem; }
+  .h-root--wide .h-drawer:not(.h-drawer--edicts) { width: 23.4rem; }
   /* Trois rangées au lieu de deux : le tiroir tient à droite de la mini-carte, qui reste utilisable. */
   .h-root--wide .h-drawer.h-drawer--build { width: auto; max-width: calc(100vw - var(--gl) - var(--map-w) - 0.6rem - var(--gr)); }
   .h-root--wide .h-build { gap: 1.1rem; }

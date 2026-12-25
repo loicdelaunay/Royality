@@ -7,6 +7,7 @@ import type { Activity, Building, EntityId, SpeechKind, Unit } from '../types.ts
 import { healUnit } from './effects.ts';
 import { targetable } from './combat.ts';
 import { lodge } from './kingdom.ts';
+import { wallOf } from './mods.ts';
 import { halt } from './move.ts';
 import { dist, distToBuilding } from './spatial.ts';
 import { bDef, buildingStrength, done, has, strength, unitDef } from './stats.ts';
@@ -34,7 +35,7 @@ const INERTIA = 13;
 const PURPOSEFUL: ReadonlySet<Activity> = new Set<Activity>(['flagAttack', 'flagExplore', 'flagDefend', 'rest', 'buyGear', 'buyPotion', 'goHome']);
 
 const seen: Unit[] = [], blds: Building[] = [];
-function perceive(w: World, u: Unit): Mind {
+export function perceive(w: World, u: Unit): Mind {
   const h = u.hero!, r = Math.max(7, unitDef(u).sight);
   const m: Mind = {
     w, u, frac: u.hp / u.maxHp, bold: 0.55 + h.courage * 0.0085 + h.level * 0.05, power: strength(u),
@@ -50,7 +51,7 @@ function perceive(w: World, u: Unit): Mind {
   }
   for (const b of w.nearBuildings(u.x, u.y, 9, blds)) {
     const a = bDef(b).attack?.[b.level - 1];
-    if (!a || distToBuilding(u.x, u.y, b) > a.range) continue;
+    if (!a || distToBuilding(u.x, u.y, b) > a.range + wallOf(b).range) continue;
     if (w.ally(b.owner, u.owner)) m.friendPower += buildingStrength(b); else m.foePower += buildingStrength(b);
   }
   // Près de son palais, on se bat avec plus de cœur.

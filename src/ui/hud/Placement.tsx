@@ -2,7 +2,7 @@
 import type { JSX } from 'preact';
 import { t } from '../../i18n/index.ts';
 import type { Tool } from '../../game/contracts.ts';
-import { BUILDINGS, SPELLS } from '../../sim/content/index.ts';
+import { BUILDINGS } from '../../sim/content/index.ts';
 import { Button, Glyph, Icon, SpriteImg } from '../kit/index.ts';
 import { rejectKey } from './aim.ts';
 import { Cost } from './bits.tsx';
@@ -20,12 +20,14 @@ export function PlacementBar(): JSX.Element | null {
   const touch = hud.touch.value;
   const hex = useSim((sim, h) => teamHex(sim, h.slot));
   const target = useSim((sim) => (aim.target ? entityLabel(sim, aim.target) : ''), [aim.target]);
+  // Prix et durée réels : les édits du royaume les changent.
+  const real = useSim((sim, h) => (tool.k === 'build' ? { cost: sim.priceOf(h.slot, 'build', tool.type), ticks: Math.round((BUILDINGS[tool.type]?.buildTicks ?? 0) * sim.realmMod(h.slot, 'buildTime', BUILDINGS[tool.type]?.role)) } : tool.k === 'spell' ? { cost: sim.priceOf(h.slot, 'spell', tool.spell), ticks: 0 } : null), [tool]);
   if (tool.k === 'select') return null;
   const name = tool.k === 'build' ? buildingName(tool.type) : tool.k === 'spell' ? spellName(tool.spell) : tool.k === 'flag' ? t(`hud.flags.${tool.flag}`) : t('hud.aim.ping');
-  const cost = tool.k === 'build' ? BUILDINGS[tool.type]?.cost ?? 0 : tool.k === 'spell' ? SPELLS[tool.spell]?.cost ?? 0 : null;
+  const cost = real?.cost ?? null;
   // Au doigt, pas de bulle au survol : ce que l'on achète s'explique ici, avant de payer.
   const def = tool.k === 'build' ? BUILDINGS[tool.type] : undefined;
-  const facts = def ? [def.recruits ? t('hud.build.recruits', { name: unitName(def.recruits) }) : '', t('hud.build.time', { t: wait(def.buildTicks) })].filter(Boolean).join('. ') : '';
+  const facts = def ? [def.recruits ? t('hud.build.recruits', { name: unitName(def.recruits) }) : '', t('hud.build.time', { t: wait(real?.ticks ?? def.buildTicks) })].filter(Boolean).join('. ') : '';
   const about = !touch ? '' : def ? buildingDesc(def.id) : tool.k === 'spell' ? spellDesc(tool.spell) : '';
   const hint = (): string => {
     if (aim.placed && !aim.ok) return t(tool.k === 'flag' && tool.flag === 'attack' && aim.reason === 'target' ? 'hud.aim.enemy' : rejectKey(aim));

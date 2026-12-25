@@ -35,10 +35,14 @@ describe('dessins provisoires', () => {
     for (const r of ['human', 'elf', 'dwarf', 'undead']) expect(trace(`b/${r}_palace_3`, 200, 200).calls).toBeGreaterThan(trace(`b/${r}_palace_1`, 200, 200).calls);
   });
   it('a un dessin dédié pour chaque unité, décor et icône', () => {
+    // L'étiquette vierge des images inconnues sert d'étalon.
+    trace('inconnu', 160, 160);
+    const blank = trace('inconnu', 160, 160).calls;
     for (const s of CATALOG) {
       const name = s.id.slice(s.id.indexOf('/') + 1);
       if (s.kind === 'unit') expect(unitArt[name.replace(/_atk$/, '')], s.id).toBeTypeOf('function');
       if (s.kind === 'icon') expect(iconArt(name), s.id).toBeTypeOf('function');
+      if (s.kind === 'scene' || s.kind === 'portrait' || s.kind === 'building') expect(trace(s.id, 160, 160).calls, s.id).toBeGreaterThan(blank * 1.4);
       if (s.kind === 'decor') expect(objects[name] ?? biomeDecor[name.split('_')[0]!]?.[name.split('_')[1]!], s.id).toBeTypeOf('function');
     }
   });

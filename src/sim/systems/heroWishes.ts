@@ -1,9 +1,10 @@
 /** Les envies d'un héros et leur score (0..100 environ). Chaque fonction propose au plus quelques options. */
-import { LAIRS, SHOP } from '../content/index.ts';
+import { LAIRS, RULES, SHOP } from '../content/index.ts';
 import type { Activity, Building, EntityId, Flag, Unit } from '../types.ts';
 import { isHealer } from './abilities.ts';
 import { targetable } from './combat.ts';
 import { EXPLORERS, flagDistance } from './flags.ts';
+import { realmMod, sheetOf } from './mods.ts';
 import { flagTile } from './rules.ts';
 import { balance, besieger } from './senses.ts';
 import { dist, distToBuilding } from './spatial.ts';
@@ -24,6 +25,8 @@ export function wishes(m: Mind): void {
   flags(m);
   defend(m);
   hunt(m);
+  loot(m);
+  legend(m);
   explore(m);
   raid(m);
   follow(m);
@@ -58,7 +61,7 @@ function company(m: Mind, r: number): { n: number; power: number } {
 function fight(m: Mind): void {
   const { w, u } = m, h = u.hero!;
   if (m.foes.length === 0) return;
-  const cur = u.activity, focused = cur.startsWith('flag') || cur === 'rest' || cur === 'buyGear' || cur === 'buyPotion' || cur === 'goHome' || cur === 'raid';
+  const cur = u.activity, focused = cur.startsWith('flag') || cur === 'rest' || cur === 'buyGear' || cur === 'buyPotion' || cur === 'goHome' || cur === 'raid' || cur === 'guard' || cur === 'loot';
   // Pendant un siège, on nettoie d'abord les défenseurs avant de retourner taper sur les murs.
   const siege = cur === 'raid' || (cur === 'flagAttack' && w.buildings.has(w.flags.get(u.target)?.target ?? 0));
   const reach = siege ? 6 : focused ? 4 : unitDef(u).sight + 1;
@@ -93,23 +96,27 @@ function rest(m: Mind): void {
 }
 
 // ───────────── Achats ─────────────
+/** Prix payé par ce héros : les édits de son royaume négocient pour lui. */
+export const shopPrice = (w: World, u: Unit, base: number): number => Math.round(base * realmMod(w, u.owner, 'shopPrice', u.type));
 export type Purchase = 'potion' | 'trinket' | 'weapon' | 'armor';
+const tag = (w: World, u: Unit, base: number | undefined): number | undefined => (base === undefined ? undefined : shopPrice(w, u, base));
 /** Ce qu'il achèterait dans ce bâtiment, le plus utile d'abord. */
 export function purchaseAt(w: World, u: Unit, b: Building): { what: Purchase; price: number } | null {
   const h = u.hero!, known = w.player(b.owner).research, role = bDef(b).role;
   if (role === 'forge') {
-    const wp = SHOP.weapon[h.weapon], ar = SHOP.armor[h.armor];
+    const wp = tag(w, u, SHOP.weapon[h.weapon]), ar = tag(w, u, SHOP.armor[h.armor]);
     const canW = wp !== undefined && known.includes(`weapon${h.weapon + 1}`) && u.gold >= wp, canA = ar !== undefined && known.includes(`armor${h.armor + 1}`) && u.gold >= ar;
     if (canW && (!canA || h.weapon <= h.armor)) return { what: 'weapon', price: wp };
     return canA ? { what: 'armor', price: ar } : null;
   }
   if (role !== 'market') return null;
-  if (h.trinket === 0 && known.includes('trinkets') && u.gold >= SHOP.trinket + SHOP.potion) return { what: 'trinket', price: SHOP.trinket };
-  return h.potions < SHOP.maxPotions && known.includes('potions') && u.gold >= SHOP.potion ? { what: 'potion', price: SHOP.potion } : null;
+  const drink = shopPrice(w, u, SHOP.potion), gem = shopPrice(w, u, SHOP.trinket);
+  if (h.trinket === 0 && known.includes('trinkets') && u.gold >= gem + drink) return { what: 'trinket', price: gem };
+  return h.potions < SHOP.maxPotions && known.includes('potions') && u.gold >= drink ? { what: 'potion', price: drink } : null;
 }
 function shop(m: Mind): void {
   const { w, u } = m, h = u.hero!;
-  if (u.gold < SHOP.potion) return;
+  if (u.gold < shopPrice(w, u, SHOP.potion)) return;
   for (const b of w.ownBuildings(u.owner)) {
     const r = bDef(b).role;
     if ((r !== 'market' && r !== 'forge') || !done(b)) continue;
@@ -148,7 +155,7 @@ export function flagScore(m: Mind, f: Flag): number | null {
   const d = flagDistance(w, f, u.x, u.y);
   const cut = f.kind === 'attack' ? 0.18 : f.kind === 'defend' ? 0.1 : 0;
   const purse = Math.min(f.gold, f.kind === 'defend' ? 400 : 9999) / (1 + cut * others);
-  const lure = purse * (0.5 + h.greed / 100);
+  const lure = purse * (0.5 + h.greed / 100) * sheetOf(u).flagPull;
   let s = (92 * lure) / (lure + 105) + h.loyalty * 0.12 - d * 0.34;
   if (f.kind === 'explore') s += h.curiosity * 0.1;
   const crowd = company(m, 18), help = Math.max(0, (c?.power ?? 0) - (mine ? m.power : 0)) + crowd.power * 0.45;
@@ -212,13 +219,39 @@ function hunt(m: Mind): void {
   score = -Infinity;
   for (const b of w.ownBuildings(-1)) {
     const d = distToBuilding(u.x, u.y, b);
-    if (d > 34 || w.sightOf(team, b) === 0) continue;
+    if (d > 34 || !LAIRS[b.type] || w.sightOf(team, b) === 0) continue;
     const s = base - 15 + h.greed * 0.04 + LAIRS[b.type]!.reward * 0.012 - d * 0.6 + (b.id === u.target ? 3 : 0);
     if (s > score) { score = s; lair = b; }
   }
   if (lair) {
     const danger = dare(m, lair.id, bCx(lair), bCy(lair), friends.power * 0.4, 0.95, 9);
     if (danger !== null) add(m, 'hunt', lair.id, score - danger + Math.min(9, friends.n * 2.5) + h.level * 1.2);
+  }
+}
+
+// ───────────── Légendes ─────────────
+/** Un objet légendaire traîne par terre : le ramasser fait battre les cœurs, surtout les plus cupides. */
+function loot(m: Mind): void {
+  const { w, u } = m, h = u.hero!, team = w.team(u.owner);
+  for (const o of w.s.drops) {
+    const d = dist(o.x, o.y, u.x, u.y);
+    if (d > 32 || (o.last !== u.owner && w.sight(team, o.x, o.y) !== 2) || !w.grid.connected(Math.floor(u.x), Math.floor(u.y), Math.floor(o.x), Math.floor(o.y))) continue;
+    const danger = d < 3 ? 0 : dare(m, o.id, o.x, o.y, 0, 1.3);
+    if (danger !== null) add(m, 'loot', o.id, 48 + h.greed * 0.3 + (h.item ? -8 : 0) + (d < 4 ? 14 : 0) - d * 0.8 - danger);
+  }
+}
+/** Objectifs disputés : petite envie d'y aller sans être payé, si l'on est curieux ou brave et pas trop seul. */
+function legend(m: Mind): void {
+  const { w, u } = m, h = u.hero!;
+  if (w.s.quests.length === 0 || m.frac < 0.7) return;
+  for (const q of w.s.quests) {
+    const t = w.units.get(q.target), x = t ? t.x : q.x, y = t ? t.y : q.y, d = dist(x, y, u.x, u.y);
+    if (d > 45 || (t && !targetable(w, t, u.x, u.y))) continue;
+    const altar = q.kind === 'altar', friends = company(m, 16);
+    const danger = dare(m, q.target, x, y, friends.power * 0.7, altar ? 1.1 : 0.95, 9);
+    if (danger === null) continue;
+    const s = 12 + (h.curiosity + h.courage) * 0.13 + Math.min(12, friends.n * 3) + (altar && d < RULES.altarRadius + 2 ? 10 : 0) - d * 0.4 - danger;
+    add(m, altar ? 'guard' : 'hunt', q.target, s);
   }
 }
 

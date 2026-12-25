@@ -1,8 +1,9 @@
 /** Monstres : tanières, rôde, raids. */
 import { LAIRS, RULES } from '../content/index.ts';
-import type { Building, Unit } from '../types.ts';
+import type { Building, Point, Unit } from '../types.ts';
 import { engage } from './combat.ts';
 import { approach, approachPoint, halt } from './move.ts';
+import { lairOf } from './quests.ts';
 import { nearestFoe, nearestFoeBuilding } from './senses.ts';
 import { dist, distToBuilding } from './spatial.ts';
 import { bCx, bCy, bDef, unitDef } from './stats.ts';
@@ -64,27 +65,35 @@ export function nextPrey(w: World, u: Unit): void {
 
 export function thinkMonster(w: World, u: Unit): void {
   u.thinkAt = w.tick + 8 + (u.id % 4);
-  if (u.activity === 'raid') { if (!w.buildings.has(u.target)) nextPrey(w, u); return; }
-  const home = w.buildings.get(u.home);
-  const away = home ? dist(u.x, u.y, bCx(home), bCy(home)) : 0;
+  // En mission, un raid peut aussi viser quelqu'un.
+  if (u.activity === 'raid') { if (!w.buildings.has(u.target) && !w.units.has(u.target)) nextPrey(w, u); return; }
+  // Une bête légendaire n'a pas de tanière : elle rôde autour du lieu de son objectif.
+  const den = w.buildings.get(u.home), beat = den || u.home === 0 ? undefined : lairOf(w, u);
+  const home = den ? { x: bCx(den), y: bCy(den) } : beat && { x: beat.x, y: beat.y };
+  const away = home ? dist(u.x, u.y, home.x, home.y) : 0;
   // Trop loin de chez lui, il rentre sans se laisser provoquer, sauf si on le frappe.
   if (u.activity === 'goHome' && away > ROAM && w.tick - u.hurtAt > 20) return;
   const foe = nearestFoe(w, u, Math.min(AGGRO, unitDef(u).sight));
-  if (foe && (!home || dist(foe.x, foe.y, bCx(home), bCy(home)) < LEASH)) { u.activity = 'fight'; u.target = foe.id; return; }
+  if (foe && (!home || dist(foe.x, foe.y, home.x, home.y) < LEASH)) { u.activity = 'fight'; u.target = foe.id; return; }
   if (u.activity === 'fight') {
     const t = w.units.get(u.target);
     if (t && dist(t.x, t.y, u.x, u.y) < 9 && away < LEASH + 3) return;
     if (!home) { nextPrey(w, u); return; }
+    if (beat) { roam(w, u, home); return; }
     u.activity = 'goHome'; u.target = 0; halt(u);
     return;
   }
   if (!home) { nextPrey(w, u); return; }
   // Un bâtiment posé sous le nez de la tanière finit par agacer.
   const b = nearestFoeBuilding(w, u, 4.5);
-  if (b && w.tick % 3 === 0) { u.activity = 'raid'; u.target = b.id; halt(u); return; }
+  if (b && !beat && w.tick % 3 === 0) { u.activity = 'raid'; u.target = b.id; halt(u); return; }
   if (u.activity === 'wander' && u.dx >= 0) return;
   if (w.rand() < 0.75 && away <= ROAM) { u.activity = 'idle'; return; }
-  const f = w.grid.nearestFree(bCx(home) + (w.rand() * 2 - 1) * ROAM * 0.8, bCy(home) + (w.rand() * 2 - 1) * ROAM * 0.8, 4);
+  roam(w, u, home);
+}
+/** Se promène autour de chez lui. */
+function roam(w: World, u: Unit, home: Point): void {
+  const f = w.grid.nearestFree(home.x + (w.rand() * 2 - 1) * ROAM * 0.8, home.y + (w.rand() * 2 - 1) * ROAM * 0.8, 4);
   if (!f) return;
   u.activity = 'wander'; u.target = 0; u.path = []; u.dx = f.x + 0.5; u.dy = f.y + 0.5;
 }

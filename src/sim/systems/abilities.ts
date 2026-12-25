@@ -1,23 +1,32 @@
 /** Capacités des héros, monstres et invocations. */
 import { ABILITIES, UNITS } from '../content/index.ts';
 import type { AbilityDef, Building, DamageType, EffectKind, ProjectileKind, Unit } from '../types.ts';
-import { attackTicks, shoot, splash, strike, targetable } from './combat.ts';
+import { attackTicks, shoot, splash, strike, targetable, vsWalls } from './combat.ts';
 import { addEffect, healUnit } from './effects.ts';
-import { effectMul, has, levelMul, monsterGrowth, unitDef } from './stats.ts';
+import { realmMod, sheetOf, type Sheet } from './mods.ts';
+import { setCd } from './relics.ts';
+import { bDef, effectMul, has, levelMul, monsterGrowth, unitDef } from './stats.ts';
 import { dist } from './spatial.ts';
 import type { World } from './world.ts';
 
 const near: Unit[] = [], hitList: Unit[] = [];
 
 /** Une zone presque aussi large que la portée part du lanceur (cri, onde), sinon de la cible ; un tireur, lui, vise toujours sa cible. */
-const selfCentred = (u: Unit, a: AbilityDef, r: number): boolean => r >= a.range * 0.65 && (a.trigger !== 'enemyCluster' || (unitDef(u).attack?.range ?? 0) <= 2);
+const selfCentred = (u: Unit, a: AbilityDef, r: number): boolean => r >= a.range * 0.65 && (a.trigger !== 'enemyCluster' || !unitDef(u).attack?.projectile);
+/** Portée réelle : une arme qui porte plus loin emmène ses tirs avec elle, et un pouvoir d'objet s'adapte à l'arme de son porteur. */
+function reachOf(u: Unit, a: AbilityDef, gift: boolean): number {
+  const m = sheetOf(u);
+  if (gift && (a.trigger === 'enemyInRange' || a.trigger === 'enemyCluster' || a.trigger === 'enemyBuilding')) return Math.max(a.range, (unitDef(u).attack?.range ?? 0) + m.range + 0.3);
+  return a.range > 2 && m.range > 0 ? a.range + m.range : a.range;
+}
 const radiusOf = (a: AbilityDef): number => ('radius' in a.effect ? a.effect.radius : 0);
 
 /** Soigneurs : classes qui suivent les autres pour les aider. */
 export const isHealer = (u: Unit): boolean => unitDef(u).abilities.some((id) => ABILITIES[id]!.trigger === 'allyHurt');
 
-function ready(w: World, u: Unit, i: number, a: AbilityDef): boolean {
-  if (u.hero) return u.hero.level >= a.minLevel && (u.hero.abilityCd[i] ?? 0) <= 0;
+function ready(w: World, u: Unit, m: Sheet, i: number, a: AbilityDef): boolean {
+  const h = u.hero;
+  if (h) return h.level >= a.minLevel && (i < m.own ? (h.abilityCd[i] ?? 0) <= 0 : !h.extraCd.some((c) => c[0] === a.id && c[1] > 0));
   // Les autres unités n'ont pas de compteur : une fenêtre par période, décalée selon l'id, au rythme des attaques.
   return u.cooldown <= 0 && (w.tick + u.id * 37) % a.cooldown < (unitDef(u).attack?.cooldown ?? 10);
 }
@@ -42,23 +51,23 @@ function hurtAlly(w: World, u: Unit, a: AbilityDef): Unit | undefined {
 
 /** Essaie de déclencher une capacité pendant un combat. `d` = distance à la cible. Rend true si l'action du tick est prise. */
 export function useAbility(w: World, u: Unit, tu: Unit | undefined, tb: Building | undefined, d: number): boolean {
-  const ids = unitDef(u).abilities;
-  for (let i = 0; i < ids.length; i++) {
-    const a = ABILITIES[ids[i]!]!;
-    if (!ready(w, u, i, a)) continue;
-    const r = radiusOf(a);
+  const m = sheetOf(u);
+  for (let i = 0; i < m.kit.length; i++) {
+    const a = m.kit[i]!;
+    if (!ready(w, u, m, i, a)) continue;
+    const r = radiusOf(a), range = reachOf(u, a, i >= m.own);
     let target: Unit | undefined = tu, ok = false;
     switch (a.trigger) {
-      case 'enemyInRange': ok = tu !== undefined && d <= a.range && !(a.effect.k === 'status' && a.effect.on !== 'enemy' && has(u, a.effect.status, w.tick)); break;
-      case 'enemyCluster': ok = tu !== undefined && d <= (selfCentred(u, a, r) ? r : a.range)
+      case 'enemyInRange': ok = tu !== undefined && d <= range && !(a.effect.k === 'status' && a.effect.on !== 'enemy' && has(u, a.effect.status, w.tick)); break;
+      case 'enemyCluster': ok = tu !== undefined && d <= (selfCentred(u, a, r) ? r : range)
         && (foesNear(w, u, selfCentred(u, a, r) ? u.x : tu.x, selfCentred(u, a, r) ? u.y : tu.y, r) >= 2 || (unitDef(tu).radius >= 0.6 && a.effect.k === 'damage')); break;
       case 'selfHurt': ok = u.hp < u.maxHp * 0.55 && tu !== undefined && d <= Math.max(a.range, 3); break;
       case 'engage': ok = tu !== undefined && d > 2.2 && d <= a.range; break;
-      case 'enemyBuilding': ok = tb !== undefined && d <= a.range; break;
+      case 'enemyBuilding': ok = tb !== undefined && d <= range; break;
       case 'corpseNear': case 'allyHurt': break;
     }
     if (ok && a.effect.k === 'charge' && !(tu && w.grid.lineClear(u.x, u.y, tu.x, tu.y))) ok = false;
-    if (ok) { cast(w, u, i, a, target, tb); return true; }
+    if (ok) { cast(w, u, m, i, a, target, tb); return true; }
     target = undefined;
   }
   return false;
@@ -68,19 +77,19 @@ export function useAbility(w: World, u: Unit, tu: Unit | undefined, tb: Building
 export function useSupport(w: World, u: Unit): boolean {
   const h = u.hero;
   if (!h) return false;
-  const ids = unitDef(u).abilities;
-  for (let i = 0; i < ids.length; i++) {
-    const a = ABILITIES[ids[i]!]!;
-    if ((a.trigger !== 'allyHurt' && a.trigger !== 'corpseNear') || !ready(w, u, i, a)) continue;
+  const m = sheetOf(u);
+  for (let i = 0; i < m.kit.length; i++) {
+    const a = m.kit[i]!;
+    if ((a.trigger !== 'allyHurt' && a.trigger !== 'corpseNear') || !ready(w, u, m, i, a)) continue;
     if (a.trigger === 'allyHurt') {
       const t = hurtAlly(w, u, a);
-      if (t) { cast(w, u, i, a, t, undefined); return true; }
+      if (t) { cast(w, u, m, i, a, t, undefined); return true; }
     } else {
       let j = -1, best = a.range;
       w.s.corpses.forEach((c, k) => { const d = dist(u.x, u.y, c.x, c.y); if (d < best) { best = d; j = k; } });
       if (j < 0) continue;
       const c = w.s.corpses.splice(j, 1)[0]!;
-      cast(w, u, i, a, undefined, undefined, c.x, c.y);
+      cast(w, u, m, i, a, undefined, undefined, c.x, c.y);
       return true;
     }
   }
@@ -100,29 +109,33 @@ function onUnits(w: World, u: Unit, x: number, y: number, r: number, side: 'enem
   for (const o of [...hitList]) fn(o);
 }
 
-function cast(w: World, u: Unit, i: number, a: AbilityDef, tu: Unit | undefined, tb: Building | undefined, px = u.x, py = u.y): void {
-  const e = a.effect, d = unitDef(u), r = radiusOf(a);
-  if (u.hero) u.hero.abilityCd[i] = a.cooldown;
+function cast(w: World, u: Unit, m: Sheet, i: number, a: AbilityDef, tu: Unit | undefined, tb: Building | undefined, px = u.x, py = u.y): void {
+  const e = a.effect, d = unitDef(u), r = radiusOf(a), extra = i >= m.own;
+  if (u.hero) { if (extra) setCd(u.hero, a.id, a.cooldown); else u.hero.abilityCd[i] = a.cooldown; }
   if (d.attack) u.cooldown = Math.max(u.cooldown, Math.round(attackTicks(w, u, d.attack) * 0.7));
-  const mul = levelMul(u.type, u.hero) * effectMul(u, w.tick) * (u.owner < 0 ? monsterGrowth(w.tick) : 1);
-  const own = selfCentred(u, a, r) || (!tu && !tb);
-  const x = own ? px : tu ? tu.x : tb!.x + 1, y = own ? py : tu ? tu.y : tb!.y + 1;
+  const mul = levelMul(u.type, u.hero) * effectMul(u, w.tick) * (u.owner < 0 ? monsterGrowth(w.tick) : 1), hit = mul * m.dmg;
+  let own = selfCentred(u, a, r) || (!tu && !tb);
+  // Un pouvoir appris ou offert atteint toujours ce qui l'a déclenché : le blessé au bord du cercle, le mur que l'on frappe.
+  if (extra && own && r > 0 && (tb || (tu && a.trigger === 'allyHurt' && dist(u.x, u.y, tu.x, tu.y) > r))) own = false;
+  const n = tb ? bDef(tb).size : 0, wx = tb && extra ? Math.max(tb.x + 0.5, Math.min(tb.x + n - 0.5, u.x)) : tb ? tb.x + 1 : 0, wy = tb && extra ? Math.max(tb.y + 0.5, Math.min(tb.y + n - 0.5, u.y)) : tb ? tb.y + 1 : 0;
+  const x = own ? px : tu ? tu.x : wx, y = own ? py : tu ? tu.y : wy;
   w.emit({ t: 'ability', src: u.id, ability: a.id, x, y, radius: r });
   switch (e.k) {
     case 'damage':
-      if (r > 0 && own) splash(w, u.x, u.y, r, e.amount * mul, e.type, u.owner, u.id, d.attack?.vsBuilding ?? 0.5, 0);
-      else if (a.range > 2 && tu) shoot(w, u, shotKind(u, a, e.type), tu.id, tu.x, tu.y, e.amount * mul, e.type, r);
-      else strike(w, u, e.amount * mul, e.type, tu, tb, 1);
+      if (r > 0 && own) splash(w, u.x, u.y, r, e.amount * hit, e.type, u.owner, u.id, vsWalls(u), 0);
+      else if (tu && (a.range > 2 || dist(u.x, u.y, tu.x, tu.y) > 3)) shoot(w, u, shotKind(u, a, e.type), tu.id, tu.x, tu.y, e.amount * hit, e.type, r);
+      else if (tb && r > 0) splash(w, x, y, r, e.amount * hit, e.type, u.owner, u.id, m.vsBuilding, tb.id);
+      else strike(w, u, e.amount * hit, e.type, tu, tb, m.vsBuilding);
       break;
     case 'heal':
       if (r > 0) onUnits(w, u, own ? u.x : x, own ? u.y : y, r, 'ally', (o) => healUnit(w, o, e.amount * mul)); else if (tu) healUnit(w, tu, e.amount * mul);
       break;
     case 'status': status(w, u, e, tu, own ? u.x : x, own ? u.y : y); break;
     case 'summon':
-      for (let k = 0; k < e.count; k++) {
+      for (let k = 0, lasting = realmMod(w, u.owner, 'summonTime'); k < e.count; k++) {
         const f = w.grid.nearestFree(px, py) ?? { x: Math.floor(px), y: Math.floor(py) };
         const s = w.addUnit(e.unit, u.owner, f.x + 0.5, f.y + 0.5, 0);
-        s.expireAt = w.tick + e.ticks;
+        s.expireAt = w.tick + Math.round(e.ticks * lasting);
       }
       break;
     case 'charge':
@@ -134,11 +147,11 @@ function cast(w: World, u: Unit, i: number, a: AbilityDef, tu: Unit | undefined,
         if (!w.grid.isBlocked(Math.floor(nx), Math.floor(ny))) { u.x = nx; u.y = ny; }
         u.path = [];
         addEffect(w, tu, 'stun', 1, e.stun, u.owner);
-        strike(w, u, e.amount * mul, 'blade', tu, undefined, 1);
+        strike(w, u, e.amount * hit, 'blade', tu, undefined, 1);
       }
       break;
     case 'drain': {
-      const got = strike(w, u, e.amount * mul, 'magic', tu, tb, 0.5);
+      const got = strike(w, u, e.amount * hit, 'magic', tu, tb, 0.5 * m.vsBuilding);
       healUnit(w, u, got);
       break;
     }

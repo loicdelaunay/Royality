@@ -45,7 +45,7 @@ export function drawZones(c: Ctx, fx: Effects): void {
         if (Math.random() < roll * 0.1) { const e = fx.at(c, z.x, z.y, 0.3); e.spread = z.radius * 0.6; e.up = 0.9; e.size = 0.34; e.life = 1.2; e.rotVar = 0.4; e.floor = false; c.parts.emit('skull', 1); }
         break;
       case 'heal':
-        c.decals.put(DECAL.area, z.x, z.y, r * 1.12, r, 0, 0.36, 0, 0.52, 0.75, 0.36, 0.72 * fade);
+        c.decals.put(DECAL.area, z.x, z.y, r * 1.12, r * 1.12, 0, 0.36, 0, 0.52, 0.75, 0.36, 0.72 * fade);
         c.decals.put(DECAL.ring, z.x, z.y, r, r, 0, 0.055, 1, 0.36, 0.55, 0.24, fade);
         sprout(c, z, FLOWERS, 1.7, 0.85, grow, fade, 0.03);
         if (Math.random() < roll * 0.3) { const e = fx.at(c, z.x, z.y, 0.2); e.spread = z.radius * 0.8; e.up = 0.9; e.size = 0.24; e.life = 1; e.rotVar = 0.4; e.floor = false; c.parts.emit('plus', 1); }
@@ -63,7 +63,9 @@ export function drawZones(c: Ctx, fx: Effects): void {
         break;
       }
       case 'sanctify':
-        c.decals.put(DECAL.area, z.x, z.y, r * 1.1, r, 0, 0.34, 0, 0.99, 0.84, 0.36, 0.8 * fade);
+        // Sans force, ce n'est pas un sort : une mission éclaire un lieu, une simple flaque de lumière suffit.
+        if (z.mag === 0) { c.decals.put(DECAL.area, z.x, z.y, r, r, 0, 0.34, 0, 0.99, 0.9, 0.62, 0.4 * fade); break; }
+        c.decals.put(DECAL.area, z.x, z.y, r * 1.1, r * 1.1, 0, 0.34, 0, 0.99, 0.84, 0.36, 0.8 * fade);
         c.decals.put(DECAL.image, z.x, z.y, r, r, c.time * 0.15, 0, 0, 0.72, 0.5, 0.12, 0.85 * fade, c.atlas.get('runeCircle'));
         if (Math.random() < roll * 0.3) { const e = fx.at(c, z.x, z.y, 0.2); e.spread = z.radius * 0.8; e.up = 1.1; e.size = 0.26; e.life = 1.1; e.floor = false; c.parts.emit('sparkle', 1); }
         break;

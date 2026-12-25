@@ -107,4 +107,12 @@ export const speechAny: Record<SpeechKind, readonly Pair[]> = {
     ['Tenez bon ! C\'est moi le renfort !', 'Hold on! I am the reinforcements!'],
     ['Reculez ! Je suis très... présent !', 'Back off! I am very... present!'],
   ],
+  item: [
+    ['Une légende ! Et elle est tombée sur moi !', 'A legend! And it landed on me!'],
+    ['Je n\'ai rien cassé. Je l\'ai à peine touché.', 'I didn\'t break it. I barely touched it.'],
+    ['Ça brille ! Ça vibre ! Ça veut dire quoi ?', 'It glows! It hums! What does that mean?'],
+    ['Tout le monde me regarde ? Oui ? Bien.', 'Is everyone looking at me? Yes? Good.'],
+    ['Et si je le perds, c\'est retenu sur ma solde ?', 'If I lose it, do you dock my pay?'],
+    ['J\'en ferai bon usage. Ou un usage, au moins.', 'I\'ll put it to good use. Or to use, at least.'],
+  ],
 };

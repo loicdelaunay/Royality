@@ -4,16 +4,20 @@ import { chance, randInt, seedRng } from './rng.ts';
 import type { MapData, MatchConfig, PlayerState, SimState } from './types.ts';
 import { World } from './systems/world.ts';
 import { spawnCivil, spawnGuard } from './systems/kingdom.ts';
+import { retune } from './systems/tune.ts';
 import { setupScenario } from './scenario/index.ts';
 import { updateSight } from './systems/sight.ts';
 
 export const STATE_VERSION = 2;
 
+/** Objectifs disputés et quêtes personnelles : en escarmouche, sauf si le salon les a coupés. */
+const legends = (c: MatchConfig): boolean => c.options.legends !== false && !c.scenario;
+
 export function newPlayer(config: MatchConfig, slot: number): PlayerState {
   const c = config.players[slot]!;
   return {
     slot, name: c.name, race: c.race, color: c.color, team: c.team, bot: c.bot ? { ...c.bot } : null, botMemory: {},
-    gold: config.options.startGold, alive: true, eliminatedAt: -1, palace: 0, research: [], doctrines: [], edict: null, relics: [], royalQuest: null, spellReady: {}, dead: [],
+    gold: config.options.startGold, alive: true, eliminatedAt: -1, palace: 0, research: [], doctrines: [], edict: null, relics: [], royalQuest: null, royalsDone: 0, royalAt: legends(config) ? RULES.royalFirstTick : 0, spellReady: {}, dead: [],
     stats: { goldEarned: 0, goldSpent: 0, heroesRecruited: 0, heroesLost: 0, unitsKilled: 0, buildingsBuilt: 0, buildingsLost: 0, buildingsRazed: 0, flagsPaid: 0, spellsCast: 0, timeline: [] },
   };
 }
@@ -23,7 +27,7 @@ export function createWorld(config: MatchConfig, map: MapData): World {
   const state: SimState = {
     version: STATE_VERSION, tick: 0, nextId: 1, rng: seedRng(cfg.seed), config: cfg,
     players: cfg.players.map((_, i) => newPlayer(cfg, i)),
-    buildings: [], units: [], flags: [], projectiles: [], zones: [], drops: [], quests: [], nextQuestAt: cfg.options.legends === false || cfg.scenario ? 0 : RULES.questFirstTick, itemsSeen: [], scenario: null, corpses: [], explored: {}, winner: -1,
+    buildings: [], units: [], flags: [], projectiles: [], zones: [], drops: [], quests: [], nextQuestAt: legends(cfg) ? RULES.questFirstTick : 0, itemsSeen: [], scenario: null, corpses: [], explored: {}, winner: -1,
   };
   const w = new World(state, map);
   for (const p of state.players) {
@@ -48,7 +52,11 @@ export function createWorld(config: MatchConfig, map: MapData): World {
     for (let i = 0; i < RULES.builders[0]; i++) spawnCivil(w, p.slot, 'builder');
     for (let i = 0; i < RULES.guards[0]; i++) spawnGuard(w, p.slot);
   }
-  if (cfg.scenario) state.scenario = setupScenario(w, cfg.scenario);
+  // La mission rend ses réglages de difficulté (`modVar`) avec son état : ils s'appliquent d'un coup à tout ce qui est déjà posé.
+  if (cfg.scenario) {
+    const scenario = setupScenario(w, cfg.scenario);
+    for (let slot = -1; slot < state.players.length; slot++) retune(w, slot, () => { state.scenario = scenario; });
+  }
   for (const t of w.teams) {
     if (!cfg.options.fog) w.vision.revealAll(t);
     updateSight(w, t);
@@ -94,7 +102,7 @@ export function hashState(s: SimState): number {
     num(p.gold); int(p.alive ? 1 : 0); int(p.research.length); int(p.dead.length); int(p.bot ? p.bot.level + 1 : 0);
     for (const k of Object.keys(p.spellReady).sort()) { str(k); num(p.spellReady[k]!); }
     int(p.doctrines.length); if (p.edict) { str(p.edict.id); num(p.edict.ticksLeft); } int(p.relics.length); for (const i of p.relics) str(i);
-    if (p.royalQuest) { str(p.royalQuest.kind); num(p.royalQuest.base); }
+    if (p.royalQuest) { str(p.royalQuest.kind); num(p.royalQuest.base); } num(p.royalAt);
     num(p.stats.goldEarned); num(p.stats.goldSpent); num(p.stats.unitsKilled);
   }
   for (const b of s.buildings) {

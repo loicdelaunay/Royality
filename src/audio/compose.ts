@@ -43,6 +43,10 @@ const THEMES: Record<MusicId, Theme> = {
   undead_battle: { bpm: 152, meter: 3, root: 49, scale: HARM, prog: [0, 0, 3, 4, 5, 3, 4, 0], lead: 'cello', second: 'musicbox', arp: 'pizz', bass: 'cello', pad: null, leadOct: 1, bassOct: -1, perc: ['D.b.b.', 'D.bbtb'], arpShape: [0, -1, 7, 4, 7, 4], busy: 0.55, loud: 0.85 },
   victory: { bpm: 108, meter: 4, root: 48, scale: MAJOR, prog: [0, 3, 4, 0, 5, 3, 4, 0], lead: 'brass', second: 'recorder', arp: 'lute', bass: 'cello', pad: 'choir', leadOct: 1, bassOct: -1, perc: ['D..sD.s.', 'D.ssD.ss'], arpShape: [0, 2, 4, 7, 4, 2, 4, 7], busy: 0.5, loud: 0.85 },
   defeat: { bpm: 58, meter: 4, root: 45, scale: MINOR, prog: [0, 5, 3, 4, 0, 5, 4, 0], lead: 'cello', second: 'recorder', arp: 'harp', bass: 'cello', pad: 'choir', leadOct: 1, bassOct: -1, perc: ['D.......'], arpShape: [0, -1, 4, -1, 7, -1, 4, -1], busy: 0.3, loud: 0.65 },
+  // Livre d'images qu'on ouvre : une marche tranquille, un peu solennelle, qui donne envie de tourner la page.
+  campaign: { bpm: 98, meter: 4, root: 50, scale: MIXO, prog: [0, 6, 3, 0, 5, 3, 6, 0], lead: 'brass', second: 'recorder', arp: 'lute', bass: 'cello', pad: 'choir', leadOct: 1, bassOct: -1, perc: ['D..sD...', 'D..sD.ss'], arpShape: [0, 4, 2, 4, 7, 4, 2, 4], busy: 0.42, loud: 0.76 },
+  // Un colosse approche : basse qui piétine, demi-ton menaçant, tambours sans repos.
+  boss: { bpm: 140, meter: 4, root: 45, scale: HARM, prog: [0, 0, 5, 4, 0, 3, 4, 0], lead: 'cello', second: 'brass', arp: 'pizz', bass: 'bassoon', pad: 'choir', leadOct: 1, bassOct: -1, perc: ['D.DtD.tt', 'DDtDDtDt'], arpShape: [0, 0, 7, 0, 5, 0, 4, 2], busy: 0.5, loud: 0.9 },
 };
 
 const PERC: Record<string, Instrument> = { D: 'drum', t: 'tom', s: 'stick', x: 'shaker', a: 'anvil', b: 'bones' };

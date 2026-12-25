@@ -10,7 +10,7 @@ import { GOLD_COLOR, Numbers } from './numbers.ts';
 import { WORD, type WordName } from './words.ts';
 
 /** Une scène : appelée à chaque image avec son âge, jusqu'à `life`. */
-export interface Scene { t: number; life: number; draw: (c: Ctx, t: number, dt: number) => void }
+export interface Scene { t: number; life: number; /** Geste unique, à l'heure dite. */ once: boolean; draw: (c: Ctx, t: number, dt: number) => void }
 const CONFETTI: readonly RGB[] = PLAYER_COLORS.map((c) => hexRgb(c.hex));
 const HIT_WORD: Record<DamageType, WordName> = { blade: 'slash', pierce: 'ouch', blunt: 'bonk', magic: 'zap', siege: 'boom' };
 
@@ -21,7 +21,11 @@ export class Effects {
   private hitBudget = 0;
 
   play(life: number, draw: Scene['draw'], delay = 0): void {
-    if (this.scenes.length < 90) this.scenes.push({ t: -delay, life, draw });
+    if (this.scenes.length < 90) this.scenes.push({ t: -delay, life, once: false, draw });
+  }
+  /** Un seul geste, après `delay` secondes : il a lieu même si l'image saute (une scène trop courte peut passer entre deux images). */
+  after(delay: number, act: (c: Ctx) => void): void {
+    if (this.scenes.length < 110) this.scenes.push({ t: -delay, life: 0, once: true, draw: act });
   }
   draw(c: Ctx): void {
     this.hitBudget = Math.min(14, this.hitBudget + c.dt * 26);
@@ -29,6 +33,7 @@ export class Effects {
       const s = this.scenes[i]!;
       s.t += c.dt;
       if (s.t < 0) continue;
+      if (s.once) { this.scenes.splice(i--, 1); s.draw(c, s.t, c.dt); continue; }
       if (s.t >= s.life) { this.scenes.splice(i--, 1); continue; }
       s.draw(c, s.t, c.dt);
     }
@@ -121,6 +126,9 @@ export class Effects {
   death(c: Ctx, type: string, owner: number, x: number, y: number, large: boolean): void {
     const e = this.at(c, x, y, 0.4), col = colorOf(c, owner);
     e.speed = 1.3; e.up = 2.8; e.upVar = 0.8; e.gravity = 9; e.life = 0.95; e.spin = 8;
+    if (type === 'ink_boss') { this.inkEnd(x, y); return; }
+    if (type.startsWith('ink_')) { e.size = 0.24; c.parts.emit('inkDrop', type === 'ink_scribe' ? 14 : 8); if (type !== 'ink_blot') c.parts.emit('curl', 4); return; }
+    if (type.startsWith('leg_')) { this.confetti(c, x, y, 1.4, 40, 1.7); this.shock(c, x, y, 4.5, GOLD_COLOR, 0.9); this.word(c, 'poof', x, y, 3, 1.7, true); c.cam.shake(0.3); e.speed = 2.2; e.up = 5; e.size = 0.46; e.life = 1.3; c.parts.emit('star', 12); return; }
     if (type === 'sum_skeleton' || type === 'mon_mummy' || type === 'undead_necromancer') { e.size = 0.26; c.parts.emit('bone', 5); return; }
     if (type === 'mon_slime') { e.size = 0.24; c.parts.emit('drop', 7); this.play(5, (k, t) => k.decals.put(DECAL.image, x, y, 0.7, 0.7, x, 0, 0, 0.56, 0.72, 0.3, 0.75 * clamp01(5 - t), k.atlas.get('splat'))); return; }
     if (type === 'mon_golem' || type === 'sum_golem') { e.size = 0.42; c.parts.emit('rock', 9); return; }
@@ -131,6 +139,15 @@ export class Effects {
     if (large) { e.r = e.g = e.b = 1; e.size = 0.4; c.parts.emit('star', 5); }
   }
 
+  /** Le Pâté sèche : hoquets d'encre, puis une pluie de feuilles blanches et de couleurs. */
+  private inkEnd(x: number, y: number): void {
+    for (let i = 0; i < 6; i++) this.after(i * 0.24, (k) => {
+      const e = this.at(k, x, y, 1.6);
+      e.spread = 1.6; e.speed = 3; e.up = 5 + i * 0.4; e.upVar = 2; e.gravity = 11; e.size = 0.5; e.life = 1.3; e.spin = 6;
+      k.parts.emit('inkDrop', 14); k.cam.shake(0.25); this.shock(k, x, y, 3 + i * 0.7, i % 2 ? GOLD_COLOR : [0.25, 0.29, 0.38], 0.6);
+    });
+    this.after(1.5, (k) => { this.word(k, 'splat', x, y, 4.5, 2.4, true); this.confetti(k, x, y, 2, 90, 2.4); k.cam.shake(0.5); });
+  }
   /** Bouts qui tournent autour d'un point en montant ; brique de beaucoup de sorts. */
   spiral(name: FxName, x: number, y: number, r: number, count: number, life: number, size: number, up: number, turns: number, col: RGB = [1, 1, 1], delay = 0): void {
     this.play(life, (k, t) => {

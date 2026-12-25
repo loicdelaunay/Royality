@@ -107,4 +107,12 @@ export const speechElf: Record<SpeechKind, readonly Pair[]> = {
     ['Sortez de ma forêt, et essuyez-vous !', 'Out of my forest, and wipe your feet!'],
     ['Les racines vous ont à l\'œil !', 'The roots have their eye on you!'],
   ],
+  item: [
+    ['Il était temps que cet objet ait du goût.', 'About time this object had some taste.'],
+    ['Il me va. Tout me va, mais lui, davantage.', 'It suits me. Everything does, but this more so.'],
+    ['Une légende dans ma main. Elle a de la chance.', 'A legend in my hand. Lucky legend.'],
+    ['Je l\'entends chanter. Un peu faux, mais je l\'aiderai.', 'I hear it singing. Slightly flat, but I\'ll help.'],
+    ['Est-ce que cela existe en vert tendre ?', 'Does it come in pale green?'],
+    ['Mille ans d\'histoire, et pas un coup de chiffon.', 'A thousand years old, and never once dusted.'],
+  ],
 };

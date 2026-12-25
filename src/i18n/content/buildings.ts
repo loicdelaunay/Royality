@@ -1,6 +1,7 @@
 /** Bâtiments des quatre races et tanières. Les chiffres viennent des données : {income}, {cap}, {range}... */
 import { BUILDINGS, LAIRS } from '../../sim/content/buildings.ts';
 import { RULES } from '../../sim/content/rules.ts';
+import { TICKS_PER_SECOND } from '../../sim/types.ts';
 import { cards, merge, type Card, type Vars } from './kit.ts';
 
 const vars = (id: string): Vars => {
@@ -13,6 +14,7 @@ const vars = (id: string): Vars => {
     splash: b?.attack?.[0]?.splash ?? 0,
     reward: lair?.reward ?? 0,
     max: lair?.max ?? 0,
+    hold: RULES.altarTicks / TICKS_PER_SECOND,
   };
 };
 
@@ -218,6 +220,18 @@ const lairs: Record<string, Card> = {
   lair_dragon: ['Antre du dragon', 'Dragon\'s Lair',
     'Un seul locataire, très grand, très susceptible, très riche. Butin : {reward} or.',
     'A single tenant: very large, very touchy, very rich. Loot: {reward} gold.'],
+  lair_inkwell: ['Encrier renversé', 'Spilled Inkwell',
+    'Il en coule des taches et des plumes, sans fin et sans ponctuation. À tarir d\'urgence. Butin : {reward} or.',
+    'Spots and quills pour out of it, endlessly and without punctuation. Drain urgently. Loot: {reward} gold.'],
+};
+/** Lieux d'objectif : ils ne se prennent pas, ils se méritent. */
+const sites: Record<string, Card> = {
+  quest_altar: ['Autel des anciens serments', 'Altar of Old Oaths',
+    'Occupez son cercle {hold} s en tout, sans héros ennemi dedans : le premier royaume à y parvenir emporte la relique.',
+    'Hold its circle for {hold} s in all, with no enemy hero inside: the first realm to do so takes the relic.'],
+  quest_chest: ['Coffre maudit', 'Cursed Chest',
+    'Il se force à grands coups, mord un peu et libère des gardiens en chemin. Le royaume qui frappe le plus en garde le contenu.',
+    'Open it by hitting it hard. It bites a little and lets out guardians along the way. The realm that hits most keeps the contents.'],
 };
 
-export const buildings = merge(...[human, elf, dwarf, undead, lairs].map((l) => cards('building', l, vars)));
+export const buildings = merge(...[human, elf, dwarf, undead, lairs, sites].map((l) => cards('building', l, vars)));

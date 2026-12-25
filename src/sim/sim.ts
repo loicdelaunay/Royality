@@ -1,7 +1,7 @@
 /** Simulation : assemble le monde et les systèmes derrière l'interface ISim. */
 import { thinkBot } from '../bot/index.ts';
 import type { CreateSim, CreateSimFromSnapshot, ISim, Verdict } from './api.ts';
-import { BUILDINGS, RULES, SPELLS, UNITS } from './content/index.ts';
+import { RULES } from './content/index.ts';
 import { buildMap } from './map/index.ts';
 import { createWorld, hashState, readSnapshot, writeSnapshot } from './state.ts';
 import { runCommand } from './systems/commands.ts';
@@ -10,7 +10,9 @@ import { checkVictory, destroyBuilding } from './systems/death.ts';
 import { tickEffects, tickZones } from './systems/effects.ts';
 import { extraAbilities, heroMod, realmMod } from './systems/mods.ts';
 import { flagRefund, tickFlags } from './systems/flags.ts';
-import { tickLegends } from './systems/legends.ts';
+import { canEdict, tickLegends } from './systems/legends.ts';
+import { canGive } from './systems/relics.ts';
+import { royalProgress } from './systems/royal.ts';
 import { tickScenario } from './scenario/index.ts';
 import { tickBuildings } from './systems/kingdom.ts';
 import { placementOf } from './systems/placement.ts';
@@ -110,16 +112,13 @@ export class Sim implements ISim {
   canFlag(slot: Slot, order: rules.FlagOrder): Verdict { return rules.canFlag(this.w, slot, order); }
   canResurrect(slot: Slot, hero: EntityId): Verdict { return rules.canResurrect(this.w, slot, hero); }
   resurrectCost(slot: Slot, hero: EntityId): number { return rules.resurrectCost(this.w, slot, hero); }
-  // PROVISOIRE : module « légendes ».
-  canEdict(_slot: Slot, _id: string): Verdict { return { ok: false, reason: 'invalid' }; }
-  canGive(_slot: Slot, _item: string, _hero: EntityId): Verdict { return { ok: false, reason: 'invalid' }; }
-  priceOf(_slot: Slot, what: 'build' | 'upgrade' | 'recruit' | 'spell', id: string, level = 1): number {
-    return what === 'build' ? BUILDINGS[id]!.cost : what === 'upgrade' ? BUILDINGS[id]!.upgrades[level - 1]?.cost ?? 0 : what === 'recruit' ? UNITS[id]!.cost ?? 0 : SPELLS[id]!.cost;
-  }
+  canEdict(slot: Slot, id: string): Verdict { return canEdict(this.w, slot, id); }
+  canGive(slot: Slot, item: string, hero: EntityId): Verdict { return canGive(this.w, slot, item, hero); }
+  priceOf(slot: Slot, what: rules.Goods, id: string, level = 1): number { return rules.priceOf(this.w, slot, what, id, level); }
   realmMod(slot: Slot, k: ModKey, who?: string): number { return realmMod(this.w, slot, k, who); }
   heroMod(id: EntityId, k: ModKey): number { const u = this.w.units.get(id); return u ? heroMod(this.w, u, k) : 0; }
   heroAbilities(id: EntityId): readonly string[] { const u = this.w.units.get(id); return u ? [...unitDef(u).abilities, ...extraAbilities(this.w, u)] : []; }
-  royalProgress(_slot: Slot): { have: number; need: number } | null { return null; }
+  royalProgress(slot: Slot): { have: number; need: number } | null { return royalProgress(this.w, slot); }
   sanctumLevel(slot: Slot): number { return rules.sanctumLevel(this.w, slot); }
   palaceLevel(slot: Slot): number { return rules.palaceLevel(this.w, slot); }
   guildRoster(id: EntityId): { heroes: Unit[]; queued: number; dead: number; capacity: number } { return rules.guildRoster(this.w, id); }

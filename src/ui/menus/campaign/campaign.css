@@ -1,0 +1,193 @@
+@layer menus {
+  .stars { display: inline-flex; gap: 0.05em; line-height: 0; }
+  .stars .k-glyph, .goals__star .k-glyph { width: 1.15em; height: 1.15em; }
+  .stars__on { color: var(--gold); filter: drop-shadow(0.5px 1.5px 0 rgb(35 23 10 / 0.45)); }
+  .stars__off { color: rgb(107 74 20 / 0.28); }
+  .relic__icon { flex: none; width: 2.4rem; height: 2.4rem; filter: var(--drop); }
+  .relic__icon--missing { filter: brightness(0) opacity(0.2); }
+  .relic__icon--none { display: grid; place-items: center; color: var(--ink-2); filter: none; }
+  .relic__cd { color: var(--ink-2); }
+  .relic__mood { color: var(--ink-2); font-style: italic; }
+
+  /* ───────── Cadre ───────── */
+  .camp { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(22rem, 31vw, 27rem); gap: var(--s5); padding-bottom: var(--s2); }
+  /* La carte prend sa hauteur naturelle, l'étagère le reste. */
+  .camp__left { min-height: 0; container-type: size; display: flex; flex-direction: column; gap: var(--s4); }
+  .camp__left > .world { flex: none; height: min(56.25cqw, 100cqh - 10.5rem); }
+  .camp__purse { display: inline-flex; align-items: center; gap: 0.25em; color: var(--on-night); font-weight: 800; font-size: var(--fs-xl); }
+  .camp__purse small { font-size: 0.65em; font-weight: 500; color: var(--on-night-2); align-self: flex-end; padding-bottom: 0.25em; }
+  .camp__sheet { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0; }
+  .camp__scroll { min-height: 0; padding: var(--s4) var(--s5) var(--s3); }
+  .camp__go { display: grid; gap: var(--s3); padding: var(--s3) var(--s5) var(--s4); border-top: var(--rule); margin: 0 6px; }
+  .camp__acts { display: flex; gap: var(--s3); }
+  .camp__go .launch { flex: 1; font-family: var(--font-title); font-size: 1.6rem; min-height: 3.6rem; }
+
+  /* ───────── Carte du monde : une feuille dépliée en quatre volets, un par acte ───────── */
+  .world { min-height: 0; min-width: 0; container-type: size; display: grid; place-items: start center; }
+  .world__stage {
+    position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; isolation: isolate;
+    border: 7px solid var(--paper-hi); border-radius: 4px 7px 5px 6px; background: #93a0a4; box-shadow: 3px 6px 0 rgb(0 0 0 / 0.34);
+  }
+  .world__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* Les plis du papier. */
+  .world__stage::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), rgb(35 23 10 / 0.2) calc(25% - 2px) 25%, transparent 25% 25%), repeating-linear-gradient(90deg, rgb(255 250 240 / 0.3) 0 2px, transparent 2px 25%);
+  }
+  .world__veil {
+    position: absolute; top: 0; bottom: 0; right: 0; background: var(--paper); opacity: 0.58;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 6px 84%, 0 67%, 7px 52%, 1px 36%, 7px 18%);
+  }
+  .world__acts { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 0 1cqw; font-family: var(--font-title); font-weight: 700; font-size: clamp(0.74rem, 1.85cqw, 1.15rem); color: var(--ink); }
+  /* Étiquettes collées au bas des volets : lisibles sur la prairie comme sur l'encre. */
+  .world__acts li { justify-self: center; padding: 0.2em 0.6em 0.3em; line-height: 1; white-space: nowrap; background: var(--paper-hi); border-radius: 3px 5px 3px 4px; box-shadow: 1px 2px 0 rgb(35 23 10 / 0.3); }
+  .world__acts small { margin-inline-end: 0.45em; font-family: var(--font-text); font-size: 0.82em; font-weight: 500; color: var(--ink-2); }
+  .world__trail { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
+  .world__trail path { vector-effect: non-scaling-stroke; stroke-linecap: butt; }
+  .world__ahead { stroke: rgb(43 33 24 / 0.42); stroke-width: 4; stroke-dasharray: 9 9; }
+  .world__done { stroke: var(--seal); stroke-width: 6; stroke-dasharray: 14 7; }
+  .world__steps li { position: absolute; z-index: 1; width: 0; height: 0; }
+  .step {
+    position: absolute; left: 0; top: 0; translate: -50% -50%; width: max(44px, 6.2cqw); max-width: 4rem; aspect-ratio: 1; display: grid; place-items: center; line-height: 1;
+    font-family: var(--font-title); font-size: clamp(1.25rem, 2.9cqw, 1.9rem); transition: transform var(--t-fast) var(--ease-set);
+  }
+  .step > * { grid-area: 1 / 1; position: relative; }
+  .step__token { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .step__cast { fill: rgb(35 23 10 / 0.34); }
+  .step__edge { fill: var(--paper-hi); stroke: var(--paper-hi); stroke-width: 3; stroke-linejoin: round; }
+  .step__face { transform: scale(0.88); transform-origin: 50% 50%; }
+  .step b { font-weight: 700; margin-top: -0.08em; }
+  .step--done { color: var(--paper-hi); } .step--done .step__face { fill: #5d7c3f; }
+  .step--now { color: var(--ink); } .step--now .step__face { fill: var(--gold); }
+  /* Pas encore collée : ni bord ni ombre. */
+  .step--locked { color: #6b5a41; } .step--locked .step__face { fill: #d3bf92; } .step--locked .step__edge, .step--locked .step__cast { display: none; }
+  .step--locked .k-glyph { width: 0.9em; height: 0.9em; }
+  .step .stars { position: absolute; top: calc(100% - 0.55em); font-size: clamp(0.72rem, 1.35cqw, 0.95rem); padding: 0.1em 0.3em; background: var(--paper-hi); border-radius: 3px 4px 3px 5px; box-shadow: 1px 2px 0 rgb(35 23 10 / 0.34); }
+  .step[aria-current] { transform: scale(1.2); z-index: 3; }
+  .step[aria-current] .step__edge { fill: var(--ink); stroke: var(--ink); stroke-width: 5; display: block; }
+  li:has(.step[aria-current]) { z-index: 3; }
+  .step:focus-visible { outline-color: var(--ink); border-radius: 50%; }
+  @media (hover: hover) { .step:not([aria-current]):hover { transform: scale(1.1); } }
+
+  /* Plantée derrière le jeton, devant le chemin. */
+  .world__puppet { position: absolute; z-index: 0; width: 0; height: 0; pointer-events: none; }
+  .world__puppet img { position: absolute; left: 0; bottom: max(30px, 4.6cqw); translate: -50% 0; width: max(3rem, 8.6cqw); height: max(3rem, 8.6cqw); filter: var(--drop); transform-origin: 50% 130%; animation: m-puppet var(--t-slow) var(--ease-set) 200ms backwards; }
+  .world__puppet::before { content: ''; position: absolute; left: -2.5px; bottom: 0; width: 5px; height: max(34px, 5cqw); background: #c99b5c; box-shadow: 1px 2px 0 rgb(35 23 10 / 0.3); }
+  @keyframes m-puppet { from { transform: translateY(40%) rotate(-14deg); opacity: 0; } }
+
+  /* ───────── Étagère et reliquaire ───────── */
+  .camp__shelf { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--s3) var(--s4) var(--s4); }
+  .camp__shelf .shelf { flex: 1; align-content: space-evenly; }
+  .camp__shelf .relic__icon { width: min(3.3rem, 9cqh); height: min(3.3rem, 9cqh); }
+  .camp__shelf header { display: flex; align-items: baseline; gap: var(--s3); margin-bottom: var(--s2); color: var(--ink-2); }
+  .camp__shelf h2 { font-size: var(--fs-l); color: var(--ink); }
+  .shelf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s1); }
+  .shelf__slot { width: 100%; min-height: var(--tap); display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem; text-align: start; border-radius: 5px 7px 4px 6px; }
+  .shelf__slot[aria-pressed='true'] { background: var(--gold-soft); }
+  .shelf__name { min-width: 0; font-size: var(--fs-s); font-weight: 700; line-height: 1.1; text-wrap: balance; }
+  .shelf__slot[data-owned='false'] .shelf__name { color: var(--ink-2); font-weight: 500; white-space: nowrap; }
+  @media (hover: hover) { .shelf__slot:not([aria-pressed='true']):hover { background: var(--chip); } .shelf__slot:hover .relic__icon:not(.relic__icon--missing) { transform: translateY(-3px) rotate(-3deg); } }
+  .reliquary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--s3) var(--s5); }
+  .reliquary .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: start; }
+  .reliquary .shelf__slot { justify-content: center; padding: 0.5rem 0; }
+  .reliquary .shelf .relic__icon { width: 3.4rem; height: 3.4rem; }
+  .reliquary__card { display: grid; justify-items: start; gap: var(--s3); align-content: start; }
+  .reliquary__card > .relic__icon { width: 7rem; height: 7rem; }
+  .reliquary__card h3 { font-size: var(--fs-xl); margin-bottom: var(--s2); }
+  .reliquary__card p + p { margin-top: var(--s2); }
+  .reliquary__how { grid-column: 1 / -1; font-size: var(--fs-s); color: var(--ink-2); padding-top: var(--s3); border-top: var(--rule); }
+
+  /* ───────── Fiche ───────── */
+  .msheet, .msheet__story, .msheet__plan { display: grid; gap: var(--s3); align-content: start; min-width: 0; }
+  .msheet h2 { font-size: var(--fs-2xl); }
+  .msheet h3 { font-size: var(--fs-l); }
+  .msheet__scene { position: relative; aspect-ratio: 16 / 6; margin-bottom: var(--s1); }
+  .msheet__scene > :first-child { width: 100%; height: 100%; object-fit: cover; border-radius: 4px 6px 5px 5px; }
+  .msheet__advisor { position: absolute; right: 0.2rem; bottom: -0.7rem; width: 5.2rem; height: 5.2rem; filter: var(--drop); }
+  .msheet--locked .msheet__scene > :first-child { filter: saturate(0.25) opacity(0.5); }
+  .msheet__desc { line-height: 1.4; }
+  .mfacts { display: flex; flex-wrap: wrap; gap: 0.2rem var(--s4); font-size: var(--fs-s); }
+  .mfacts > div { display: flex; align-items: center; gap: 0.45em; }
+  .mfacts dt { color: var(--ink-2); } .mfacts dd { font-weight: 700; }
+  .level { display: inline-flex; gap: 2px; }
+  .level i { width: 6px; height: 13px; border-radius: 1px 2px 1px 2px; background: rgb(148 100 26 / 0.24); }
+  .level i.on { background: var(--seal); }
+  .goals { display: grid; gap: 0.45rem; line-height: 1.25; }
+  .goals > li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: 0.5rem; }
+  .goals__star { font-size: 1.2rem; line-height: 0; padding-top: 0.05rem; }
+  .goals ul { display: grid; gap: 0.15rem; margin-top: 0.15rem; }
+  .goals ul li { position: relative; padding-inline-start: 0.95em; }
+  .goals ul li::before { content: ''; position: absolute; left: 0; top: 0.48em; width: 7px; height: 7px; background: var(--ink-3); border-radius: 1px 2px 1px 2px; rotate: 8deg; }
+  .msheet__reward { display: flex; align-items: center; gap: var(--s3); font-weight: 700; line-height: 1.15; }
+  .setup { display: grid; gap: var(--s2); }
+  .setup__diff { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+  .setup__diff button {
+    min-height: 3.5rem; display: grid; place-content: center; justify-items: center; gap: 0.2rem; font-weight: 700; line-height: 1;
+    border: 0 solid transparent; border-image: url('../../theme/svg/chip.svg') 22 fill / 15px / 5px stretch;
+  }
+  .setup__diff button[aria-checked='true'] { border-image-source: url('../../theme/svg/chip-on.svg'); }
+  .setup__hint { font-size: var(--fs-s); color: var(--ink-2); line-height: 1.3; }
+  .setup .k-select__btn { min-height: 3.4rem; }
+  .setup__chosen { flex: 1; min-width: 0; font-weight: 700; }
+  .setup__chosen small { display: block; font-weight: 500; font-size: var(--fs-s); color: var(--ink-2); }
+
+  /* ───────── Tablette et téléphone ───────── */
+  .camp--compact { grid-template-columns: minmax(0, 1fr) clamp(13.5rem, 27vw, 20rem); gap: var(--s4); }
+  .camp--compact > .camp__shelf { grid-column: 1 / -1; }
+  .camp--compact > .camp__shelf .shelf { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .camp--compact > .camp__shelf .shelf__slot { justify-content: center; }
+  .camp--compact:has(.camp__shelf) { grid-template-rows: minmax(0, 1fr) auto; }
+  .brief { display: flex; flex-direction: column; gap: var(--s2); min-height: 0; align-self: start; max-height: 100%; padding: var(--s3); }
+  .brief__scene { min-height: 0; flex: 0 1 auto; display: grid; }
+  .brief__scene img { width: 100%; height: 100%; min-height: 0; aspect-ratio: 16 / 8; object-fit: cover; border-radius: 4px 6px 5px 5px; }
+  .brief h2 { font-size: var(--fs-xl); }
+  .brief .mfacts { gap: 0.1rem var(--s3); }
+  .brief__desc { flex: none; font-size: var(--fs-s); line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .brief__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: auto; }
+  .brief__foot .stars { font-size: 1.05rem; }
+  .screen--mission .screen__tools { gap: var(--s2); }
+  .mpage { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); padding: 6px 4px 8px; }
+  .mpage > .scroll { padding: var(--s3); }
+  .mpage .msheet { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s5); align-items: start; }
+  .mpage .msheet--locked { grid-template-columns: minmax(0, 30rem); }
+
+  @media (max-height: 520px) {
+    .world__stage { border-width: 5px; }
+    .camp--compact { gap: var(--s3); }
+    .brief h2 { font-size: 1.35rem; }
+    .brief .mfacts > :nth-child(2) { display: none; }
+    .mpage > .scroll { padding: var(--s2) var(--s3); }
+    .mpage .msheet { gap: var(--s4); }
+    .mpage .msheet__scene { aspect-ratio: 16 / 5; }
+    .mpage .msheet__advisor { width: 4.2rem; height: 4.2rem; bottom: -0.6rem; }
+    .setup__diff button { min-height: 3rem; }
+    .reliquary { gap: var(--s2) var(--s4); }
+    .reliquary .shelf .relic__icon { width: 2.9rem; height: 2.9rem; }
+    .reliquary__card { grid-template-columns: auto minmax(0, 1fr); }
+    .reliquary__card > .relic__icon { width: 4.6rem; height: 4.6rem; }
+    .reliquary__card h3 { font-size: var(--fs-l); }
+    .reliquary__how { padding-top: var(--s2); }
+  }
+  @media (max-width: 640px) {
+    .camp.camp--compact { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+    .camp--compact .world { container-type: inline-size; }
+    .camp--compact .world__stage { width: 100%; }
+    .step { font-size: 1.1rem; }
+    .step__token { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); }
+    /* Trop petit pour tout dire : les étoiles se lisent dans la fiche, dessous. */
+    .step .stars, .world__acts { display: none; }
+    .world__puppet img { width: 2.6rem; height: 2.6rem; bottom: 24px; }
+    .camp--compact { align-content: start; }
+    .camp--compact > .camp__shelf { flex: none; }
+    .camp--compact > .camp__shelf .relic__icon { width: 2.7rem; height: 2.7rem; }
+    .camp--compact > .camp__shelf .shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .mpage .msheet { grid-template-columns: minmax(0, 1fr); }
+    .reliquary { grid-template-columns: minmax(0, 1fr); }
+    .reliquary__card { grid-template-columns: auto minmax(0, 1fr); }
+    /* Le bouton de départ prend la place : le titre passe sur deux lignes. */
+    .screen--mission .screen__title { font-size: 1.2rem; white-space: normal; text-wrap: balance; }
+    .screen--mission .screen__bar { gap: var(--s3); }
+    .screen--mission .launch { padding-inline: 0.7em; }
+    .screen--mission .screen__tools .launch--again { padding-inline: 0; width: var(--tap); }
+  }
+}

@@ -1,0 +1,47 @@
+/* Suivi des objectifs : des feuilles étroites sous les étiquettes du haut, à gauche. */
+.h-goals { position: absolute; left: var(--gl); top: calc(var(--gt) + 4.7rem); width: calc(var(--map-w) + 0.4rem); display: grid; gap: 0.6rem; pointer-events: none !important; z-index: 1; }
+.h-goal { pointer-events: auto; min-width: 0; animation: h-side-in var(--t-med) var(--ease-set); }
+@keyframes h-side-in { from { transform: translateX(-1.4rem) rotate(-1.5deg); opacity: 0; } }
+.h-goal__head { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: var(--tap); padding: 0.3rem 0.8rem; text-align: start; line-height: 1.12; }
+.h-goal--open .h-goal__head { padding: 0.75rem 1rem 0.35rem; }
+.h-goal__head > .k-glyph { width: 1rem; height: 1rem; color: var(--ink-2); transition: transform var(--t-fast); } .tag-seal .h-goal__head > .k-glyph { color: inherit; }
+.h-goal__head .h-turned { transform: rotate(180deg); }
+.h-goal__img { width: 2rem; height: 2rem; filter: drop-shadow(1px 2px 0 rgb(35 23 10 / 0.28)); } .h-goal--open .h-goal__img:not(.h-goal__img--s) { width: 2.8rem; height: 2.8rem; margin-block: -0.2rem; }
+.h-goal__title { flex: 1; min-width: 0; display: grid; gap: 0.2rem; }
+.h-goal:not(.h-goal--open) .h-goal__title { display: flex; align-items: center; gap: 0.4rem; } .h-goal:not(.h-goal--open) strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-goal__title small { font-size: var(--fs-s); color: var(--ink-2); }
+.h-goal--mission .h-goal__title strong { font-family: var(--font-title); font-size: var(--fs-l); font-weight: 700; }
+.h-goal__time { flex: none; font-weight: 800; white-space: nowrap; } .h-goal__time--late { color: var(--seal-text); } .tag-seal .h-goal__time--late { color: inherit; }
+.h-goal__body { display: grid; gap: 0.65rem; padding: 0.15rem 1rem 0.95rem; }
+.h-goal__prize { padding: 0 1rem 0.8rem; font-size: var(--fs-s); color: var(--ink-2); }
+.h-goal__acts { display: flex; gap: 0.5rem; } .h-goal__flag { flex: 1; } .h-goal__flag b { margin-inline-start: auto; }
+
+.h-scores ul { display: grid; gap: 0.3rem; } .h-scores { display: grid; gap: 0.4rem; font-size: var(--fs-s); line-height: 1.1; }
+.h-scores li, .h-scores__life { display: grid; grid-template-columns: 5rem 1fr minmax(4.4rem, auto); align-items: center; gap: 0.5rem; }
+.h-scores__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .h-scores__me .h-scores__name { font-weight: 800; }
+.h-scores b { text-align: end; font-weight: 700; }
+.h-scores__bar { height: 0.8rem; background: #d9c79d; border-radius: 3px 4px 3px 5px; overflow: hidden; } .h-scores__bar i { display: block; height: 100%; transition: width 0.22s linear; }
+
+/* Feuille de mission */
+.h-goal__body--mission { gap: 0.25rem; max-height: 19rem; } .h-goal__body--mission h3 { margin: 0.5rem 0 0; font-size: var(--fs-m); }
+.h-obj button { display: flex; align-items: flex-start; gap: 0.6rem; width: 100%; min-height: 2rem; padding: 0.3rem 0.3rem 0.3rem 0; text-align: start; line-height: 1.18; border-radius: 4px; cursor: default; }
+.h-obj button:not(:disabled) { cursor: pointer; } .h-obj button:not(:disabled):hover { background: var(--chip); }
+.h-obj__box { flex: none; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; background: var(--chip); border-radius: 4px 3px 5px 3px; box-shadow: inset 1px 2px 0 rgb(107 74 20 / 0.18); }
+.h-obj__box .k-glyph { width: 1rem; height: 1rem; }
+.h-obj__text { flex: 1; min-width: 0; font-weight: 500; text-wrap: pretty; }
+.h-obj__race { padding: 0.1rem 0.3rem 0.4rem 1.9rem; } .h-obj__race li { grid-template-columns: 7.2rem 1fr minmax(1.6rem, auto); }
+.h-obj__nums { flex: none; display: grid; justify-items: end; gap: 0.1rem; }
+.h-obj--done .h-obj__box { color: var(--paper-hi); background: var(--moss); box-shadow: 1px 2px 0 rgb(35 23 10 / 0.25); animation: h-stamp 0.3s var(--ease-set); } .h-obj--done .h-obj__text { color: var(--ink-2); }
+.h-obj--failed .h-obj__box { color: var(--paper-hi); background: var(--seal); box-shadow: none; } .h-obj--failed .h-obj__text { color: var(--ink-2); text-decoration: line-through; }
+
+/* ───────── Téléphone : une rangée de pastilles, puis la feuille ouverte ───────── */
+.h-root--compact .h-goals { position: static; width: 100%; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.h-root--compact .h-treasure { padding-inline: 0.55rem; }
+.h-root--compact .h-goal:not(.h-goal--open) .h-goal__head { padding: 0 0.55rem; gap: 0.35rem; min-height: 44px; }
+.h-root--compact .h-goal:not(.h-goal--open) :is(strong, .h-goal__head > .k-glyph) { display: none; } .h-root--compact .h-goal:not(.h-goal--open) .h-goal__img { width: 1.7rem; height: 1.7rem; }
+.h-root--compact .h-goal--open { order: 9; flex: 1 1 100%; max-width: 18.5rem; }
+.h-root--compact .h-goal--open .h-goal__head { padding: 0.35rem 0.7rem 0.1rem; } .h-root--compact .h-goal--open .h-goal__img:not(.h-goal__img--s) { width: 2.2rem; height: 2.2rem; }
+.h-root--compact .h-goal__body { padding: 0.1rem 0.7rem 0.5rem; gap: 0.4rem; } .h-root--compact .h-goal__prize { padding: 0 0.7rem 0.5rem; }
+.h-root--compact .h-goal__body--mission { max-height: 11rem; } .h-root--compact .h-obj { font-size: var(--fs-s); }
+/* Une feuille ouverte à droite, ou l'arbre : le suivi se fait petit. */
+.h-root--compact:has(.h-drawer--edicts) .h-left { display: none; }

@@ -330,6 +330,8 @@ export interface PlayerState {
   /** Objets légendaires au trésor, pas encore confiés à un héros. */
   relics: ItemId[];
   royalQuest: RoyalQuest | null;
+  /** Quêtes personnelles déjà réussies, et tick où la prochaine sera remise. */
+  royalsDone: number; royalAt: number;
   /** Tick à partir duquel chaque sort est de nouveau disponible. */
   spellReady: Record<SpellId, number>;
   dead: DeadHero[];

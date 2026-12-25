@@ -36,3 +36,12 @@ Cible : 2 à 4 objets par partie de 20 minutes à deux royaumes.
 - Pas d'objectifs disputés ni de quêtes personnelles en campagne, sauf ceux de la mission. L'arbre de recherche y est disponible à partir de la mission 3.
 - Les répliques sont des événements `dialog` ; en solo, la partie se met en pause pendant les dialogues d'ouverture et de fin, pas pendant les autres.
 - Solo uniquement. La sauvegarde solo fonctionne en campagne.
+
+## 5. Moteur de campagne (`src/sim/scenario/`)
+- `meta.ts` : la fiche publique (objectifs, dialogues, récompense). `missions/act*.ts` : la logique. `maps/act*.ts` : les cartes et leurs lieux nommés (`spots`). `texts.ts` : noms des royaumes, sous la clé que porte `scenarioMatch`.
+- Une mission = des royaumes, des objectifs, un décor (`setup`), des règles « quand / alors » tirées une seule fois (leur rang va dans `fired`) et un suivi par tick (`each`). Tout ce qu'elle retient est dans `ScenarioState` : `vars` (compteurs et heures `at.*`), `actors`, `objectives`. `Stage` donne les gestes : bande de monstres, bâtiment posé, héros aguerris, prime offerte, zone, objet, dialogue, réveil d'une IA.
+- Objectif `hold` : à préserver, réussi à la fin s'il n'a pas échoué. Les autres sont à atteindre. Délai dépassé (`until`) = échec. Un principal raté ou le palais du joueur perdu = mission perdue, `winner` ≠ 0. Pas de mort subite.
+- Lisible par l'interface : `have` / `need` / `until`, le repère `x, y, target` ; `banned` (rôles interdits, `edict` = arbre fermé) ; `vars.<objectif><emplacement>` = score des rivaux d'un concours (`fame1`, `fame2`).
+- Réglages (`difficulty.ts`) : PV et dégâts ennemis ×0,75 / ×1 / ×1,3 ; IA adverses −1 / 0 / +1 ; or ×1,3 / ×1 / ×0,95 ; délais ×1,25 / ×1 / ×0,95 ; en Héroïque les bandes comptent un quart de monstres en moins. `might` épaissit l'encre des dernières missions.
+- La Plume de m09 est un objet de mission (`item: 'quill'`, absent du catalogue) : posée dans `drops`, mais ramassée, portée et rendue par `missions/quill.ts` seul.
+- Mesurer : `npx tsx tests/scenario/arena.ts` (options en tête de fichier). Résultats dans [EQUILIBRAGE.md](EQUILIBRAGE.md).

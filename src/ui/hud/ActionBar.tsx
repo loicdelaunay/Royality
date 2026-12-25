@@ -4,6 +4,7 @@ import { t } from '../../i18n/index.ts';
 import { Icon, SpriteImg, Tooltip } from '../kit/index.ts';
 import { Cost } from './bits.tsx';
 import { spellCards, type SpellCard } from './derive.ts';
+import { EdictTab } from './EdictTree.tsx';
 import { ratio, wait } from './format.ts';
 import { spellDesc, spellName } from './names.ts';
 import { useHud, useSim, type Drawer } from './state.ts';
@@ -28,6 +29,7 @@ export function ActionBar(): JSX.Element {
       <Tab id="flags" icon="attack" label={t('hud.act.flags')} k="F" />
       {compact ? <Tab id="spells" icon="spells" label={t('hud.act.spells')} /> : <SpellRow />}
       <Tab id="heroes" icon="heroes" label={t('hud.act.heroes')} k="H" />
+      <EdictTab k="R" />
     </nav>
   );
 }

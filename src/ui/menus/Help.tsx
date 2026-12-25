@@ -16,6 +16,8 @@ function P({ id, x, y, h, team = BLUE, flip, children }: { id: string; x: number
 const Bubble = ({ x, y, k, left }: { x: number; y: number; k: string; left?: boolean }): JSX.Element => <span class={`bubble${left ? ' bubble--left' : ''}`} style={{ left: `${x}%`, bottom: `${y}%` }}>{t(k)}</span>;
 const Tag = ({ x, y, children }: { x: number; y: number; children: ComponentChildren }): JSX.Element => <span class="stagetag" style={{ left: `${x}%`, bottom: `${y}%` }}>{children}</span>;
 
+const Edict = ({ id, x, y, big }: { id: string; x: number; y: number; big?: boolean }): JSX.Element => <span class={`pop pop--edict${big ? ' pop--big' : ''}`} style={{ left: `${x}%`, bottom: `${y}%` }}><SpriteImg id={`i/edict_${id}`} /></span>;
+
 const LOOP: readonly { id: string; k: string; x: number; y: number; h: number }[] = [
   { id: 'u/mon_goblin', k: 'help.3.monster', x: 14, y: 50, h: 34 }, { id: 'u/human_knight', k: 'help.3.hero', x: 42, y: 58, h: 36 }, { id: 'b/human_market_1', k: 'help.3.shop', x: 78, y: 52, h: 42 },
   { id: 'u/human_collector', k: 'help.3.collector', x: 66, y: 10, h: 32 }, { id: 'b/human_palace_1', k: 'help.3.palace', x: 28, y: 8, h: 42 },
@@ -50,6 +52,17 @@ const SCENES: readonly ((() => JSX.Element) | undefined)[] = [
     <P id="b/undead_palace_2" x={62} y={30} h={64} team={RED} /><P id="d/rubble" x={86} y={10} h={30} /><P id="u/dwarf_bombardier" x={16} y={16} h={36} /><P id="u/human_knight" x={32} y={6} h={40} /><P id="u/elf_blade" x={46} y={2} h={36} />
     <P id="u/undead_guard" x={76} y={4} h={34} team={RED} flip />
   </>,
+  // L'arbre d'une branche : un édit, un choix, un sommet.
+  () => <>
+    <svg class="loop loop--tree" viewBox="0 0 100 68" preserveAspectRatio="none"><path d="M20 38 48 17M20 38 48 55M52 17 80 34M52 55 80 34" /></svg>
+    <Edict id="human_war1" x={18} y={33} /><Edict id="human_war2a" x={50} y={60} /><Edict id="human_war2b" x={50} y={6} /><Edict id="human_war3" x={82} y={33} big />
+    <Tag x={50} y={46}>{t('help.7.or')}</Tag><Tag x={82} y={80}>{t('help.7.top')}</Tag>
+  </>,
+  () => <>
+    <svg class="loop loop--tree" viewBox="0 0 100 68" preserveAspectRatio="none"><path d="M24 34H76" /></svg>
+    <P id="u/leg_boar" x={20} y={28} h={38} /><P id="i/item_crown_storm" x={52} y={36} h={30} /><P id="u/human_mage" x={83} y={26} h={42} flip />
+    <Tag x={19} y={12}>{t('help.8.goal')}</Tag><Tag x={52} y={12}>{t('help.8.item')}</Tag><Tag x={83} y={12}>{t('help.8.hero')}</Tag>
+  </>,
 ];
 
 const LAST = SCENES.length; // le dernier panneau, sans image, est celui des gestes
@@ -67,7 +80,7 @@ export function HelpPanels({ onLast }: { onLast?: (last: boolean) => void }): JS
         <div class="help__text" aria-live="polite">
           <h2>{t(`help.${i + 1}.title`)}</h2>
           <p>{t(`help.${i + 1}.text`)}</p>
-          {!Scene && <dl class="help__keys">{['pan', 'zoom', 'pick', 'place'].map((k) => <div key={k}><dt>{t(`help.7.${k}`)}</dt><dd>{t(`help.7.${k}${touch ? 'Touch' : 'How'}`)}</dd></div>)}</dl>}
+          {!Scene && <dl class="help__keys">{['pan', 'zoom', 'pick', 'place'].map((k) => <div key={k}><dt>{t(`help.9.${k}`)}</dt><dd>{t(`help.9.${k}${touch ? 'Touch' : 'How'}`)}</dd></div>)}</dl>}
         </div>
       </Panel>
       <nav class="help__nav" aria-label={t('help.nav')}>
@@ -83,7 +96,7 @@ export function HelpPanels({ onLast }: { onLast?: (last: boolean) => void }): JS
 export function Help(): JSX.Element {
   const [done, setDone] = useState(false);
   return (
-    <Screen title={t('help.title')} onBack={() => go('title')} tools={<Button tone={done ? 'gold' : 'kraft'} icon="play" onClick={() => go('solo')}>{t('help.play')}</Button>}>
+    <Screen title={t('help.title')} onBack={() => go('title')} tools={<Button tone={done ? 'gold' : 'kraft'} icon="play" onClick={() => go('campaign')}>{t('help.play')}</Button>}>
       <HelpPanels onLast={setDone} />
     </Screen>
   );

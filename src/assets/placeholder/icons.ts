@@ -1,7 +1,9 @@
 /** Icônes : pastilles de papier pour les sorts et recherches, petites découpes pour l'interface, emblèmes de royaume. */
 import type { RaceId } from '../../sim/types.ts';
-import { BLUE, BONE, CREAM, DWARF, ELF, FIRE, GOLD, NIGHT, PAPER, RED, SEAL, SPECTRE, STEEL, UNDEAD, WOOD, tone, type Tone } from './color.ts';
+import { BLUE, BONE, CREAM, DWARF, ELF, FIRE, GOLD, ICON_BACK, NIGHT, PAPER, RED, SEAL, SPECTRE, STEEL, UNDEAD, WOOD, tone, type Tone } from './color.ts';
+import { edictArt } from './edicts.ts';
 import { crown as foliage } from './elf.ts';
+import { itemArt } from './items.ts';
 import type { Pen } from './pen.ts';
 import { amulet, axe, bomb, bone, book, coin, crossed, crown, cuirass, eye, flame, gear, hammer, heart, helmet, hourglass, leaf, moon, mug, potion, shield, SHIELD_D, skull, star, sun, sword, wisp } from './props.ts';
 
@@ -71,7 +73,6 @@ const UI: Record<string, Art> = {
   skull: (p) => skull(p, 0, 2, 108),
   clock: (p) => hourglass(p, 0, 0, 108),
 };
-export const ICON_BACK: Record<string, Tone> = { human: { b: '#86a9d6', d: '#5f86ba', l: '#b9d0ea' }, elf: { b: '#a6c687', d: '#7da25f', l: '#cfe3b6' }, dwarf: { b: '#dba577', d: '#b67c4d', l: '#f1cda9' }, undead: { b: '#6f9089', d: '#4c6c66', l: '#a3c0b8' }, research: { b: '#e3cb94', d: '#bd9f60', l: '#f4e6c2' } };
 
 /** Pastille : disque de papier, fond de couleur uni, motif. Repère 200 × 200. */
 function pastille(p: Pen, back: Tone, art: Art): void {
@@ -81,7 +82,8 @@ function pastille(p: Pen, back: Tone, art: Art): void {
 export function iconArt(name: string): Art | null {
   if (name.startsWith('spell_')) { const id = name.slice(6), a = SPELL[id]; return a ? (p) => pastille(p, ICON_BACK[id.split('_')[0]!]!, a) : null; }
   if (name.startsWith('research_')) { const a = RESEARCH[name.slice(9)]; return a ? (p) => pastille(p, ICON_BACK.research!, a) : null; }
-  const a = UI[name];
+  if (name.startsWith('edict_')) return edictArt(name.slice(6));
+  const a = name.startsWith('item_') ? itemArt(name.slice(5)) : UI[name];
   return a ? (p) => p.at(100, 100, 1.54, 0, () => a(p)) : null;
 }
 /** Blason de race sur écu aux couleurs du royaume. */

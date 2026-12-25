@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanName, sanitizeSettings } from '../../src/ui/store.ts';
 
 describe('réglages', () => {
@@ -7,6 +7,13 @@ describe('réglages', () => {
     expect(s).toMatchObject({ name: 'Loïc', music: 1, voice: 0.25, quality: 'auto', bubbles: true, uiScale: 1.3, edgeScroll: false });
     expect(['fr', 'en']).toContain(s.lang);
     expect(s.sfx).toBeGreaterThan(0);
+  });
+  it('résolution : automatique par défaut, sinon entre la moitié et la totalité des points', () => {
+    expect(sanitizeSettings({ quality: 'high' })).toMatchObject({ quality: 'high', autoRes: true, resolution: 1 });
+    expect(sanitizeSettings({ autoRes: false, resolution: 0.7 })).toMatchObject({ autoRes: false, resolution: 0.7 });
+    expect(sanitizeSettings({ autoRes: 'non', resolution: 0.1 })).toMatchObject({ autoRes: true, resolution: 0.5 });
+    expect(sanitizeSettings({ resolution: 4 }).resolution).toBe(1);
+    expect(sanitizeSettings({ resolution: NaN }).resolution).toBe(1);
   });
   it.each([null, undefined, 3, 'x', []])('accepte %s', (raw) => { expect(sanitizeSettings(raw).quality).toBe('auto'); });
   it('nettoie un nom sans gêner la frappe', () => {
@@ -41,5 +48,39 @@ describe('réduire les animations', () => {
     const again = await open(false, { reducedMotion: true });
     again.system(false);
     expect(again.motion.value).toBe(true);
+  });
+});
+
+describe('sauvegardes solo', () => {
+  const disk = new Map<string, string>();
+  const open = async () => { vi.resetModules(); return import('../../src/ui/store.ts'); };
+  const save = (at: number, mission?: string) => ({ data: `partie ${at}`, info: { at, minutes: 3, race: 'human', map: 'oasis', players: 2, ...(mission ? { mission } : {}) } });
+  beforeEach(() => {
+    disk.clear();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => disk.get(k) ?? null, setItem: (k: string, v: string) => { disk.set(k, v); }, removeItem: (k: string) => { disk.delete(k); } });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('l\'escarmouche et la mission ont chacune leur place', async () => {
+    const s = await open();
+    s.storeSolo(save(1));
+    s.storeSolo(save(2, 'm03'));
+    expect([s.soloSave.value?.data, s.campaignSave.value?.data]).toEqual(['partie 1', 'partie 2']);
+    s.clearSolo('campaign');
+    const again = await open();
+    expect([again.soloSave.value?.data, again.campaignSave.value]).toEqual(['partie 1', null]);
+  });
+  it('relit les sauvegardes d\'avant la campagne, et ignore ce qui est abîmé', async () => {
+    disk.set('royality.save.v1', JSON.stringify(save(1)));
+    disk.set('royality.save.campaign.v1', JSON.stringify({ data: 3 }));
+    const s = await open();
+    expect(s.soloSave.value?.info.minutes).toBe(3);
+    expect(s.campaignSave.value).toBeNull();
+  });
+  it('un stockage plein n\'empêche pas de reprendre tant que la page vit', async () => {
+    const s = await open();
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => { throw new Error('plein'); }, removeItem: () => undefined });
+    expect(s.storeSolo(save(4, 'm01'))).toBe(false);
+    expect(s.campaignSave.value?.data).toBe('partie 4');
   });
 });

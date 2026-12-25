@@ -7,8 +7,9 @@ import { PathGrid } from '../path.ts';
 import { nextU32, rand } from '../rng.ts';
 import { NEUTRAL, type AlertKind, type Building, type BuildingTypeId, type EntityId, type Flag, type HeroData, type MapData, type PlayerState, type SimEvent, type SimState, type Slot, type SpeechKind, type Unit, type UnitTypeId } from '../types.ts';
 import { Vision } from '../vision.ts';
+import { bindUnit, bindWall, Book, notesOf, sheetOf, wallOf } from './mods.ts';
 import { BuildingIndex, UnitIndex } from './spatial.ts';
-import { maxHpOf, monsterGrowth, siteHp, strength } from './stats.ts';
+import { bMaxHp, maxHpOf, monsterGrowth, siteHp, strength } from './stats.ts';
 
 /** Nœuds de recherche de chemin autorisés par tick, toutes unités confondues. */
 export const PATH_BUDGET = 5000;
@@ -43,6 +44,10 @@ export class World {
   /** Forêts comptées par joueur elfe, refaites quand ses bâtiments changent. */
   readonly forest: (number | null)[];
 
+  /** Modificateurs par camp, monstres d'abord (mods.ts). */
+  private readonly books: Book[];
+  /** Rang du premier événement du tick en cours. */
+  private fresh = 0;
   private readonly uIndex: UnitIndex;
   private readonly bIndex: BuildingIndex;
   private bDirty = true;
@@ -61,6 +66,7 @@ export class World {
     this.unitsBy = Array.from({ length: state.players.length + 1 }, () => []);
     this.buildingsBy = Array.from({ length: state.players.length + 1 }, () => []);
     this.forest = state.players.map(() => null);
+    this.books = [new Book(null, ''), ...state.players.map(() => new Book(null, ''))];
     map.deposits.forEach((d, i) => {
       for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) this.depositAt.set((d.y + y) * map.w + d.x + x, i + 1);
     });
@@ -68,6 +74,7 @@ export class World {
     for (const b of state.buildings) this.buildings.set(b.id, b);
     for (const u of state.units) this.units.set(u.id, u);
     for (const f of state.flags) this.flags.set(f.id, f);
+    for (let i = -1; i < state.players.length; i++) this.renew(i);
   }
 
   get tick(): number { return this.s.tick; }
@@ -88,15 +95,35 @@ export class World {
   player(slot: Slot): PlayerState { return this.s.players[slot]!; }
   palace(slot: Slot): Building | undefined { return slot < 0 ? undefined : this.buildings.get(this.s.players[slot]!.palace); }
 
+  // ───────────── Modificateurs ─────────────
+  /** Livre d'un camp (-1 = monstres), refait si ses édits ont changé. */
+  book(slot: Slot): Book {
+    const b = this.books[slot + 1]!, d = slot < 0 ? null : this.s.players[slot]!.doctrines;
+    return b.source === d && b.length === (d?.length ?? 0) ? b : this.renew(slot);
+  }
+  /** Relit édits et réglages d'un camp, et redistribue les fiches. Ne touche pas à l'état : voir tune.ts. */
+  renew(slot: Slot): Book {
+    const s = this.s, b = new Book(slot < 0 ? null : s.players[slot]!.doctrines, notesOf(s.scenario?.vars, slot));
+    this.books[slot + 1] = b;
+    for (const u of s.units) if (u.owner === slot) bindUnit(u, b);
+    for (const o of s.buildings) if (o.owner === slot) bindWall(o, b);
+    return b;
+  }
+  /** Fiche d'un héros dont l'objet vient de changer. */
+  rebind(u: Unit): void { bindUnit(u, this.book(u.owner)); }
+
   // ───────────── Recensement ─────────────
   beginTick(): void {
     const s = this.s;
     this.pathBudget = PATH_BUDGET;
+    this.fresh = this.events.length;
+    for (let i = -1; i < s.players.length; i++) { const b = this.book(i); if (s.scenario && notesOf(s.scenario.vars, i) !== b.notes) this.renew(i); }
     this.uIndex.rebuild(s.units);
     this.homeCount.clear(); this.followers.clear(); this.siteWork.clear();
     for (const l of this.unitsBy) l.length = 0;
     for (const u of s.units) {
       if (u.hp <= 0) continue;
+      if (u.hero && u.hero.item !== sheetOf(u).item) this.rebind(u);
       this.unitsBy[u.owner + 1]!.push(u);
       if (u.home !== 0) this.homeCount.set(u.home, (this.homeCount.get(u.home) ?? 0) + 1);
       if (u.target !== 0 && (u.activity === 'flagAttack' || u.activity === 'flagExplore' || u.activity === 'flagDefend')) {
@@ -136,6 +163,8 @@ export class World {
 
   // ───────────── Événements ─────────────
   emit(e: SimEvent): void { this.events.push(e); }
+  /** Événements du tick en cours : pour les règles qui réagissent à ce qui vient d'arriver, sans dépendre de qui les lit dehors. */
+  recent(): readonly SimEvent[] { return this.events.slice(this.fresh); }
   /** Alerte pour l'interface, au plus une du même genre tous les `gap` ticks. */
   alert(slot: Slot, kind: AlertKind, x: number, y: number, ref: string, gap = 0): void {
     if (slot < 0) return;
@@ -193,9 +222,11 @@ export class World {
   addBuilding(type: BuildingTypeId, owner: Slot, x: number, y: number, built: boolean, ref = -1): Building {
     const d = BUILDINGS[type]!;
     const b: Building = {
-      id: this.s.nextId++, type, owner, x, y, hp: built ? d.hp[0]! : siteHp(d, 0), level: 1,
+      id: this.s.nextId++, type, owner, x, y, hp: 1, level: 1,
       progress: built ? 1 : 0, gold: 0, queue: [], cooldown: 0, hurtAt: -9999, timer: 0, timer2: 0, bornAt: this.s.tick, ref,
     };
+    bindWall(b, this.book(owner));
+    b.hp = built ? bMaxHp(b) : siteHp(d, 0) * wallOf(b).hp;
     this.s.buildings.push(b);
     this.buildings.set(b.id, b);
     this.occupy(b, true);
@@ -210,7 +241,8 @@ export class World {
 
   addUnit(type: UnitTypeId, owner: Slot, x: number, y: number, home: EntityId, hero: HeroData | null = null, id = 0): Unit {
     const d = UNITS[type]!;
-    const maxHp = d.role === 'monster' ? Math.round(d.hp * monsterGrowth(this.s.tick)) : maxHpOf(type, hero);
+    const mul = this.book(owner).sheet(type, hero?.item ?? null).hp;
+    const maxHp = d.role === 'monster' ? Math.round(d.hp * monsterGrowth(this.s.tick) * mul) : maxHpOf(type, hero, mul);
     const uid = id || this.s.nextId++;
     const u: Unit = {
       id: uid, type, owner, x, y, px: x, py: y, face: this.flavor(uid, 3) % 2 === 0 ? 1 : -1, hp: maxHp, maxHp,
@@ -223,6 +255,7 @@ export class World {
     while (i > 0 && list[i - 1]!.id > uid) i--;
     if (i === list.length) list.push(u); else list.splice(i, 0, u);
     this.units.set(uid, u);
+    this.rebind(u);
     if (home !== 0) this.homeCount.set(home, (this.homeCount.get(home) ?? 0) + 1);
     this.emit({ t: 'unitSpawned', id: uid, type, owner });
     return u;

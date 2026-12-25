@@ -2,6 +2,7 @@
 import { BUILDINGS, RULES } from '../content/index.ts';
 import { Terrain, type Building, type BuildingTypeId, type Slot } from '../types.ts';
 import type { Verdict } from '../api.ts';
+import { onQuestGround } from './quests.ts';
 import { gapRects } from './spatial.ts';
 import { bDef, done } from './stats.ts';
 import type { World } from './world.ts';
@@ -36,6 +37,7 @@ export function placementOf(w: World, slot: Slot, type: BuildingTypeId, x: numbe
     }
   }
   for (let ty = y - 1; ty <= y + n; ty++) for (let tx = x - 1; tx <= x + n; tx++) if (taken(ty * W + tx)) return no('spacing');
+  if (w.s.quests.length > 0 && onQuestGround(w, x, y, n)) return no('spacing');
   if (!spot && !inRange(w, slot, x, y, n)) return no('range');
   return keepsPassage(w, slot, x, y, n) ? OK : no('blocked');
 }

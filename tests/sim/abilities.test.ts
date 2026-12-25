@@ -1,25 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import type { ISim } from '../../src/sim/api.ts';
-import { ABILITIES, UNITS } from '../../src/sim/content/index.ts';
+import { ABILITIES, DOCTRINES, ITEMS, UNITS } from '../../src/sim/content/index.ts';
 import type { SimEvent, Unit } from '../../src/sim/types.ts';
 import { putBuilding, putHeroType, putUnit, setup, world } from './helpers.ts';
 
-const users = Object.values(UNITS).flatMap((u) => u.abilities.map((a) => ({ unit: u.id, ability: a })));
+interface User { unit: string; ability: string; edict?: string; item?: string }
+/** Capacités de classe, puis celles qu'un édit enseigne, puis celles des objets : à l'épée comme à l'arc. */
+const users: User[] = [
+  ...Object.values(UNITS).flatMap((u) => u.abilities.map((a) => ({ unit: u.id, ability: a }))),
+  ...Object.values(DOCTRINES).flatMap((d) => d.mods.flatMap((m) => (m.ability ? m.who!.map((unit) => ({ unit, ability: m.ability!, edict: d.id })) : []))),
+  ...Object.values(ITEMS).flatMap((i) => (i.ability ? ['human_knight', 'human_ranger'].map((unit) => ({ unit, ability: i.ability!, item: i.id })) : [])),
+];
 const kinds = (u: Unit): string[] => u.effects.map((e) => e.kind);
 
-function spawn(s: ISim, type: string, x: number, y: number): Unit {
+function spawn(s: ISim, type: string, x: number, y: number, item: string | null = null): Unit {
   const d = UNITS[type]!;
-  return d.role === 'hero' ? putHeroType(s, 0, type, x, y, { level: 5, courage: 100 }) : putUnit(s, d.role === 'monster' ? -1 : 0, type, x, y);
+  return d.role === 'hero' ? putHeroType(s, 0, type, x, y, { level: 5, courage: 100, item }) : putUnit(s, d.role === 'monster' ? -1 : 0, type, x, y);
 }
 
 describe('chaque capacité se déclenche et agit', () => {
   it('toutes les capacités ont un porteur', () => {
     expect(new Set(users.map((u) => u.ability))).toEqual(new Set(Object.keys(ABILITIES)));
   });
-  for (const { unit, ability } of users) {
-    it(`${unit} : ${ability}`, () => {
+  for (const { unit, ability, edict, item } of users) {
+    it(`${unit} : ${ability}${item ? ` (${item})` : edict ? ` (${edict})` : ''}`, () => {
       const a = ABILITIES[ability]!, s = setup(), w = world(s), range = UNITS[unit]!.attack!.range;
-      const me = spawn(s, unit, 24, 24);
+      if (edict) s.player(0).doctrines.push(edict);
+      const me = spawn(s, unit, 24, 24, item), mine = UNITS[unit]!.abilities.indexOf(ability);
       const far = a.trigger === 'engage' ? 4.5 : Math.min(range, a.range) > 2 ? Math.min(range, a.range) - 0.6 : 1.1;
       // Deux cibles solides, sans attaque capable de tuer le porteur avant qu'il n'agisse.
       const foes = [0, 1].map((i) => { const u = putHeroType(s, 1, 'human_knight', 24 + far, 24 + i * 0.6, { level: 10 }); u.hp = u.maxHp = 5000; u.thinkAt = 1e6; return u; });
@@ -36,7 +43,7 @@ describe('chaque capacité se déclenche et agit', () => {
       for (let i = 0; i < 400 && !fired; i++) {
         x0 = me.x;
         // Seule la capacité étudiée est disponible.
-        if (me.hero) me.hero.abilityCd = UNITS[unit]!.abilities.map((id) => (id === ability ? 0 : 999));
+        if (me.hero) { me.hero.abilityCd = UNITS[unit]!.abilities.map((id) => (id === ability ? 0 : 999)); me.hero.extraCd = []; }
         if (a.trigger !== 'selfHurt') me.hp = Math.max(me.hp, Math.floor(me.maxHp * 0.9));
         s.step([]);
         for (const e of s.drainEvents()) { log.push(e); if (e.t === 'ability' && e.src === me.id && e.ability === ability) fired = e; }
@@ -49,10 +56,11 @@ describe('chaque capacité se déclenche et agit', () => {
       if (e.k === 'charge') { expect(Math.abs(me.x - x0)).toBeGreaterThan(1); expect(kinds(foes[0]!)).toContain('stun'); expect(foes[0]!.hp).toBeLessThan(hpBefore[0]!); }
       if (e.k === 'damage' || e.k === 'drain') {
         for (let i = 0; i < 12; i++) s.step([]);
-        if (wall) expect(wall.hp).toBeLessThan(700 - 20); else expect(foes[0]!.hp).toBeLessThan(hpBefore[0]!);
-        if (e.k === 'damage' && e.radius > 0) expect(foes[1]!.hp).toBeLessThan(hpBefore[1]!);
+        if (wall) expect(wall.hp).toBeLessThan(650 - (item ? 170 : 20)); else expect(foes[0]!.hp).toBeLessThan(hpBefore[0]!);
+        if (e.k === 'damage' && e.radius > 0 && !wall) expect(foes[1]!.hp).toBeLessThan(hpBefore[1]!);
       }
-      if (me.hero) expect(me.hero.abilityCd[UNITS[unit]!.abilities.indexOf(ability)]).toBeGreaterThan(0);
+      if (me.hero) expect(mine >= 0 ? me.hero.abilityCd[mine] : me.hero.extraCd.find((c) => c[0] === ability)?.[1]).toBeGreaterThan(0);
+      if (me.hero) expect(s.heroAbilities(me.id)).toContain(ability);
     });
   }
   it('un héros trop novice n’a pas encore sa capacité', () => {

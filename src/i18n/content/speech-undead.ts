@@ -107,4 +107,12 @@ export const speechUndead: Record<SpeechKind, readonly Pair[]> = {
     ['Entrez donc. On manque d\'os.', 'Do come in. We are short on bones.'],
     ['Du calme ! Il y a des gens qui reposent !', 'Quiet! People are resting here!'],
   ],
+  item: [
+    ['Son dernier porteur est mort ? Parfait, moi aussi.', 'Its last owner died? Perfect, so did I.'],
+    ['Enfin un héritage qui n\'est pas une dette.', 'Finally, an inheritance that isn\'t a debt.'],
+    ['Garanti à vie ? Ça ne m\'avance pas beaucoup.', 'Lifetime warranty? That\'s no use to me.'],
+    ['Je le garderai jusqu\'à ma mort. La prochaine.', 'I\'ll keep it till I die. Next time.'],
+    ['Il est froid. J\'aime ça.', 'It\'s cold. I like that.'],
+    ['On m\'enterrera avec. De nouveau.', 'They\'ll bury me with it. Again.'],
+  ],
 };

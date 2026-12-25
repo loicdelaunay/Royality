@@ -1,7 +1,8 @@
 /** Portraits : héros en buste sur carton de couleur, conseillers royaux découpés. Repère 200 × 200. */
 import type { RaceId } from '../../sim/types.ts';
-import { BONE, CREAM, DWARF, ELF, GOLD, HUMAN, INK, LEATHER, NIGHT, PAPER, RED, SEAL, SPECTRE, UNDEAD, tone, type Tone } from './color.ts';
-import { ICON_BACK } from './icons.ts';
+import { BONE, CREAM, DWARF, ELF, GOLD, HUMAN, ICON_BACK, INK, LEATHER, NIGHT, PAPER, RED, SEAL, SPECTRE, UNDEAD, tone, type Tone } from './color.ts';
+import { INKY } from './ink.ts';
+import { quill } from './items.ts';
 import { polyPts } from './path.ts';
 import type { Pen } from './pen.ts';
 import { coin, flame, leaf, sun } from './props.ts';
@@ -75,3 +76,31 @@ function ringGlass(p: Pen, x: number, y: number, r: number): void {
   p.curve(v, 2.6, INK, 0); p.curve(v, 1.5, GOLD.b, 0); p.curve([x - r * 0.5, y - r * 0.1, x - r * 0.3, y - r * 0.5, x, y - r * 0.62], 1.1, '#ffffff');
 }
 export function advisorPortrait(p: Pen, race: RaceId): void { p.at(100, 100, 0.93, 0, () => p.at(-101, -99, 1, 0, () => ADVISOR[race](p))); }
+
+const GUEST: Record<string, (p: Pen) => void> = {
+  // Dame Rature : chignon piqué de plumes, lunettes sévères, encre jusqu'aux joues, et tout ce qu'elle porte est barré
+  rature: (p) => {
+    const V = INKY, H = tone('#5a5f6d'), S = tone('#ecd3b8');
+    bust(p, 'M20 197 Q26 150 66 138 L138 138 Q176 150 182 197 Q100 190 20 197 Z', V); p.s('M74 140 L130 140 L112 176 L102 186 L92 176 Z', CREAM, { drop: 0.6 }); p.line('M82 152 L124 148', 2.6, INK, 0.4); p.line('M86 164 L116 160', 2.6, INK, 0.4);
+    quill(p, 40, 44, 92, -0.75, CREAM); quill(p, 160, 34, 92, 0.62, CREAM); p.ell(98, 30, 34, 26, H, { light: 1 }); p.curve([74, 34, 96, 22, 122, 32], 1.4, H.d);
+    p.s('M52 92 Q44 38 100 34 Q156 36 150 92 Q146 112 138 116 L62 116 Q54 108 52 92 Z', H, { light: 0.8 });
+    head(p, 102, 88, { skin: S, mood: 'grim', k: 1.66, blush: false, ear: 'none' });
+    p.s('M56 92 Q52 48 102 44 Q150 46 150 84 Q136 62 116 60 Q88 60 74 82 Q70 98 66 112 Q58 106 56 92 Z', H, { light: 1 });
+    ringGlass(p, 111, 88, 13.5); ringGlass(p, 135, 88, 12); p.line('M124 87 L124 87', 2, GOLD.d, 0); p.line('M98 86 L74 82', 1.4, GOLD.d, 0);
+    p.s('M84 108 Q94 104 97 113 Q95 120 90 118 Q90 132 86 132 Q82 130 84 118 Q80 114 84 108 Z', INKY, { drop: 0 });
+    p.at(160, 160, 1, 0.16, () => { p.rect(-20, -26, 40, 54, CREAM, { light: 0.6 }); for (const y of [-14, -3, 8]) p.line(`M-13 ${y} L13 ${y}`, 1, '#8b7a5c'); p.line('M-16 -20 L15 18', 3.4, SEAL.b, 0.3); }); p.tube([176, 190, 168, 178, 152, 170], [16, 14, 12], V); p.ell(148, 168, 12, 10, S); p.ell(142, 164, 4, 4, INKY, { drop: 0 });
+  },
+  // Notaire royal : perruque à marteaux, lorgnon, sceau et dossier « Encre »
+  notary: (p) => {
+    const C = tone('#5a4a52'), W: Tone = { b: '#ece6d6', d: '#c0b79f', l: '#ffffff' };
+    p.s('M54 66 Q38 118 46 150 Q64 160 78 146 L76 80 Z', W, { light: 0.8 }); p.s('M150 66 Q164 118 158 150 Q142 160 128 146 L132 80 Z', W, { light: 0.8 });
+    bust(p, 'M18 197 Q24 152 66 140 L138 140 Q178 152 184 197 Q100 190 18 197 Z', C); p.s('M78 140 L126 140 L122 194 L82 194 Z', CREAM, { drop: 0.5 }); p.s('M76 136 L128 136 L120 160 L103 176 L86 160 Z', W, { light: 0.8 });
+    head(p, 102, 86, { skin: HUMAN.skin, mood: 'smug', k: 1.7 });
+    p.s('M56 96 Q42 34 102 28 Q162 30 150 88 Q140 58 118 60 Q104 66 90 58 Q74 66 74 92 Q70 108 62 108 Z', W, { light: 1 }); for (const [x, y] of [[58, 104], [56, 124], [60, 143], [150, 104], [152, 124], [148, 143]] as const) p.ell(x, y, 15, 10, W, { light: 0.8 });
+    ringGlass(p, 133, 86, 14); p.curve([146, 92, 156, 120, 146, 146], 0.9, GOLD.d);
+    p.s('M66 32 L140 32 L134 6 Q102 -4 74 6 Z', C, { light: 0.8 }); p.s('M44 40 Q102 18 162 38 L161 48 Q102 28 46 50 Z', C.d, { drop: 0.6 });
+    p.at(48, 172, 1, -0.14, () => { p.rect(-28, -26, 56, 50, tone('#a5703f'), { light: 1 }); p.rect(-24, -30, 48, 12, CREAM, { drop: 0 }); p.rect(-28, -6, 56, 8, SEAL, { drop: 0 }); p.ell(0, -2, 11, 11, SEAL, { light: 1 }); }); p.ell(74, 176, 12, 10, HUMAN.skin);
+  },
+};
+/** Personnages de la campagne, découpés comme les conseillers. */
+export function guestPortrait(p: Pen, name: string): void { p.at(100, 100, 0.93, 0, () => p.at(-101, -96, 1, 0, () => GUEST[name]?.(p))); }

@@ -3,7 +3,9 @@
 Escarmouches de royaumes en papier découpé, dans le navigateur, sur ordinateur et sur téléphone.
 Vous bâtissez, vous recrutez, vous posez des primes et vous lancez des sorts. Vos héros, eux, font ce qu'ils veulent.
 
-- **4 peuples** asymétriques (Humains, Elfes, Nains, Morts-vivants), 16 héros, 24 sorts, 11 monstres.
+- **Une campagne de 12 missions** en 4 actes, à la difficulté croissante : escorte, siège, survie, vol, et un boss de la taille d'une montagne. 3 réglages, 36 étoiles, un reliquaire.
+- **4 peuples** asymétriques (Humains, Elfes, Nains, Morts-vivants), 16 héros, 24 sorts, 11 monstres, un arbre de recherche par peuple avec des choix exclusifs.
+- **12 objets légendaires** gagnés par des objectifs disputés et des quêtes, à confier au héros de votre choix.
 - **2 à 6 royaumes**, équipes libres, IA à 5 niveaux et 3 tempéraments, 6 cartes et un générateur.
 - **Solo ou à plusieurs** : invitation par code ou QR code, parties de votre réseau local, liste publique. Connexion directe entre joueurs, relais de secours par le serveur.
 - Français et anglais, sans compte, installable sur téléphone.
@@ -43,6 +45,7 @@ Le terminal affiche l'adresse à ouvrir, et celle à donner aux autres appareils
 | Document | Sujet |
 |---|---|
 | [docs/SPEC.md](docs/SPEC.md) | règles du jeu, déterminisme, direction artistique |
+| [docs/LEGENDES.md](docs/LEGENDES.md) | objets légendaires, arbre de recherche, campagne |
 | [docs/EQUILIBRAGE.md](docs/EQUILIBRAGE.md) | méthode et derniers chiffres |
 | [docs/ASSETS.md](docs/ASSETS.md) | génération des images, musiques et voix |
 | [tools/trailer/README.md](tools/trailer/README.md) | bande-annonce |

@@ -120,6 +120,18 @@ const list: Record<string, Card> = {
   sum_skeleton: ['Squelette', 'Skeleton', 'Combat quelque temps, puis retombe en morceaux. Aucune rancune.', 'Fights for a while, then falls to pieces. No hard feelings.'],
   sum_treant: ['Arbre marcheur', 'Walking Tree', 'Avance lentement et écrase ce qui l\'a abattu du regard.', 'Advances slowly and flattens anyone holding an axe.'],
   sum_golem: ['Golem de forge', 'Forge Golem', 'Un haut-fourneau avec des poings. Excellent contre les murs.', 'A furnace with fists. Excellent against walls.'],
+  sum_whelp: ['Dragonneau', 'Dragon Whelp', 'Crache de petites flammes et porte encore un bout de coquille. Ne pas le dire devant lui.', 'Spits small flames and still wears a bit of eggshell. Do not mention it to him.'],
+  // ── Encre
+  ink_blot: ['Tache d\'encre', 'Ink Spot', 'Tombée d\'un encrier, vexée d\'être une faute. Lente, têtue, jamais seule.', 'Dropped from an inkwell and offended at being a mistake. Slow, stubborn, never alone.'],
+  ink_quill: ['Plume rageuse', 'Furious Quill', 'Écrit à distance, et toujours en majuscules. Résiste un peu à la magie.', 'Writes from a distance, and always in capitals. Slightly resistant to magic.'],
+  ink_scribe: ['Scribe d\'encre', 'Ink Scribe', 'Rature vos héros : ils frappent moins fort. À aborder avant qu\'il ait fini sa phrase.', 'Crosses out your heroes, who then hit less hard. Engage before he ends his sentence.'],
+  ink_boss: ['Grand Pâté', 'The Great Blot', 'Une tache qui a mangé toutes les autres. {hp} PV, deux yeux, aucune marge.', 'One stain that ate all the others. {hp} HP, two eyes, no margins.'],
+  // ── Bêtes légendaires
+  leg_boar: ['Sanglier de Carton', 'Cardboard Boar', 'Plié une fois, jamais déplié. {hp} PV et une charge qui traverse les clôtures. Venez à plusieurs.', 'Folded once, never unfolded. {hp} HP and a charge that goes through fences. Bring company.'],
+  leg_owl: ['Chouette Douairière', 'Dowager Owl', 'Elle juge, puis elle hulule, et tout le monde s\'enfuit. {hp} PV, tire de loin, craint peu la magie.', 'She judges, then she hoots, and everybody runs. {hp} HP, long range, hardly minds magic.'],
+  leg_knight: ['Chevalier sans visage', 'Faceless Knight', 'Une armure de {hp} PV sans personne dedans. Très bon employé, très mauvais convive.', 'A suit of armour with {hp} HP and nobody inside. Excellent employee, dreadful dinner guest.'],
+  // ── Campagne
+  npc_notary: ['Maître Paraphe, notaire', 'Master Paraph, Notary', 'Marche seul, s\'arrête au premier danger et certifie ses propres cris.', 'Walks alone, stops at the first sign of danger and certifies his own screams.'],
 };
 
 const vars = (id: string): Vars => ({ hp: UNITS[id]?.hp ?? 0, cost: UNITS[id]?.cost ?? 0 });

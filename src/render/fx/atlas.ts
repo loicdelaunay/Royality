@@ -7,10 +7,10 @@ import { detailArt, FX_ART, type Art, type FxName } from './art.ts';
 import { Bench, Cutter } from './paper.ts';
 import { WORDS, WORD_COUNT } from './words.ts';
 
-const COLS = 16, ROWS = 9;
+export const COLS = 16, ROWS = 12;
 export const GLYPHS = '0123456789+-/';
 const FONT = '"Caveat Brush", "Comic Sans MS", cursive';
-const WORD_FILL = ['#b3372b', '#c07a14', '#c8562b', '#c07a14', '#b3372b', '#6e5a45', '#6c8a2e', '#2f7896', '#c8562b', '#6e665a'];
+const WORD_FILL = ['#b3372b', '#c07a14', '#c8562b', '#c07a14', '#b3372b', '#6e5a45', '#6c8a2e', '#2f7896', '#c8562b', '#6e665a', '#8a4a1c'];
 
 export class FxAtlas {
   readonly texture: CanvasTexture;

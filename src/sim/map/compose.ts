@@ -13,6 +13,7 @@ const { Grass, Dirt, Road, Water, Rock, Forest, Ford } = Terrain;
 
 export interface Site { at: Vec; /** Un seul exemplaire (centre de la carte) au lieu d'un par royaume. */ once?: boolean }
 export interface LairSite extends Site { type: string }
+export interface Place extends Site { r: number }
 export interface Track {
   /** Tracé explicite ; sinon la route cherche seule son chemin depuis le palais jusqu'à `to`. */
   line?: Vec[];
@@ -30,6 +31,10 @@ export interface Plan {
   start: Vec;
   deposits: Site[];
   lairs: LairSite[];
+  /** Autres palais, un exemplaire chacun : cartes de campagne sans symétrie. */
+  guests?: readonly Vec[];
+  /** Lieux de mission (autel, halte, camp) : disque de rayon `r` dégagé et accessible à pied. */
+  places?: readonly Place[];
   tracks: Track[];
   /** Code de la bordure quand il faut la refermer. */
   edge: number;
@@ -50,7 +55,7 @@ export function compose(p: Plan): MapData {
   evenWoods(s, p);
   tidy(s, p.edge);
   const map = place(s, p);
-  connect(s, map);
+  connect(s, map, p);
   return map;
 }
 
@@ -61,6 +66,8 @@ function clearSites(s: Sketch, p: Plan): void {
   s.blob(p.start, CLEAR + 0.5, toGrass, { rough: 0.5 });
   for (const d of p.deposits) s.blob(d.at, 3.7, toGrass, { rough: 0.9, repeat: !d.once });
   for (const l of p.lairs) s.blob(l.at, sizeOf(l.type) / 2 + 2.7, toGrass, { rough: 1, repeat: !l.once });
+  for (const g of p.guests ?? []) s.blob(g, CLEAR + 0.5, toGrass, { rough: 0.5, repeat: false });
+  for (const c of p.places ?? []) s.blob(c.at, c.r + 0.8, toGrass, { rough: 0.7, repeat: !c.once });
 }
 
 /** Où une route aime passer : elle contourne le relief, mais peut percer un col ou franchir une rivière. */
@@ -117,6 +124,8 @@ function dress(s: Sketch, p: Plan): void {
   s.blob(p.start, 4.3, (t) => (isLand(t) ? Dirt : -1), { rough: 0.9 });
   for (const d of p.deposits) s.blob(d.at, 2.3, (t) => (t === Grass ? Dirt : -1), { rough: 0.8, repeat: !d.once });
   for (const l of p.lairs) s.blob(l.at, sizeOf(l.type) / 2 + 1.4, (t) => (t === Grass ? Dirt : -1), { rough: 1.1, repeat: !l.once });
+  for (const g of p.guests ?? []) s.blob(g, 4.3, (t) => (isLand(t) ? Dirt : -1), { rough: 0.9, repeat: false });
+  for (const c of p.places ?? []) s.blob(c.at, c.r * 0.7, (t) => (t === Grass ? Dirt : -1), { rough: 0.6, repeat: !c.once });
 
   const { size, terrain, half } = s, seedA = s.nextSeed(), seedB = s.nextSeed();
   const sites = allSites(s, p);
@@ -150,7 +159,7 @@ function dress(s: Sketch, p: Plan): void {
  */
 function evenWoods(s: Sketch, p: Plan): void {
   const { size, half, terrain } = s, sites = allSites(s, p);
-  const homes = Array.from({ length: s.n }, (_, k) => s.copy(p.start, k));
+  const homes = [...Array.from({ length: s.n }, (_, k) => s.copy(p.start, k)), ...p.guests ?? []];
   const count = (c: Vec): number => {
     let n = 0;
     const x0 = Math.floor(c.x + half), y0 = Math.floor(c.y + half);
@@ -185,6 +194,9 @@ function roadWithin(s: Sketch, c: Vec, r: number, dirt = true): boolean {
   return false;
 }
 
+/** Tous les exemplaires d'un site, dans le repère centré. */
+export const copies = (s: Sketch, c: Site): Vec[] => Array.from({ length: c.once ? 1 : s.n }, (_, k) => s.copy(c.at, k));
+
 interface Kept { at: Vec; keep: number; home: boolean }
 /** Tous les emplacements à tenir dégagés, avec leur rayon. */
 function allSites(s: Sketch, p: Plan): Kept[] {
@@ -193,6 +205,8 @@ function allSites(s: Sketch, p: Plan): Kept[] {
   put({ at: p.start }, CLEAR, true);
   for (const d of p.deposits) put(d, 3.2);
   for (const l of p.lairs) put(l, sizeOf(l.type) / 2 + 2);
+  for (const g of p.guests ?? []) put({ at: g, once: true }, CLEAR, true);
+  for (const c of p.places ?? []) put(c, c.r + 0.6);
   return out;
 }
 
@@ -255,14 +269,20 @@ function place(s: Sketch, p: Plan): MapData {
       if (!isLand(terrain[i]!)) terrain[i] = Dirt;
     }
   };
-  for (let k = 0; k < s.n; k++) {
-    const c = s.copy(p.start, k);
+  for (const c of [...Array.from({ length: s.n }, (_, k) => s.copy(p.start, k)), ...p.guests ?? []]) {
     const q = { x: Math.round(c.x + half), y: Math.round(c.y + half) };
     starts.push(q);
     // Le nettoyage a pu mordre d'une tuile sur la clairière : les 9 tuiles autour du palais sont garanties.
     for (let y = Math.max(1, q.y - 11); y < Math.min(size - 1, q.y + 11); y++) for (let x = Math.max(1, q.x - 11); x < Math.min(size - 1, q.x + 11); x++) {
       const dx = Math.max(q.x - 2 - x - 0.5, 0, x - 1.5 - q.x), dy = Math.max(q.y - 2 - y - 0.5, 0, y - 1.5 - q.y);
       if (dx * dx + dy * dy < 81 && !isLand(terrain[y * size + x]!)) terrain[y * size + x] = Grass;
+    }
+  }
+  // Même promesse pour les lieux de mission : tout le disque est praticable.
+  for (const c of p.places ?? []) for (const at of copies(s, c)) {
+    const cx = at.x + half, cy = at.y + half;
+    for (let y = Math.max(1, Math.floor(cy - c.r)); y < Math.min(size - 1, cy + c.r); y++) for (let x = Math.max(1, Math.floor(cx - c.r)); x < Math.min(size - 1, cx + c.r); x++) {
+      if (dist({ x: x + 0.5, y: y + 0.5 }, { x: cx, y: cy }) <= c.r && !isLand(terrain[y * size + x]!)) terrain[y * size + x] = Dirt;
     }
   }
   for (const d of p.deposits) for (let k = 0; k < (d.once ? 1 : s.n); k++) {
@@ -279,9 +299,9 @@ function place(s: Sketch, p: Plan): MapData {
 }
 
 /** Réparation : perce un sentier vers tout point d'intérêt ou grand espace isolé, comble les petites poches. */
-function connect(s: Sketch, m: MapData): void {
+function connect(s: Sketch, m: MapData, p: Plan): void {
   const { size, terrain: t } = s, home = m.starts[0]!, h = home.y * size + home.x;
-  const goals = [...m.starts, ...m.deposits, ...m.lairs].map((q) => q.y * size + q.x);
+  const goals = [...m.starts, ...m.deposits, ...m.lairs, ...(p.places ?? []).flatMap((c) => copies(s, c).map((q) => ({ x: Math.floor(q.x + s.half), y: Math.floor(q.y + s.half) })))].map((q) => q.y * size + q.x);
   for (let guard = 0; guard < 24; guard++) {
     const { label, sizes } = areas(size, (i) => (isWalkable(t[i]!) ? 1 : 0));
     const main = label[h]!;

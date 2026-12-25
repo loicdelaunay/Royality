@@ -80,3 +80,5 @@ export const UNDEAD = {
   glow: SPECTRE, cloth: { b: '#4b7a72', d: '#335650', l: '#7fb0a2' } as Tone,
 };
 export const RACE_CLOTH = { human: HUMAN.cloth, elf: ELF.cloth, dwarf: DWARF.cloth, undead: UNDEAD.cloth } as const;
+/** Fond des pastilles, portraits et édits. */
+export const ICON_BACK: Record<string, Tone> = { human: { b: '#86a9d6', d: '#5f86ba', l: '#b9d0ea' }, elf: { b: '#a6c687', d: '#7da25f', l: '#cfe3b6' }, dwarf: { b: '#dba577', d: '#b67c4d', l: '#f1cda9' }, undead: { b: '#6f9089', d: '#4c6c66', l: '#a3c0b8' }, research: { b: '#e3cb94', d: '#bd9f60', l: '#f4e6c2' } };

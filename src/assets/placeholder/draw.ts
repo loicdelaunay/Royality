@@ -11,8 +11,9 @@ import { emblem, iconArt } from './icons.ts';
 import { lairs } from './lairs.ts';
 import { logo } from './logo.ts';
 import { Pen, type Ctx } from './pen.ts';
-import { advisorPortrait, heroPortrait } from './portraits.ts';
+import { advisorPortrait, guestPortrait, heroPortrait } from './portraits.ts';
 import { drawScene } from './scenes.ts';
+import { sites } from './sites.ts';
 import { undeadBuildings } from './undead.ts';
 import { unitArt } from './units.ts';
 
@@ -26,6 +27,7 @@ const RACE_BUILDINGS: Record<string, Record<string, (p: Pen, lv: number) => void
 const FRAMES: Record<string, readonly [rest: number, attack: number, scale: number]> = {
   mon_rat: [94, 92, 0.9], mon_wolf: [95, 92, 0.86], mon_slime: [100, 97, 0.92], mon_spider: [100, 98, 0.94], mon_troll: [100, 94, 0.83], mon_golem: [100, 100, 0.87],
   mon_dragon: [95, 93, 0.86], mon_orc: [98, 74, 0.88], sum_golem: [100, 100, 0.87], sum_treant: [100, 100, 0.93], undead_banshee: [100, 100, 0.94], undead_deathknight: [97, 76, 0.91], elf_blade: [97, 72, 0.92], dwarf_breaker: [97, 74, 0.9],
+  ink_blot: [100, 100, 0.92], ink_quill: [104, 82, 0.9], ink_scribe: [97, 74, 0.9], ink_boss: [100, 100, 0.93], leg_boar: [100, 104, 0.88], leg_owl: [100, 100, 0.86], leg_knight: [98, 70, 0.84], sum_whelp: [96, 94, 0.82],
 };
 function framing(type: string, atk: boolean): readonly [number, number] {
   if (type.endsWith('_caravan')) return [100, 0.94];
@@ -40,7 +42,7 @@ function painter(spec: SpriteSpec): Paint | null {
   switch (kind) {
     case 'b': {
       const lv = Number(name.slice(-1)), type = name.slice(0, -2);
-      const f = type.startsWith('lair_') ? lairs[type.slice(5)] : RACE_BUILDINGS[type.slice(0, i)]?.[type.slice(i + 1)];
+      const f = type.startsWith('quest_') || type === 'lair_inkwell' ? sites[type.split('_')[1]!] : type.startsWith('lair_') ? lairs[type.slice(5)] : RACE_BUILDINGS[type.slice(0, i)]?.[type.slice(i + 1)];
       // Un peu de marge pour que le liseré ne soit jamais coupé par le cadre.
       return f ? (p) => shrink(p, spec, () => f(p, lv)) : null;
     }
@@ -50,7 +52,7 @@ function painter(spec: SpriteSpec): Paint | null {
     }
     case 'd': { const f = objects[name] ?? biomeDecor[name.slice(0, i)]?.[name.slice(i + 1)]; return f ? (p) => shrink(p, spec, () => f(p)) : null; }
     case 'i': return iconArt(name);
-    case 'p': { const race = spec.race; if (!race) return null; return name.endsWith('_advisor') ? (p) => advisorPortrait(p, race) : (p) => heroPortrait(p, name, race); }
+    case 'p': { const race = spec.race; if (!race) return (p) => guestPortrait(p, name); return name.endsWith('_advisor') ? (p) => advisorPortrait(p, race) : (p) => heroPortrait(p, name, race); }
     case 'ui': { const race = spec.race; return name === 'logo' ? logo : race ? (p) => emblem(p, race) : null; }
     default: return null;
   }

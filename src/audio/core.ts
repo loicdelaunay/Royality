@@ -31,6 +31,8 @@ export class GameAudio {
   voice(race: RaceId, key: AdvisorKey, n: number): void { this.voicedByUi = true; void this.speaker.say(race, key, n); }
   /** Réservé à createGameAudio : ne parle que si l'interface ne s'en charge pas. */
   autoVoice(race: RaceId, key: AdvisorKey, n: number): void { if (!this.voicedByUi) void this.speaker.say(race, key, n); }
+  /** Réplique de campagne, par sa clé de texte (« campaign.m01.intro.0 »). Coupe la précédente ; rend sa durée en ms, 0 si elle reste muette. */
+  line(key: string): Promise<number> { return this.speaker.line(key); }
   stopVoice(): void { this.speaker.stop(); }
 
   /** Lecteur bas niveau, pour createGameAudio. */

@@ -107,4 +107,12 @@ export const speechDwarf: Record<SpeechKind, readonly Pair[]> = {
     ['Zone de chantier ! Casque obligatoire !', 'Construction site! Helmets mandatory!'],
     ['Personne ne casse ici, sauf moi !', 'Nobody breaks things here but me!'],
   ],
+  item: [
+    ['Ça, c\'est du solide ! Qui l\'a fait ? Un cousin ?', 'Now that\'s solid! Who made it? A cousin?'],
+    ['Je le prends. Et je ne le rends pas.', 'I\'ll take it. And I\'m not giving it back.'],
+    ['Du légendaire ! Combien au poids ?', 'Legendary stuff! How much by weight?'],
+    ['Je l\'ai mordu. C\'est du vrai.', 'I bit it. It\'s genuine.'],
+    ['Faudra me passer sur la barbe pour le reprendre !', 'You\'ll have to go through my beard to take it!'],
+    ['Joli travail. J\'aurais mis un rivet de plus.', 'Nice work. I\'d have added one more rivet.'],
+  ],
 };

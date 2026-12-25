@@ -7,11 +7,13 @@ import { healUnit } from './effects.ts';
 import { refreshMaxHp } from './kingdom.ts';
 import { approach, approachPoint, halt, runFrom, type Move } from './move.ts';
 import { flagDistance } from './flags.ts';
+import { sheetOf } from './mods.ts';
+import { solid } from './npc.ts';
 import { flagTile } from './rules.ts';
 import { besieger, nearestFoe } from './senses.ts';
 import { dist, distToBuilding } from './spatial.ts';
 import { bCx, bCy, bDef, done, strength } from './stats.ts';
-import { purchaseAt } from './heroWishes.ts';
+import { purchaseAt, shopPrice } from './heroWishes.ts';
 import { setActivity } from './heroThink.ts';
 import type { World } from './world.ts';
 
@@ -24,7 +26,12 @@ function giveUp(w: World, u: Unit): void { setActivity(w, u, 'idle', 0); halt(u)
 
 export function actHero(w: World, u: Unit): void {
   if (u.inside !== 0) { indoors(w, u); return; }
-  if (u.hero!.trinket > 0 && (w.tick + u.id) % 10 === 0) healUnit(w, u, 1, false);
+  if ((w.tick + u.id) % 10 === 0) {
+    if (u.hero!.trinket > 0) healUnit(w, u, 1, false);
+    // Régénération des édits et objets : la fraction s'accumule d'une seconde à l'autre.
+    const g = sheetOf(u).regen, n = (w.tick + u.id) / 10, v = g > 0 ? Math.floor(g * (n + 1)) - Math.floor(g * n) : 0;
+    if (v > 0) healUnit(w, u, v, false);
+  }
   if (u.activity !== 'flee' && (w.tick + u.id) % 3 === 0 && u.cooldown <= 2) useSupport(w, u);
   switch (u.activity) {
     case 'fight': case 'hunt': assault(w, u, u.target); return;
@@ -37,7 +44,7 @@ export function actHero(w: World, u: Unit): void {
     case 'flagExplore': case 'flagDefend': {
       const f = w.flags.get(u.target);
       if (!f) { rethink(w, u); return; }
-      if (f.kind === 'explore') scout(w, u, f); else stand(w, u, f);
+      if (f.kind === 'explore') scout(w, u, f); else watch(w, u, f);
       return;
     }
     case 'defendHome': {
@@ -55,6 +62,13 @@ export function actHero(w: World, u: Unit): void {
       if (approach(w, u, o.x, o.y, 0, 0, 2.2) === 'stuck') giveUp(w, u);
       return;
     }
+    case 'loot': {
+      const d = w.s.drops.find((o) => o.id === u.target);
+      if (!d) { rethink(w, u); return; }
+      if (approach(w, u, d.x, d.y, 0, 0, 0.5) === 'stuck') giveUp(w, u);
+      return;
+    }
+    case 'guard': { const q = w.s.quests.find((o) => o.target === u.target); if (q) stand(w, u, q.x, q.y, 0, dist(u.x, u.y, q.x, q.y)); else rethink(w, u); return; }
     case 'explore': case 'wander': case 'travel':
       if (approachPoint(w, u, 0.7) === 'moving') return;
       if (u.activity === 'wander') { setActivity(w, u, 'idle', 0); halt(u); } else rethink(w, u);
@@ -112,15 +126,18 @@ function scout(w: World, u: Unit, f: Flag): void {
   if (approach(w, u, t.x + 0.5, t.y + 0.5, 0, 0, 0.8) === 'stuck') giveUp(w, u);
 }
 
-/** Monte la garde : un poste fixe par héros autour du drapeau, et on intercepte ce qui approche. */
-function stand(w: World, u: Unit, f: Flag): void {
-  if (flagDistance(w, f, u.x, u.y) < RULES.defendRadius + 3 && (w.tick + u.id) % 4 === 0) {
+function watch(w: World, u: Unit, f: Flag): void {
+  const b = f.target !== 0 ? w.buildings.get(f.target) : undefined;
+  // Un autel se garde de tout près : hors du cercle, on ne l'occupe pas.
+  stand(w, u, f.x, f.y, b && !solid(b) ? bDef(b).size / 2 : 0, flagDistance(w, f, u.x, u.y));
+}
+/** Monte la garde : un poste fixe par héros autour du point, et on intercepte ce qui approche. */
+function stand(w: World, u: Unit, x: number, y: number, half: number, away: number): void {
+  if (away < RULES.defendRadius + 3 && (w.tick + u.id) % 4 === 0) {
     const foe = nearestFoe(w, u, 6);
-    if (foe && dist(foe.x, foe.y, f.x, f.y) < RULES.defendRadius + 5) { setActivity(w, u, 'fight', foe.id); return; }
+    if (foe && dist(foe.x, foe.y, x, y) < RULES.defendRadius + 5) { setActivity(w, u, 'fight', foe.id); return; }
   }
-  const b = f.target !== 0 ? w.buildings.get(f.target) : undefined, k = (b ? bDef(b).size / 2 : 0) + 1.5;
-  const [ox, oy] = POSTS[u.id % POSTS.length]!;
-  const p = w.grid.nearestFree(f.x + ox * k, f.y + oy * k, 4);
+  const [ox, oy] = POSTS[u.id % POSTS.length]!, p = w.grid.nearestFree(x + ox * (half + 1.5), y + oy * (half + 1.5), 4);
   if (p) approach(w, u, p.x + 0.5, p.y + 0.5, 0, 0, 0.6);
 }
 const POSTS: readonly (readonly [number, number])[] = [[0.7, 0.7], [1, 0], [0, 1], [-0.7, 0.7], [0.7, -0.7], [-1, 0], [0, -1], [-0.7, -0.7]];
@@ -151,7 +168,8 @@ function enter(w: World, u: Unit, b: Building): void {
   }
   // `target` reste sur l'auberge si la nuit est payée : c'est ce qui double le soin.
   if (d.role === 'inn' && u.activity === 'rest') {
-    if (u.gold >= SHOP.inn) { u.gold -= SHOP.inn; b.gold += SHOP.inn; u.target = b.id; } else u.target = 0;
+    const night = shopPrice(w, u, SHOP.inn);
+    if (u.gold >= night) { u.gold -= night; b.gold += night; u.target = b.id; } else u.target = 0;
   }
 }
 function indoors(w: World, u: Unit): void {

@@ -26,7 +26,7 @@ export function startMenuSound(): void {
       // En partie, c'est createGameAudio qui choisit la musique.
       if (playing.value) return;
       const page = route.value.page;
-      const want = page === 'solo' || page === 'room' ? 'lobby' : 'menu';
+      const want = page === 'campaign' ? 'campaign' : page === 'solo' || page === 'room' ? 'lobby' : 'menu';
       if (audio.currentMusic !== want) audio.playMusic(want, 2);
     });
   }, (e: unknown) => { console.warn('son', e); });

@@ -1,6 +1,6 @@
 /** Réglage automatique de la finesse, face à des machines simulées : l'écran impose sa cadence, la carte graphique son coût. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Governor, guessLevel, LEVELS, pixelRatio, smoothEdges } from '../../src/render/quality.ts';
+import { adapts, fixedRatio, Governor, guessLevel, LEVELS, pixelRatio, resolve, smoothEdges } from '../../src/render/quality.ts';
 
 /** `pixels` : ms par image à pleine finesse, au prorata des points ; `cpu` : ms incompressibles ; `hz` : cadence de l'écran. */
 interface Machine { hz: number; pixels: number; cpu: number }
@@ -94,5 +94,35 @@ describe('niveau de départ', () => {
     device({ touch: false, cores: 2, dpr: 1 });
     expect(smoothEdges('low')).toBe(false);
     expect(pixelRatio(0.4)).toBe(0.5); expect(pixelRatio(2)).toBe(1);
+  });
+});
+
+describe('détails et résolution, réglés séparément', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  /** Machine trop lente : le réglage automatique est descendu au plus bas. */
+  const tired = (): Governor => { const g = new Governor(); play(g, { hz: 60, pixels: 300, cpu: 5 }, 60); expect(g.step).toBe(4); return g; };
+  it('résolution automatique coupée : elle ne bouge plus, même si le jeu peine', () => {
+    vi.stubGlobal('devicePixelRatio', 2);
+    const off = { autoRes: false, resolution: 1 };
+    expect(resolve('high', tired(), { quality: 'auto', ...off }).ratio).toBe(2);
+    expect(resolve('low', tired(), { quality: 'low', autoRes: false, resolution: 0.6 }).ratio).toBeCloseTo(1.2);
+    // Les détails, eux, restent libres de s'alléger.
+    expect(resolve('high', tired(), { quality: 'auto', ...off }).density).toBeLessThan(LEVELS.high.density);
+  });
+  it('détails fixés : seule la résolution s’adapte', () => {
+    vi.stubGlobal('devicePixelRatio', 2);
+    const got = resolve('high', tired(), { quality: 'high', autoRes: true, resolution: 1 });
+    expect(got).toMatchObject({ density: LEVELS.high.density, particles: LEVELS.high.particles, fine: true });
+    expect(got.ratio).toBeLessThan(2);
+  });
+  it('tout fixé : plus rien à surveiller', () => {
+    expect(adapts({ quality: 'high', autoRes: false, resolution: 1 })).toBe(false);
+    expect(adapts({ quality: 'auto', autoRes: false, resolution: 1 })).toBe(true);
+    expect(adapts({ quality: 'high', autoRes: true, resolution: 1 })).toBe(true);
+  });
+  it('100 % rend tous les points de l’écran, sur tout appareil', () => {
+    for (const dpr of [1, 1.5, 3]) { vi.stubGlobal('devicePixelRatio', dpr); expect(fixedRatio(1)).toBe(dpr); }
+    vi.stubGlobal('devicePixelRatio', 1);
+    expect(fixedRatio(0.1)).toBe(0.5);
   });
 });

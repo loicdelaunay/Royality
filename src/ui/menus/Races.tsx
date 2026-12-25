@@ -2,14 +2,16 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
-import { ABILITIES, BUILD_MENU, BUILDINGS, HEROES_BY_RACE, SPELLS, SPELLS_BY_RACE, UNITS } from '../../sim/content/index.ts';
+import { ABILITIES, BUILD_MENU, BUILDINGS, HEROES_BY_RACE, ITEM_IDS, SPELLS, SPELLS_BY_RACE, UNITS } from '../../sim/content/index.ts';
 import { RACES, TICKS_PER_SECOND, type RaceId } from '../../sim/types.ts';
 import { Button, Icon, Panel, SpriteImg, TabPanel, Tabs } from '../kit/index.ts';
 import { readStore, writeStore } from '../store.ts';
+import { EdictGallery } from './EdictGallery.tsx';
+import { RelicCard } from './gear.tsx';
 import { go } from './route.ts';
 import { Screen } from './Screen.tsx';
 
-const SECTIONS = ['heroes', 'buildings', 'spells'] as const;
+const SECTIONS = ['heroes', 'buildings', 'spells', 'edicts'] as const;
 type Section = (typeof SECTIONS)[number];
 const TRAITS = ['courage', 'loyalty', 'greed', 'curiosity'] as const;
 export const RACE_HEX: Record<RaceId, string> = { human: '#2f6fd1', elf: '#3f9b46', dwarf: '#e5762a', undead: '#23a7a0' };
@@ -72,35 +74,59 @@ function playAs(race: RaceId): void {
   go('solo', mine ? '' : race);
 }
 
+const WAYS = [['b/quest_altar_1', 'altar'], ['u/leg_owl', 'beast'], ['b/quest_chest_1', 'chest'], ['ui/emblem_human', 'royal'], ['i/skull', 'campaign']] as const;
+/** Page des objets légendaires : comment on les gagne, et ce que fait chacun. */
+function Legends(): JSX.Element {
+  return (
+    <>
+      <Panel tight tone="kraft" class="gallery__realm gallery__realm--items scroll">
+        <h2>{t('races.items')}</h2>
+        <p>{t('races.itemsText')}</p>
+        <h3>{t('races.itemsWays')}</h3>
+        <ul class="ways">{WAYS.map(([img, k]) => <li key={k}><SpriteImg id={img} team={RACE_HEX.human} /><span>{t(`races.way.${k}`)}</span></li>)}</ul>
+      </Panel>
+      <Panel tight class="scroll gallery__cards"><ul>{ITEM_IDS.map((id) => <RelicCard key={id} id={id} />)}</ul></Panel>
+    </>
+  );
+}
+
+/** Quatre races, puis les objets, qui n'appartiennent à aucune. */
+type Leaf = RaceId | 'items';
+const LEAVES: readonly Leaf[] = [...RACES, 'items'];
 export function Races({ race: arg }: { race: string }): JSX.Element {
-  const race: RaceId = RACES.find((r) => r === arg) ?? 'human';
-  const [section, setSection] = useState<Section>('heroes');
+  const leaf: Leaf = LEAVES.find((r) => r === arg) ?? 'human';
   return (
     <Screen title={t('races.title')} onBack={() => go('title')} class="screen--races"
-      middle={<Tabs<RaceId> idBase="race" label={t('races.title')} value={race} onChange={(r) => go('races', r, { replace: true })} tabs={RACES.map((r) => ({ id: r, label: t(`race.${r}.name`) }))} />}>
-      <TabPanel idBase="race" value={race} class="gallery">
-        <Panel tight tone="kraft" class={`gallery__realm gallery__realm--${race} scroll`} key={race}>
-          <SpriteImg id={`s/${race}`} class="gallery__scene" />
-          <SpriteImg id={`p/${race}_advisor`} class="gallery__advisor" />
-          <h2>{t(`race.${race}.name`)}</h2>
-          <p>{t(`race.${race}.desc`)}</p>
-          <h3>{t('races.trait')}</h3>
-          <p>{t(`race.${race}.trait`)}</p>
-          <Button tone="gold" icon="play" onClick={() => playAs(race)}>{t('races.play')}</Button>
-        </Panel>
-        <div class="tabbed gallery__list">
-          <Tabs<Section> idBase="sec" label={t('races.sections')} value={section} onChange={setSection} tabs={SECTIONS.map((s) => ({ id: s, label: t(`races.tab.${s}`) }))} />
-          <TabPanel idBase="sec" value={section} class="tabbed__body">
-            <Panel tight class="scroll gallery__cards" key={`${race}${section}`}>
-              <ul>
-                {section === 'heroes' && HEROES_BY_RACE[race].map((id) => <HeroCard key={id} id={id} />)}
-                {section === 'buildings' && ['palace' as const, ...BUILD_MENU].map((r) => <BuildingCard key={r} id={`${race}_${r}`} />)}
-                {section === 'spells' && SPELLS_BY_RACE[race].map((id) => <SpellCard key={id} id={id} />)}
-              </ul>
-            </Panel>
-          </TabPanel>
-        </div>
-      </TabPanel>
+      middle={<Tabs<Leaf> idBase="race" label={t('races.title')} value={leaf} onChange={(r) => go('races', r, { replace: true })} tabs={LEAVES.map((r) => ({ id: r, label: t(r === 'items' ? 'races.itemsTab' : `race.${r}.name`) }))} />}>
+      <TabPanel idBase="race" value={leaf} class="gallery">{leaf === 'items' ? <Legends /> : <Realm race={leaf} />}</TabPanel>
     </Screen>
+  );
+}
+function Realm({ race }: { race: RaceId }): JSX.Element {
+  const [section, setSection] = useState<Section>('heroes');
+  return (
+    <>
+      <Panel tight tone="kraft" class={`gallery__realm gallery__realm--${race} scroll`} key={race}>
+        <SpriteImg id={`s/${race}`} class="gallery__scene" />
+        <SpriteImg id={`p/${race}_advisor`} class="gallery__advisor" />
+        <h2>{t(`race.${race}.name`)}</h2>
+        <p>{t(`race.${race}.desc`)}</p>
+        <h3>{t('races.trait')}</h3>
+        <p>{t(`race.${race}.trait`)}</p>
+        <Button tone="gold" icon="play" onClick={() => playAs(race)}>{t('races.play')}</Button>
+      </Panel>
+      <div class="tabbed gallery__list">
+        <Tabs<Section> idBase="sec" label={t('races.sections')} value={section} onChange={setSection} tabs={SECTIONS.map((s) => ({ id: s, label: t(`races.tab.${s}`) }))} />
+        <TabPanel idBase="sec" value={section} class="tabbed__body">
+          <Panel tight class="scroll gallery__cards" key={`${race}${section}`}>
+            {section === 'edicts' ? <EdictGallery race={race} /> : <ul>
+              {section === 'heroes' && HEROES_BY_RACE[race].map((id) => <HeroCard key={id} id={id} />)}
+              {section === 'buildings' && ['palace' as const, ...BUILD_MENU].map((r) => <BuildingCard key={r} id={`${race}_${r}`} />)}
+              {section === 'spells' && SPELLS_BY_RACE[race].map((id) => <SpellCard key={id} id={id} />)}
+            </ul>}
+          </Panel>
+        </TabPanel>
+      </div>
+    </>
   );
 }

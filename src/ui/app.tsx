@@ -20,6 +20,7 @@ import { go, route, setGuard } from './menus/route.ts';
 import { Screen } from './menus/Screen.tsx';
 import { Backstage, CurtainCall } from './menus/scenery.tsx';
 import { saveInfo, Title } from './menus/Title.tsx';
+import { Campaign } from './menus/campaign/Campaign.tsx';
 import './menus/menus.css';
 
 const GameScreen = lazy(() => import('./hud/GameScreen.tsx').then((m) => ({ default: m.GameScreen })));
@@ -164,6 +165,7 @@ function Page(): JSX.Element | null {
   if (lost) return null;
   switch (page) {
     case 'title': return <Title />;
+    case 'campaign': return <Campaign arg={arg} />;
     case 'solo': return <SoloLobby race={arg} />;
     case 'multi': return <Multi />;
     case 'join': return <Join code={arg} key={arg} />;
@@ -186,7 +188,7 @@ export function App(): JSX.Element {
     <Safety onReset={() => { dropMatch(); go('title', '', { replace: true, force: true }); }}>
       {game ? (
         <Suspense fallback={<div class="loading"><p role="status">{t('menu.loading')}</p></div>}>
-          <GameScreen key={game.key} session={game.session} onExit={() => void exitMatch()} chat={game.chat} {...(game.isHost ? { isHost: game.isHost } : { onRestart: restart })} />
+          <GameScreen key={game.key} session={game.session} onExit={() => void exitMatch()} chat={game.chat} campaign={game.campaign} {...(game.isHost ? { isHost: game.isHost } : { onRestart: restart })} />
         </Suspense>
       ) : (
         <>

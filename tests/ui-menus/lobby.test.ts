@@ -42,12 +42,23 @@ describe('salon solo', () => {
     c.patch(0, { race: 'dwarf', color: 5, start: 2 });
     c.setKind(1, 'bot', { level: 4, temperament: 'aggressive' });
     c.setKind(2, 'open');
-    c.setOptions({ startGold: 3000, fog: false });
+    c.setOptions({ startGold: 3000, fog: false, legends: false });
     c.sit(2);
     const again = reviveLobby(JSON.parse(JSON.stringify(c.lobby.value)), 'Loïc');
     expect(again).toEqual(c.lobby.value);
     expect(again.slots[2]).toMatchObject({ kind: 'human', race: 'dwarf', color: 5, start: 2 });
     expect(again.slots[1]!.bot).toEqual({ level: 4, temperament: 'aggressive' });
+    expect(again.options.legends).toBe(false);
+  });
+  it('les objets légendaires sont permis d\'office, même dans un salon d\'avant leur arrivée', () => {
+    expect(reviveLobby(null, 'A').options.legends).toBe(true);
+    const { legends: _, ...old } = four().lobby.value!.options;
+    expect(reviveLobby({ ...four().lobby.value!, options: old }, 'A').options.legends).toBe(true);
+    const got: MatchConfig[] = [];
+    const c = four((m) => got.push(m));
+    c.setOptions({ legends: false });
+    c.start();
+    expect(got[0]!.options.legends).toBe(false);
   });
   it('ne laisse passer ni couleur ni départ en double, ni valeur absurde', () => {
     const base = four().lobby.value!;

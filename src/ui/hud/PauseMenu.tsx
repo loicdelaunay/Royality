@@ -2,8 +2,7 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
-import { TICKS_PER_SECOND } from '../../sim/types.ts';
-import { storeSolo } from '../store.ts';
+import { saveSession } from '../store.ts';
 import { Button, Modal, Toggle } from '../kit/index.ts';
 import { HelpPanels } from '../menus/Help.tsx';
 import { OptionsForm } from '../menus/Options.tsx';
@@ -26,19 +25,15 @@ export function PauseMenu({ canSpeed, onClose, onExit }: { canSpeed: boolean; on
   const over = session.result.value !== null || session.spectating.value;
 
   const save = (): boolean => {
-    const { config, tick: at } = hud.sim.state;
-    const ok = storeSolo({
-      data: session.save(),
-      info: { at: Date.now(), minutes: Math.floor(at / TICKS_PER_SECOND / 60), race: hud.sim.player(hud.slot).race, map: config.map.kind === 'fixed' ? config.map.id : 'random', players: config.players.length },
-    });
+    const ok = saveSession(session);
     setFailed(!ok);
-    if (ok) setSavedTick(at);
+    if (ok) setSavedTick(hud.sim.state.tick);
     return ok;
   };
   /** En solo on sort toujours sauvegardé ; on ne pose la question que si l'appareil refuse d'écrire. */
   const quit = (): void => { if (over || (solo && save())) onExit(); else setPage('quit'); };
 
-  if (page === 'options') return <Modal title={t('hud.menu.options')} size="l" onClose={() => setPage('main')} actions={<Button tone="gold" onClick={() => setPage('main')}>{t('hud.menu.back')}</Button>}><OptionsForm inGame /><Toggle label={t('hud.opt.tips')} checked={!tipsOff.value} onChange={(v) => { if (v) resetTips(); else tipsOff.value = true; }} /></Modal>;
+  if (page === 'options') return <Modal title={t('hud.menu.options')} size="l" onClose={() => setPage('main')} actions={<Button tone="gold" onClick={() => setPage('main')}>{t('hud.menu.back')}</Button>}><OptionsForm inGame live={() => { const v = hud.view.peek(); return v && { ...v.pixels, fps: v.fps }; }} /><Toggle label={t('hud.opt.tips')} checked={!tipsOff.value} onChange={(v) => { if (v) resetTips(); else tipsOff.value = true; }} /></Modal>;
   if (page === 'help') return <Modal title={t('hud.menu.help')} size="l" onClose={() => setPage('main')}><HelpPanels /></Modal>;
   if (page === 'surrender') {
     return (
@@ -85,7 +80,7 @@ export function PauseMenu({ canSpeed, onClose, onExit }: { canSpeed: boolean; on
 
 function Keys({ chat }: { chat: boolean }): JSX.Element {
   const rows: [string, string][] = [
-    [t('hud.menu.keys.panKeys'), t('hud.menu.keys.pan')], ['B', t('hud.act.build')], ['F', t('hud.act.flags')], ['H', t('hud.act.heroes')], ['1\u20136', t('hud.menu.keys.spells')],
+    [t('hud.menu.keys.panKeys'), t('hud.menu.keys.pan')], ['B', t('hud.act.build')], ['F', t('hud.act.flags')], ['H', t('hud.act.heroes')], ['R', t('hud.act.edicts')], ['T', t('hud.item.title')], ['1\u20136', t('hud.menu.keys.spells')],
     [t('hud.menu.keys.space'), t('hud.menu.keys.alert')], ['+  \u2212', t('hud.menu.keys.speed')], ['P', t('hud.menu.keys.pause')], [t('hud.menu.keys.escape'), t('hud.menu.keys.cancel')],
     ...(chat ? [[t('hud.menu.keys.enter'), t('hud.menu.keys.chat')] as [string, string]] : []),
   ];

@@ -22,15 +22,18 @@ import { Bars } from './fx/bars.ts';
 import { FxBatch } from './fx/batch.ts';
 import { Decals } from './fx/decals.ts';
 import { Effects } from './fx/effects.ts';
+import { Markers } from './fx/markers.ts';
 import { Objects } from './fx/objects.ts';
 import { Particles } from './fx/particles.ts';
+import { Quests } from './fx/quests.ts';
+import { Relics } from './fx/relics.ts';
 import { drawZones } from './fx/zones.ts';
 import { Ground, noiseTexture } from './ground/ground.ts';
 import { Labels } from './labels.ts';
 import { ORDER } from './order.ts';
 import { pickAt } from './pick.ts';
 import { Pointer } from './pointer.ts';
-import { Governor, guessLevel, LEVELS, pixelRatio, smoothEdges, type Level, type Quality } from './quality.ts';
+import { adapts, Governor, guessLevel, LEVELS, resolve, smoothEdges, type Choice, type Level, type Quality } from './quality.ts';
 import { readAlpha, Shapes } from './shapes.ts';
 import { Speech } from './speech.ts';
 import { Units } from './units.ts';
@@ -64,6 +67,9 @@ class View implements GameView {
   private readonly buildings: Buildings;
   private readonly objects: Objects;
   private readonly fx = new Effects();
+  private readonly relics = new Relics();
+  private readonly quests = new Quests();
+  private readonly markers = new Markers();
   private readonly speech = new Speech();
   private readonly pointer = new Pointer();
   private readonly ambience = new Ambience();
@@ -72,7 +78,7 @@ class View implements GameView {
   private readonly offEvents: () => void;
   private readonly observer: ResizeObserver;
   private readonly governor = new Governor();
-  private quality: Quality;
+  private readonly choice: Choice;
   private level: Level;
   private fpsAvg = 60;
   private cpu = 0;
@@ -84,7 +90,8 @@ class View implements GameView {
   private lastSim: ISim;
 
   constructor(container: HTMLElement, session: GameSession, lib: SpriteLibrary, quality: Quality, level: Level) {
-    this.container = container; this.session = session; this.quality = quality; this.level = level;
+    this.container = container; this.session = session; this.level = level;
+    this.choice = { quality, autoRes: settings.autoRes.peek(), resolution: settings.resolution.peek() };
     const sim = this.lastSim = session.sim, map = sim.map, me = sim.state.players[session.localSlot]!;
     const smooth = smoothEdges(level);
     const r = this.renderer = new WebGLRenderer({ antialias: smooth, alpha: false, stencil: true, powerPreference: 'high-performance' });
@@ -128,7 +135,7 @@ class View implements GameView {
       parts: new Particles(atlas, 1500), bars, labels: new Labels(container), colors: sim.state.players.map((p) => hexRgb(PLAYER_COLORS[p.color]?.hex ?? '#888888')),
       dt: 0, time: 0, alpha: 1, now: sim.state.tick, unitScale: 1, selection: 0, hover: 0,
     };
-    this.units = new Units(this.c); this.buildings = new Buildings(this.c); this.objects = new Objects(this.c);
+    this.units = new Units(this.c, this.relics); this.buildings = new Buildings(this.c); this.objects = new Objects(this.c);
     this.shared.uFocus.value = this.units.focus;
     this.offEvents = session.onEvents(this.onEvents);
     this.observer = new ResizeObserver(() => this.resize());
@@ -163,7 +170,7 @@ class View implements GameView {
     }
     const t0 = performance.now(), c = this.c;
     if (dtMs > 0 && dtMs < 1000) this.fpsAvg += (1000 / dtMs - this.fpsAvg) * 0.05;
-    if (dtMs > 0 && this.quality === 'auto' && this.governor.tick(dtMs)) this.applySettings();
+    if (dtMs > 0 && adapts(this.choice) && this.governor.tick(dtMs)) this.applySettings();
     const dt = clamp(dtMs, 0, 100) / 1000;
     c.dt = dt; c.time += dt; c.alpha = alpha;
     if (this.session.sim !== this.lastSim) this.onNewSim();
@@ -185,6 +192,9 @@ class View implements GameView {
     // L'ordre des appels est l'ordre des papiers au sol.
     this.buildings.draw(c);
     this.objects.draw(c, this.fx);
+    this.units.ink.draw(c);
+    this.quests.draw(c, this.fx);
+    this.relics.draw(c, this.fx);
     drawZones(c, this.fx);
     this.fx.draw(c);
     this.pointer.draw(c, this.units, this.buildings);
@@ -192,6 +202,7 @@ class View implements GameView {
     if (!calm) this.ambience.update(c);
     c.parts.update(dt, c.world, c.over);
     this.speech.draw(c, this.units, this.buildings);
+    this.markers.draw(c, this.units, this.buildings);
     c.stand.end(); c.people.end(); c.world.end(); c.over.end(); c.decals.end(); c.bars.end(); c.labels.end();
     c.decor.update(cam);
 
@@ -209,6 +220,9 @@ class View implements GameView {
   resize(): void {
     if (this.dead) return;
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
+    // Relu à chaque fois : la fenêtre a pu changer d'écran, ou de zoom.
+    const { ratio } = resolve(this.level, this.governor, this.choice);
+    if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
     this.camera.resize(w, h);
   }
@@ -223,11 +237,17 @@ class View implements GameView {
   setSelection(id: EntityId | null): void { this.c.selection = id ?? 0; }
   setHover(id: EntityId | null): void { this.c.hover = id ?? 0; }
   setQuality(q: Quality): void {
-    this.quality = q;
+    this.choice.quality = q;
     this.level = q === 'auto' ? guessLevel() : q;
     this.governor.reset();
     this.applySettings();
   }
+  setResolution(auto: boolean, share: number): void {
+    if (auto !== this.choice.autoRes) this.governor.reset();
+    this.choice.autoRes = auto; this.choice.resolution = share;
+    this.applySettings();
+  }
+  get pixels(): { w: number; h: number } { const { width, height } = this.renderer.domElement; return { w: width, h: height }; }
   get fps(): number { return Math.round(this.fpsAvg); }
   get stats(): RenderStats {
     return { calls: this.renderer.info.render.calls, decor: this.decorLayer.instances, cards: this.c.people.instances + this.c.stand.instances, particles: this.c.parts.count, step: this.governor.step, cpuMs: this.cpu };
@@ -261,7 +281,7 @@ class View implements GameView {
   private readonly onEvents = (events: readonly SimEvent[]): void => {
     if (this.dead) return;
     this.c.sim = this.session.sim;
-    const sys = { units: this.units, buildings: this.buildings, objects: this.objects, fx: this.fx, speech: this.speech };
+    const sys = { units: this.units, buildings: this.buildings, objects: this.objects, fx: this.fx, speech: this.speech, relics: this.relics, quests: this.quests };
     for (const e of events) handleEvent(this.c, sys, e);
   };
   /** La session a rechargé un instantané : les entités ont pu sauter, on n'anime pas l'écart. */
@@ -269,7 +289,7 @@ class View implements GameView {
     this.lastSim = this.session.sim;
     this.c.sim = this.lastSim;
     this.units.resync();
-    this.fx.clear(); this.speech.clear(); this.c.parts.clear();
+    this.fx.clear(); this.speech.clear(); this.relics.clear(); this.c.parts.clear();
   }
   /** Carte graphique reprise par le système (veille, mémoire) : le navigateur la rend presque toujours. En solo, le temps s'arrête. */
   private readonly onLost = (e: Event): void => {
@@ -289,8 +309,7 @@ class View implements GameView {
   };
 
   private applySettings(): void {
-    const s = this.quality === 'auto' ? this.governor.settings(LEVELS[this.level]) : LEVELS[this.level];
-    this.renderer.setPixelRatio(pixelRatio(s.dpr));
+    const s = resolve(this.level, this.governor, this.choice);
     this.c.decor.setDensity(s.density);
     this.c.parts.density = s.particles;
     this.ground.setFine(s.fine);
@@ -303,7 +322,8 @@ export interface ViewOptions { quality: Quality; onProgress?: (p: number) => voi
 export async function createGameView(container: HTMLElement, session: GameSession, opts: ViewOptions): Promise<GameView> {
   const level = opts.quality === 'auto' ? guessLevel() : opts.quality, sim = session.sim;
   const font = document.fonts.load('48px "Caveat Brush"', '0123456789 ÀÉÊÇ').catch(() => []);
-  const lib = await loadSprites({ races: [...new Set(sim.state.players.map((p) => p.race))], biome: sim.map.biome, quality: level, onProgress: (p) => opts.onProgress?.(p * 0.92) });
+  const { scenario, options } = sim.state.config;
+  const lib = await loadSprites({ races: [...new Set(sim.state.players.map((p) => p.race))], biome: sim.map.biome, quality: level, legends: scenario !== undefined || options.legends !== false, onProgress: (p) => opts.onProgress?.(p * 0.92) });
   // La police arrive presque toujours pendant le chargement des images ; sinon on n'attend pas.
   await Promise.race([font, new Promise((r) => setTimeout(r, 400))]);
   let view: View;

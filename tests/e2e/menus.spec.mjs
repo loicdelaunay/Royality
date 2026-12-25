@@ -1,7 +1,7 @@
 /** Tour des menus sur le build de production : rien ne manque, rien ne déborde, aucune violation de la politique de sécurité. */
 import { expect, PC, PHONE, player, test } from './game.mjs';
 
-const PAGES = ['', 'solo', 'multi', 'options', 'help', 'races', 'races/undead', 'legal'];
+const PAGES = ['', 'campaign', 'campaign/m01', 'campaign/m07', 'solo', 'multi', 'options', 'help', 'races', 'races/undead', 'races/items', 'legal'];
 
 for (const [label, device] of [['PC', PC], ['téléphone', PHONE]]) {
   test(`menus : ${label}`, async ({ browser }) => {
@@ -14,7 +14,7 @@ for (const [label, device] of [['PC', PC], ['téléphone', PHONE]]) {
         await p.page.locator(hash ? '.screen' : '.title').waitFor();
         const seen = await p.page.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, text: document.body.innerText }));
         expect(seen.wide, `#/${hash} déborde en largeur`).toBeLessThanOrEqual(0);
-        expect(seen.text, `#/${hash} montre une clé de texte brute`).not.toMatch(/\b(menu|title|lobby|multi|options|help|races|legal|hud|net)\.[a-z]\w*/);
+        expect(seen.text, `#/${hash} montre une clé de texte brute`).not.toMatch(/\b(menu|title|camp|campaign|edict|item|lobby|multi|options|help|races|legal|hud|net)\.[a-z]\w*/);
       }
     }
     expect(p.errors).toEqual([]);

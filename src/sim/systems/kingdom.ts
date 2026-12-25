@@ -1,9 +1,10 @@
 /** Vie des bâtiments : chantiers, files, revenus, tours, maisons, particularités de race. */
-import { BUILDINGS, LAIRS, RULES, siegeFervor, UNITS } from '../content/index.ts';
+import { BUILDINGS, LAIRS, MAX_HERO_LEVEL, RULES, siegeFervor, UNITS, XP_TABLE } from '../content/index.ts';
 import { HERO_NAMES } from '../content/names.ts';
 import { Terrain, type Building, type EntityId, type HeroData, type QueueItem, type Slot, type Unit } from '../types.ts';
 import { canPlaceAuto } from './placement.ts';
 import { fireBuilding } from './combat.ts';
+import { realmMod, sheetOf, wallOf } from './mods.ts';
 import { bCx, bCy, bDef, bMaxHp, done, maxHpOf } from './stats.ts';
 import { tickLair } from './monsters.ts';
 import type { World } from './world.ts';
@@ -37,9 +38,10 @@ function heroName(w: World, slot: Slot, type: string): string {
 /** Crée un héros à la porte de sa guilde. */
 export function spawnHero(w: World, guild: Building): Unit {
   const type = bDef(guild).recruits!, d = UNITS[type]!, tr = d.traits!;
+  const level = Math.min(MAX_HERO_LEVEL, 1 + Math.round(realmMod(w, guild.owner, 'startLevel', type)));
   const vary = (v: number): number => Math.max(0, Math.min(100, v + w.int(-14, 14)));
   const hero: HeroData = {
-    name: heroName(w, guild.owner, type), level: 1, xp: 0, weapon: 0, armor: 0, potions: 0, trinket: 0, kills: 0,
+    name: heroName(w, guild.owner, type), level, xp: XP_TABLE[level - 1]!, weapon: 0, armor: 0, potions: 0, trinket: 0, kills: 0,
     greed: vary(tr.greed), courage: vary(tr.courage), curiosity: vary(tr.curiosity), loyalty: vary(tr.loyalty),
     abilityCd: d.abilities.map(() => 0), untaxed: 0, item: null, extraCd: [],
   };
@@ -53,9 +55,9 @@ export function spawnHero(w: World, guild: Building): Unit {
 // ───────────── Chantiers ─────────────
 /** Avance un chantier d'un nombre de ticks de travail ; les PV suivent, dégâts subis conservés. */
 export function advanceSite(w: World, b: Building, ticks: number): void {
-  const d = bDef(b), dp = Math.min(1 - b.progress, ticks / Math.max(1, d.buildTicks));
+  const d = bDef(b), dp = Math.min(1 - b.progress, ticks / Math.max(1, d.buildTicks * realmMod(w, b.owner, 'buildTime', d.role)));
   b.progress += dp;
-  b.hp = Math.min(bMaxHp(b), b.hp + dp * d.hp[0]! * 0.9);
+  b.hp = Math.min(bMaxHp(b), b.hp + dp * d.hp[0]! * wallOf(b).hp * 0.9);
   if (b.progress < 1 - 1e-9) return;
   b.progress = 1;
   b.hp = Math.round(b.hp);
@@ -74,7 +76,7 @@ export function workOn(w: World, b: Building): void {
   const k = n === 0 ? 1 : RULES.extraBuilderBonus;
   if (b.progress < 1) advanceSite(w, b, k);
   // Sous le feu, on répare tête baissée et bien moins vite : sinon deux bâtisseurs annulent un siège.
-  else b.hp = Math.min(bMaxHp(b), b.hp + RULES.repairPerTick * k * (w.tick - b.hurtAt < 80 ? 0.4 : 1) / siegeFervor(w.tick));
+  else b.hp = Math.min(bMaxHp(b), b.hp + RULES.repairPerTick * k * realmMod(w, b.owner, 'repair', bDef(b).role) * (w.tick - b.hurtAt < 80 ? 0.4 : 1) / siegeFervor(w.tick));
 }
 /** En mort subite, les palais ne se réparent plus : la partie doit finir. */
 export const repairable = (w: World, b: Building): boolean =>
@@ -114,7 +116,12 @@ function completeItem(w: World, b: Building, q: QueueItem): void {
     w.alert(b.owner, 'resurrectDone', at.x, at.y, hero.name);
   }
 }
-const places = (w: World, b: Building): number => (bDef(b).capacity?.[b.level - 1] ?? 0) - (w.homeCount.get(b.id) ?? 0);
+/** Places d'une guilde, édits compris ; 0 pour tout autre bâtiment. */
+export function roomOf(w: World, b: Building): number {
+  const d = bDef(b), n = d.capacity?.[b.level - 1] ?? 0;
+  return n > 0 && d.recruits ? n + Math.round(realmMod(w, b.owner, 'capacity', d.recruits)) : n;
+}
+const places = (w: World, b: Building): number => roomOf(w, b) - (w.homeCount.get(b.id) ?? 0);
 /** Guilde d'attache d'un héros. La sienne est tombée, ou déborde alors qu'une autre a de la place : il déménage. */
 export function lodge(w: World, u: Unit): Building | undefined {
   const cur = w.buildings.get(u.home), home = cur && done(cur) ? cur : undefined;
@@ -143,11 +150,13 @@ export const perSecond = (perMin: number, sec: number): number => Math.floor((pe
 
 export function buildingIncome(w: World, b: Building): number {
   const d = bDef(b), v = d.income?.[b.level - 1] ?? 0;
-  return d.role === 'post' && b.owner >= 0 && w.player(b.owner).race === 'dwarf' ? v * RULES.dwarfPostMultiplier : v;
+  if (v === 0 || b.owner < 0) return v;
+  return Math.round((d.role === 'post' && w.player(b.owner).race === 'dwarf' ? v * RULES.dwarfPostMultiplier : v) * realmMod(w, b.owner, 'income', d.role));
 }
-/** Or par minute des forêts elfes : chaque tuile proche d'un bâtiment compte une fois, double près de l'Arbre-Mère. */
-export function forestIncome(w: World, slot: Slot): number {
-  if (w.player(slot).race !== 'elf') return 0;
+/** Or par minute des forêts elfes, édits compris. */
+export const forestIncome = (w: World, slot: Slot): number => (w.player(slot).race === 'elf' ? Math.floor(forests(w, slot) * realmMod(w, slot, 'forest')) : 0);
+/** Chaque tuile proche d'un bâtiment compte une fois, double près de l'Arbre-Mère. */
+function forests(w: World, slot: Slot): number {
   const memo = w.forest[slot];
   if (memo !== null && memo !== undefined) return memo;
   const { w: W, h: H, terrain } = w.map, seen = new Uint8Array(W * H), R = RULES.elfForestRadius;
@@ -172,7 +181,7 @@ function income(w: World, b: Building, sec: number): void {
   const d = bDef(b), v = perSecond(buildingIncome(w, b), sec);
   if (d.role !== 'palace') { b.gold += v; return; }
   const p = w.player(b.owner);
-  w.pay(b.owner, v + perSecond(forestIncome(w, b.owner), sec) + (p.bot?.level === 4 ? perSecond(RULES.tyrantGoldPerMinute, sec) : 0));
+  w.pay(b.owner, v + perSecond(forestIncome(w, b.owner), sec) + (p.bot?.level === 4 ? perSecond(RULES.tyrantGoldPerMinute, sec) : 0) + perSecond(realmMod(w, b.owner, 'goldPerMinute'), sec));
 }
 
 // ───────────── Palais ─────────────
@@ -184,12 +193,12 @@ function tickPalace(w: World, b: Building): void {
     const r = UNITS[u.type]!.role;
     if (r === 'collector') col++; else if (r === 'builder') bld++; else if (r === 'guard') grd++;
   }
-  const needB = bld < RULES.builders[lv]!, needC = col < RULES.collectors[lv]!;
+  const needB = bld < RULES.builders[lv]!, needC = col < RULES.collectors[lv]! + realmMod(w, slot, 'collectors');
   if (needB || needC) {
     b.timer -= 10;
     if (b.timer <= 0) { spawnCivil(w, slot, needB ? 'builder' : 'collector'); b.timer = 150; }
   } else b.timer = 150;
-  if (grd < RULES.guards[lv]!) {
+  if (grd < RULES.guards[lv]! + realmMod(w, slot, 'guards')) {
     b.timer2 -= 10;
     if (b.timer2 <= 0) { spawnGuard(w, slot); b.timer2 = RULES.guardRespawnTicks; }
   } else b.timer2 = RULES.guardRespawnTicks;
@@ -201,7 +210,7 @@ function growHouse(w: World, palace: Building): void {
     const r = bDef(b).role;
     if (r === 'house') houses++; else if (bDef(b).playerBuilt) others++;
   }
-  if (houses >= RULES.houses[palace.level - 1]! + Math.floor(others / 4)) return;
+  if (houses >= RULES.houses[palace.level - 1]! + realmMod(w, palace.owner, 'houses') + Math.floor(others / 4)) return;
   autoPlace(w, palace, `${w.player(palace.owner).race}_house`, 4, 11, 24);
 }
 /** Pose un bâtiment spontané (maison, cimetière) autour du palais. */
@@ -240,7 +249,7 @@ function tickUnique(w: World, b: Building): void {
     if ((w.homeCount.get(b.id) ?? 0) >= 2 + b.level) return;
     const at = w.door(b, w.s.nextId);
     const u = w.addUnit('sum_skeleton', b.owner, at.x, at.y, b.id);
-    u.expireAt = w.tick + 1500;
+    u.expireAt = w.tick + Math.round(1500 * realmMod(w, b.owner, 'summonTime'));
   } else if (race === 'human') {
     if (--b.timer > 0) return;
     b.timer = RULES.caravanEveryTicks;
@@ -272,6 +281,7 @@ export function tickBuildings(w: World): void {
     if (b.hp <= 0) continue;
     const d = bDef(b);
     if (LAIRS[b.type]) { tickLair(w, b); continue; }
+    if (b.owner < 0) continue;
     if (b.progress < 1) { if (!d.playerBuilt) advanceSite(w, b, 1); continue; }
     const q = b.queue[0];
     if (q && --q.ticksLeft <= 0) { b.queue.shift(); completeItem(w, b, q); }
@@ -286,15 +296,15 @@ export function tickBuildings(w: World): void {
 /** Bois vivant : régénération, et montée de niveau gratuite mais très lente (sauf le palais). */
 function growElf(w: World, b: Building, second: boolean): void {
   const d = bDef(b);
-  if (second && repairable(w, b)) b.hp = Math.min(bMaxHp(b), b.hp + RULES.elfRegen);
+  if (second && repairable(w, b)) b.hp = Math.min(bMaxHp(b), b.hp + RULES.elfRegen * realmMod(w, b.owner, 'repair', d.role));
   const up = d.upgrades[b.level - 1];
   if (!up || d.role === 'palace' || up.palace > (w.palace(b.owner)?.level ?? 0) || b.queue.some((q) => q.kind === 'upgrade')) return;
-  if (++b.timer2 >= RULES.elfGrowTicks) { b.timer2 = 0; levelUp(w, b); }
+  if (++b.timer2 >= RULES.elfGrowTicks / realmMod(w, b.owner, 'grow', d.role)) { b.timer2 = 0; levelUp(w, b); }
 }
 
 /** Recalcule les PV maximum d'un héros après un niveau ou un achat, en conservant les dégâts subis. */
 export function refreshMaxHp(u: Unit): void {
-  const m = maxHpOf(u.type, u.hero);
+  const m = maxHpOf(u.type, u.hero, sheetOf(u).hp);
   u.hp = Math.min(m, u.hp + Math.max(0, m - u.maxHp));
   u.maxHp = m;
 }

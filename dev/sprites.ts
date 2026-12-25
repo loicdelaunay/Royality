@@ -1,7 +1,7 @@
 /**
  * Planche de contrôle des images. Paramètres d'adresse :
  *  mode=sheet (défaut) : f=<regex d'id>, h=<hauteur px>, c=<couleur|none>, bg=<fond>, labels=0, dpr=2
- *  mode=load  : pages rendues par loadSprites ; races=human,elf  biome=meadow  q=medium  workers=0  k=<échelle d'affichage>
+ *  mode=load  : pages rendues par loadSprites ; races=human,elf  biome=meadow  q=medium  legends=0  workers=0  k=<échelle d'affichage>
  *  mode=url   : images rendues par spriteUrl ; f, h, c
  *  mode=tile  : textures répétées 2 × 2 pour vérifier les raccords
  *  mode=check : mesures (clé magenta hors tissus, débords du cadre, temps par image)
@@ -48,7 +48,7 @@ async function loadMode(): Promise<string> {
   let worst = 0, last = performance.now(), run = true;
   const watch = (): void => { const n = performance.now(); worst = Math.max(worst, n - last); last = n; if (run) requestAnimationFrame(watch); };
   requestAnimationFrame(watch);
-  const t0 = performance.now(), lib = await loadSprites({ races, biome: (q.get('biome') ?? 'meadow') as BiomeId, quality: (q.get('q') ?? 'medium') as 'medium', onProgress: (p) => steps.push(p) }), dt = performance.now() - t0;
+  const t0 = performance.now(), lib = await loadSprites({ races, biome: (q.get('biome') ?? 'meadow') as BiomeId, quality: (q.get('q') ?? 'medium') as 'medium', legends: q.get('legends') !== '0', onProgress: (p) => steps.push(p) }), dt = performance.now() - t0;
   run = false;
   const k = Number(q.get('k') ?? 0.4);
   lib.pages.forEach((p, i) => { p.style.width = `${p.width * k}px`; show(p, `page ${i} : ${p.width} × ${p.height}`); });

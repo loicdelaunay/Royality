@@ -23,7 +23,7 @@ export interface Alert {
   spoken: boolean;
 }
 
-const URGENT: ReadonlySet<LineKind> = new Set<LineKind>(['palaceAttacked', 'buildingAttacked', 'buildingLost', 'monsterRaid', 'allyAttacked']);
+const URGENT: ReadonlySet<LineKind> = new Set<LineKind>(['palaceAttacked', 'buildingAttacked', 'buildingLost', 'monsterRaid', 'allyAttacked', 'itemDropped']);
 /** Annonces de routine : elles cèdent la place dès qu'il y a la queue. */
 const MINOR: ReadonlySet<LineKind> = new Set<LineKind>(['recruitDone', 'buildDone', 'flagDone', 'enemySighted', 'notEnoughGold', 'upgradeDone']);
 

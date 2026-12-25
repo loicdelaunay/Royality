@@ -4,7 +4,7 @@ import type { SightSource } from '../vision.ts';
 import { bCx, bCy, bDef, done, unitDef } from './stats.ts';
 import type { World } from './world.ts';
 
-const EVERY = 5;
+const EVERY = 5, QUEST_SIGHT = 5.5;
 
 export function updateSight(w: World, team: number): void {
   const s = w.s;
@@ -16,6 +16,8 @@ export function updateSight(w: World, team: number): void {
       for (const u of s.units) if (u.owner === p.slot && u.hp > 0 && u.inside === 0) src.push({ x: Math.round(u.x * 2) / 2, y: Math.round(u.y * 2) / 2, r: unitDef(u).sight });
       for (const z of s.zones) if (z.owner === p.slot && z.kind === 'sanctify') src.push({ x: z.x, y: z.y, r: z.radius });
     }
+    // Un objectif disputé se voit de partout ; la bête, là où elle est.
+    for (const q of s.quests) { const b = w.units.get(q.target); src.push({ x: Math.round((b?.x ?? q.x) * 2) / 2, y: Math.round((b?.y ?? q.y) * 2) / 2, r: QUEST_SIGHT }); }
     const flat: number[] = [];
     for (const c of src) flat.push(c.x, c.y, c.r);
     w.sightSources[team] = flat;

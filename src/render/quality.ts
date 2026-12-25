@@ -1,4 +1,4 @@
-/** Niveaux de rendu, et réglage automatique qui baisse la finesse quand la machine peine. */
+/** Niveaux de détail, résolution, et réglage automatique qui baisse l'un ou l'autre quand la machine peine. */
 export type Quality = 'low' | 'medium' | 'high' | 'auto';
 export type Level = Exclude<Quality, 'auto'>;
 export interface Settings { dpr: number; density: number; particles: number; fine: boolean }
@@ -17,6 +17,8 @@ const STEPS: readonly Settings[] = [
 const dense = (): boolean => typeof devicePixelRatio === 'number' && devicePixelRatio >= 2;
 /** Points par pixel d'écran, une fois le niveau et le palier choisis. */
 export const pixelRatio = (wanted: number): number => Math.max(dense() ? 0.75 : 0.5, Math.min(globalThis.devicePixelRatio || 1, wanted));
+/** Résolution choisie à la main : part des points de l'écran, 1 = tous. */
+export const fixedRatio = (share: number): number => Math.max(0.5, (globalThis.devicePixelRatio || 1) * Math.max(0.5, Math.min(1, share)));
 export const smoothEdges = (level: Level): boolean => level !== 'low' || dense();
 
 /** Un iPhone annonce peu de cœurs quel que soit son âge : sur un téléphone, seule une petite mémoire est un aveu. */
@@ -24,6 +26,17 @@ export function guessLevel(): Level {
   if (typeof matchMedia === 'undefined') return 'medium';
   if (matchMedia('(pointer: coarse)').matches) return ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4) <= 2 ? 'low' : 'medium';
   return (navigator.hardwareConcurrency || 4) <= 2 ? 'medium' : 'high';
+}
+
+/** Les deux réglages du joueur sont indépendants : `quality` pour les détails, `autoRes` pour la résolution (`resolution` si elle est fixe). */
+export interface Choice { quality: Quality; autoRes: boolean; resolution: number }
+export interface Applied { ratio: number; density: number; particles: number; fine: boolean }
+/** Rien à surveiller quand le joueur a tout fixé lui-même. */
+export const adapts = (c: Choice): boolean => c.quality === 'auto' || c.autoRes;
+/** Ce qu'il faut afficher : le réglage automatique ne touche qu'à ce que le joueur lui a laissé. */
+export function resolve(level: Level, g: Governor, c: Choice): Applied {
+  const base = LEVELS[level], now = g.settings(base), { density, particles, fine } = c.quality === 'auto' ? now : base;
+  return { ratio: c.autoRes ? pixelRatio(now.dpr) : fixedRatio(c.resolution), density, particles, fine };
 }
 
 /** Durée d'image visée, et durée sous laquelle on tente de remonter, en ms. */

@@ -59,7 +59,7 @@
 
 /* ───────── Conseiller ───────── */
 .h-left { display: contents; }
-.h-advisor { position: absolute; left: var(--gl); bottom: calc(var(--gb) + var(--map-h) + 0.2rem); display: flex; align-items: flex-end; gap: 0.5rem; max-width: 27rem; pointer-events: none !important; }
+.h-advisor { position: absolute; left: var(--gl); bottom: calc(var(--gb) + var(--map-h) + 0.2rem); display: flex; align-items: flex-end; gap: 0.5rem; max-width: 27rem; pointer-events: none !important; z-index: 2; }
 .h-advisor__puppet { position: relative; width: 5.4rem; height: 5.6rem; flex: none; overflow: hidden; }
 .h-advisor__puppet img { position: absolute; left: 0; top: 0.1rem; width: 5.4rem; height: 5.4rem; transform: translateY(115%) rotate(-7deg); transition: transform var(--t-med) var(--ease-set); }
 .h-advisor--up .h-advisor__puppet img { transform: none; }
@@ -76,14 +76,14 @@
 
 /* ───────── Barre d'ordres : une feuille de nuit, de l'air entre les pièces ───────── */
 .h-actions { position: absolute; left: 50%; bottom: var(--gb); translate: -50% 0; display: flex; align-items: center; gap: 0.7rem; padding: 0.75rem 0.9rem; }
-.h-act { flex-direction: column; gap: 0.25rem; min-width: 5rem; height: 4.4rem; padding: 0.2rem 0.6rem; font-size: var(--fs-s); }
+.h-act { flex-direction: column; gap: 0.25rem; min-width: 4.6rem; height: 4.4rem; padding: 0.2rem 0.6rem; font-size: var(--fs-s); }
 .h-act__label { line-height: 1; }
 /* Tiroir ouvert : la pièce se soulève et passe en ocre clair, sans se confondre avec l'action principale. */
 .h-act[aria-pressed='true'] { --cut: url('../theme/svg/tag-kraft.svg'); --cut-down: url('../theme/svg/tag-kraft-down.svg'); color: var(--ink); }
 .h-act.k-btn--gold[aria-pressed='true'] { --cut: url('../theme/svg/tag-gold.svg'); }
 .h-act[aria-expanded='true'] { transform: translateY(-0.35rem); }
 
-.h-medals { display: flex; gap: 0.95rem; padding: 0 0.7rem; }
+.h-medals { display: flex; gap: 0.85rem; padding: 0 0.6rem; }
 .h-medals__cell { position: relative; display: grid; justify-items: center; }
 .h-medals__cost { font-size: var(--fs-s); font-weight: 700; line-height: 1; margin-top: 0.45rem; color: var(--on-night); }
 .h-medals__cost--lack { color: #ffb8ac; }

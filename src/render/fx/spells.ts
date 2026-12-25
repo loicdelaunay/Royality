@@ -7,50 +7,25 @@ import { clamp01, easeOutBack, easeOutBounce, hash2, TAU, type RGB } from '../ut
 import type { FxName } from './art.ts';
 import { DECAL } from './decals.ts';
 import type { Effects } from './effects.ts';
+import { burst, scatter, stand, strike } from './kit.ts';
+import { useLegend } from './legendFx.ts';
 import { GOLD_COLOR } from './numbers.ts';
 
 const GREEN: RGB = [0.52, 0.75, 0.36], SPECTRAL: RGB = [0.45, 0.86, 0.6], SKY: RGB = [0.55, 0.82, 0.93], EARTH: RGB = [0.66, 0.53, 0.37], BLOOD: RGB = [0.78, 0.27, 0.2];
 type Cast = (c: Ctx, fx: Effects, x: number, y: number, r: number, col: RGB) => void;
 
-/** Grande découpe debout (éclair, épée, crâne) avec son ombre. `ay` = ancrage bas. */
-function stand(c: Ctx, name: FxName, x: number, y: number, tall: number, h: number, sy: number, roll: number, opacity = 1): void {
-  const ref = c.atlas.get(name), d = c.stand.d.reset();
-  d.x = x; d.y = y; d.tall = tall; d.w = tall * ref.aspect; d.h = h + tall * 0.44 * sy; d.sy = sy; d.roll = roll; d.opacity = opacity; d.fog = 2; d.bias = 0.3;
-  c.stand.put(ref);
-}
-/** Éclair qui claque : la découpe descend d'un coup, clignote et disparaît. */
-function strike(fx: Effects, x: number, y: number, tall: number, delay: number, r: number): void {
-  let landed = false;
-  fx.play(0.42, (k, t) => {
-    if (!landed) { landed = true; fx.boom(k, x, y, r * 0.75, false); k.cam.shake(0.09); }
-    const on = t < 0.1 || (t > 0.15 && t < 0.42);
-    if (on) stand(k, 'lightning', x, y, tall, 0, 1, 0.04 * Math.sin(t * 70));
-    k.decals.put(DECAL.area, x, y, r * 1.8, r, 0, 0.36, 0, 1, 0.92, 0.55, 0.9 * (1 - t / 0.42));
-  }, delay);
-}
 /** Objet qui tombe du ciel en biais avec une traîne, puis éclate. */
 function meteor(fx: Effects, name: FxName, x: number, y: number, size: number, delay: number, r: number, spin: number, trail: FxName, fire: boolean): void {
   const fall = 0.5;
-  let done = false;
-  fx.play(fall + 0.02, (c, t) => {
+  fx.play(fall, (c, t) => {
     const p = clamp01(t / fall), q = 1 - p, h = q * 8, sx = -q * 3.2;
     const px = x + RIGHT.x * sx, py = y + RIGHT.y * sx;
     c.over.put(c.atlas.get(name), px, py, h + 0.3, size, size, spin ? t * spin : 0.9, 0, 1, 1, 1, 1);
     c.decals.put(DECAL.blot, x, y, r * (0.3 + 0.5 * p), r * (0.3 + 0.5 * p), 0, 0, 0, 0.17, 0.13, 0.09, 0.28 * p);
     if (Math.random() < c.dt * 45) { const e = fx.at(c, px, py, h + 0.3); e.size = size * 0.42; e.life = 0.4; e.grow = 0.5; e.floor = false; e.over = true; c.parts.emit(trail, 1); }
-    if (p >= 1 && !done) { done = true; fx.boom(c, x, y, r, fire); }
   }, delay);
+  fx.after(delay + fall, (c) => { fx.boom(c, x, y, r, fire); });
 }
-const scatter = (i: number, n: number, r: number, salt: number): [number, number] => {
-  const a = i * 2.39996 + salt, q = r * Math.sqrt((i + 0.35) / n);
-  return [Math.cos(a) * q, Math.sin(a) * q];
-};
-function burst(c: Ctx, fx: Effects, name: FxName, x: number, y: number, r: number, n: number, size: number, up: number, gravity: number, life = 1): void {
-  const e = fx.at(c, x, y, 0.25);
-  e.spread = r * 0.7; e.speed = r * 0.5; e.up = up; e.upVar = up * 0.4; e.gravity = gravity; e.size = size * 1.35; e.life = life; e.spin = 4; e.floor = gravity > 0;
-  c.parts.emit(name, n);
-}
-
 const CASTS: Record<SpellId, Cast> = {
   human_heal: (c, fx, x, y, r) => { fx.rays(x, y, r, 10, 1.1, GREEN); burst(c, fx, 'plus', x, y, r, 14, 0.3, 1.5, 0, 1.2); burst(c, fx, 'heart', x, y, r, 5, 0.34, 1.7, 0, 1.3); },
   human_eye: (_c, fx, x, y, r) => {
@@ -99,8 +74,8 @@ const CASTS: Record<SpellId, Cast> = {
     for (let i = 0; i < 5; i++) fx.play(0.34, (k, t) => {
       const [a, b] = scatter(i, 5, s, 2), p = t / 0.34;
       k.world.put(k.atlas.get('hammer'), x + a + 0.8, y + b + 0.8, 1.1, 0.75, 0.75, -0.9 + easeOutBounce(clamp01(p * 1.6)) * 1.5, 2, 1, 1, 1, 1);
-      if (t < 0.02) { const e = fx.at(k, x + a + 0.8, y + b + 0.8, 0.9); e.speed = 1.6; e.up = 2.4; e.gravity = 8; e.size = 0.2; e.life = 0.6; e.bias = 2; k.parts.emit('spark', 4); }
     }, i * 0.16);
+    for (let i = 0; i < 5; i++) fx.after(i * 0.16, (k) => { const [a, b] = scatter(i, 5, s, 2), e = fx.at(k, x + a + 0.8, y + b + 0.8, 0.9); e.speed = 1.6; e.up = 2.4; e.gravity = 8; e.size = 0.2; e.life = 0.6; e.bias = 2; k.parts.emit('spark', 4); });
     fx.rays(x, y, 2.4, 8, 1.1, GOLD_COLOR); fx.word(c, 'clang', x, y, 2.6, 0.9, true);
   },
   dwarf_stoneskin: (c, fx, x, y, r) => { fx.spiral('rock', x, y, r * 0.8, 9, 1.2, 0.4, 1.2, 0.9); fx.shock(c, x, y, r, EARTH, 0.55); fx.play(1, (k, t) => { const s = 1.7 * easeOutBack(clamp01(t / 0.25)) * clamp01((1 - t) * 5); k.over.put(k.atlas.get('shield'), x, y, 1.6, s, s, 0, 0, 1, 1, 1, 1); }); },
@@ -154,7 +129,7 @@ const SPECIAL: Partial<Record<AbilityId, FxName>> = {
 
 export function useAbility(c: Ctx, fx: Effects, id: AbilityId, src: EntityId, x: number, y: number, radius: number): void {
   const def = ABILITIES[id];
-  if (!def) return;
+  if (!def || useLegend(c, fx, id, src, x, y, radius)) return;
   const u = c.sim.unit(src), e = def.effect, art = SPECIAL[id], r = Math.max(0.9, radius);
   switch (e.k) {
     case 'damage':

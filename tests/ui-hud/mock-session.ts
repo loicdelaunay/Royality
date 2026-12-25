@@ -111,7 +111,7 @@ export function mockView(container: HTMLElement, session: GameSession): GameView
       centerOn(x: number, y: number) { cam.x = x; cam.y = y; },
       footprint() { return [toGround(0, 0), toGround(w, 0), toGround(w, h), toGround(0, h)].map((p): [number, number] => [p.x, p.y]); },
     },
-    setGhost(v) { ghost = v; }, setAim(v) { aim = v; }, setSelection(id) { sel = id; }, setHover() { /* sans effet ici */ }, setQuality() { /* sans effet ici */ },
+    setGhost(v) { ghost = v; }, setAim(v) { aim = v; }, setSelection(id) { sel = id; }, setHover() { /* sans effet ici */ }, setQuality() { /* sans effet ici */ }, setResolution() { /* sans effet ici */ }, pixels: { w: 1280, h: 720 },
     dispose() { cv.remove(); },
   };
   view.resize();

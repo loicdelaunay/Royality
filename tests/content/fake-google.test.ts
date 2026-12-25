@@ -121,11 +121,12 @@ describe('génération (faux Google)', () => {
     const len = (id: string): number => Number(new RegExp(`${id}\\.mp3 : (\\d+) s`).exec(m.out)?.[1]);
     expect(len('menu')).toBeLessThan(6);
     expect(len('victory')).toBeGreaterThanOrEqual(len('menu'));
-    const v = await tool('voices.ts', 'run', '--only', 'dwarf/palaceAttacked_*,elf/gift_1');
+    const v = await tool('voices.ts', 'run', '--only', 'dwarf/palaceAttacked_*,elf/gift_1,campaign/m04.scribe.*');
     expect(v.code, v.out).toBe(0);
     const index = JSON.parse(readFileSync(`${dir}/out/voice/index.json`, 'utf8')) as unknown;
     // elf/gift_1 seul ne compte pas : sans la réplique 0, le jeu ne saurait pas laquelle manque.
-    expect(index).toEqual({ version: 1, lang: 'fr', lines: { human: {}, elf: {}, dwarf: { palaceAttacked: 3 }, undead: {} } });
+    expect(index).toEqual({ version: 1, lang: 'fr', lines: { human: {}, elf: {}, dwarf: { palaceAttacked: 3 }, undead: {} }, campaign: ['m04.scribe.0'] });
+    expect(existsSync(`${dir}/out/voice/campaign/m04.scribe.0.mp3`)).toBe(true);
     const say = calls.find((c) => c.url.endsWith('gemini-3.8-flash-tts:generateContent') && JSON.stringify(c.json).includes('Algenib'))!;
     expect(say.json).toMatchObject({ contents: [{ parts: [{ speechMetadata: { style: 'gruff, hearty, loud, panicked, urgent' } }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { voice: 'Algenib' } } } });
     expect(ledger().entries.filter((e) => e.kind === 'voice').every((e) => e.actual === (20 * 1 + 100 * 18) / 1e6)).toBe(true);

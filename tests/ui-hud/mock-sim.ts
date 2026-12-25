@@ -1,8 +1,8 @@
 /** Simulation factice, conforme à ISim : assez vivante pour remplir tous les panneaux, sans aucune règle fine. */
 import type { ISim, Verdict } from '../../src/sim/api.ts';
-import { BUILDINGS, RESEARCH, RULES, SPELLS, UNITS, buildingId } from '../../src/sim/content/index.ts';
+import { ADDITIVE_MODS, BUILDINGS, DOCTRINES, ITEMS, RESEARCH, RULES, SPELLS, UNITS, buildingId } from '../../src/sim/content/index.ts';
 import type {
-  Activity, Building, BuildingRole, Command, Flag, HeroData, MapData, MatchConfig, PlayerState, RaceId, SimEvent, SimState, Slot, Unit,
+  Activity, Building, BuildingRole, Command, Drop, Flag, HeroData, ItemId, MapData, Mod, ModKey, Quest, QuestKind, MatchConfig, PlayerState, RaceId, SimEvent, SimState, Slot, Unit,
 } from '../../src/sim/types.ts';
 
 const OK: Verdict = { ok: true };
@@ -45,12 +45,12 @@ export class MockSim implements ISim {
     this.vis = new Uint8Array(this.map.w * this.map.h);
     const players = config.players.map((p): PlayerState => ({
       slot: p.slot, name: p.name, race: p.race, color: p.color, team: p.team, bot: p.bot, botMemory: {}, gold: config.options.startGold, alive: true, eliminatedAt: -1,
-      palace: 0, research: [], spellReady: {}, dead: [],
+      palace: 0, research: [], doctrines: [], edict: null, relics: [], royalQuest: null, royalsDone: 0, royalAt: 0, spellReady: {}, dead: [],
       stats: { goldEarned: 0, goldSpent: 0, heroesRecruited: 0, heroesLost: 0, unitsKilled: 0, buildingsBuilt: 0, buildingsLost: 0, buildingsRazed: 0, flagsPaid: 0, spellsCast: 0, timeline: [] },
     }));
     this.state = {
       version: 1, tick: 0, nextId: 1, rng: { a: 1, b: 2, c: 3, d: 4 } as unknown as SimState['rng'], config, players, buildings: [], units: [], flags: [], projectiles: [], zones: [],
-      corpses: [], explored: {}, winner: -1,
+      drops: [], quests: [], nextQuestAt: 0, itemsSeen: [], scenario: null, corpses: [], explored: {}, winner: -1,
     };
     const m = this.map;
     const spots = [m.starts[0]!, m.starts[1]!, { x: 24, y: m.h - 8 }, { x: 40, y: 40 }, { x: 50, y: 50 }, { x: 10, y: 10 }];
@@ -87,9 +87,20 @@ export class MockSim implements ISim {
     this.state.flags.push(f);
     return f;
   }
+  addDrop(item: ItemId, x: number, y: number, last: Slot): Drop {
+    const d: Drop = { id: this.state.nextId++, item, x, y, at: this.state.tick, last };
+    this.state.drops.push(d);
+    return d;
+  }
+  addQuest(kind: QuestKind, item: ItemId, x: number, y: number, score: number[]): Quest {
+    const target = kind === 'beast' ? this.addUnit(-1, 'leg_boar', x, y, 'wander') : this.addBuilding(-1, 'quest', x - 1, y - 1, `quest_${kind}`);
+    const q: Quest = { id: this.state.nextId++, kind, item, x, y, target: target.id, bornAt: this.state.tick, until: this.state.tick + RULES.questLifeTicks, score };
+    this.state.quests.push(q);
+    return q;
+  }
   emit(e: SimEvent): void { this.events.push(e); }
 
-  private reveal(): void {
+  reveal(): void {
     for (const e of [...this.state.buildings.filter((b) => b.owner === 0), ...this.state.units.filter((u) => u.owner === 0)]) {
       for (let dy = -10; dy <= 10; dy++) for (let dx = -10; dx <= 10; dx++) {
         const x = Math.floor(e.x) + dx, y = Math.floor(e.y) + dy;
@@ -105,6 +116,7 @@ export class MockSim implements ISim {
     for (const { slot, cmd } of cmds) this.apply(slot, cmd);
     for (const p of st.players) if (p.alive) {
       p.gold += 0.25; p.stats.goldEarned += 0.25;
+      if (p.edict && --p.edict.ticksLeft <= 0) { p.doctrines.push(p.edict.id); this.emit({ t: 'edictDone', slot: p.slot, id: p.edict.id }); this.alert(p.slot, 'edictDone', -1, -1, p.edict.id); p.edict = null; }
       if (st.tick % 300 === 0) p.stats.timeline.push([Math.round(p.stats.goldEarned), this.power(p.slot)]);
     }
     for (const u of st.units) {
@@ -112,6 +124,8 @@ export class MockSim implements ISim {
       if (u.activity === 'idle' || u.activity === 'fight') continue;
       u.x += Math.sin(st.tick / 40 + u.id) * 0.06; u.y += Math.cos(st.tick / 37 + u.id * 2) * 0.06;
     }
+    for (const q of st.quests) if (q.score[0]! > 0) q.score[0]!++;
+    for (const u of st.units) for (const c of u.hero?.extraCd ?? []) c[1] = Math.max(0, c[1] - 1);
     for (const b of st.buildings) {
       const def = BUILDINGS[b.type]!;
       if (b.progress < 1) {
@@ -150,6 +164,17 @@ export class MockSim implements ISim {
       case 'cast': { if (reject(this.canCastAt(slot, c.spell, c.x, c.y, c.target))) return; const s = SPELLS[c.spell]!; pay(s.cost); p.spellReady[c.spell] = this.state.tick + s.cooldown; p.stats.spellsCast++; this.emit({ t: 'spell', slot, spell: c.spell, x: c.x, y: c.y, radius: s.radius }); return; }
       case 'gift': { if (p.gold < c.gold) { reject(no('gold')); return; } p.gold -= c.gold; this.state.players[c.to]!.gold += c.gold; this.emit({ t: 'gift', from: slot, to: c.to, gold: c.gold }); return; }
       case 'resurrect': { const palace = this.building(p.palace); if (palace && !reject(this.canResurrect(slot, c.hero))) palace.queue.push({ kind: 'resurrect', what: String(c.hero), ticksLeft: 250, ticksTotal: 250, paid: this.resurrectCost() }); return; }
+      case 'edict': { if (reject(this.canEdict(slot, c.id))) return; const d = DOCTRINES[c.id]!; pay(d.cost); p.edict = { id: c.id, ticksLeft: d.ticks, ticksTotal: d.ticks, paid: d.cost }; return; }
+      case 'edictCancel': { p.gold += p.edict?.paid ?? 0; p.edict = null; return; }
+      case 'giveItem': {
+        if (reject(this.canGive(slot, c.item, c.hero))) return;
+        const h = this.unit(c.hero)!.hero!, ability = ITEMS[c.item]!.ability;
+        p.relics.splice(p.relics.indexOf(c.item), 1);
+        if (h.item) p.relics.push(h.item);
+        h.item = c.item; h.extraCd = ability ? [[ability, 80]] : [];
+        this.emit({ t: 'itemGiven', slot, item: c.item, hero: c.hero });
+        return;
+      }
       case 'ping': this.emit({ t: 'ping', slot, x: c.x, y: c.y }); return;
       case 'surrender': this.eliminate(slot); return;
       case 'setBot': p.bot = c.bot; return;
@@ -241,6 +266,43 @@ export class MockSim implements ISim {
     return this.player(slot).gold < this.resurrectCost() ? no('gold') : OK;
   }
   resurrectCost(): number { return 175; }
+  canEdict(slot: Slot, id: string): Verdict {
+    const d = DOCTRINES[id], p = this.player(slot), has = (alt: string, row: number): boolean => p.doctrines.includes(`${d!.race}_${d!.branch}${row}${alt}`);
+    if (!d || d.race !== p.race || p.doctrines.includes(id)) return no('invalid');
+    if (p.edict) return no('queueFull');
+    if (this.palaceLevel(slot) < d.palace || (d.row === 2 && !has('', 1)) || (d.row === 3 && !has('a', 2) && !has('b', 2))) return no('requirement');
+    if (d.row === 2 && has(d.alt === 'a' ? 'b' : 'a', 2)) return no('limit');
+    if (d.row === 3 && p.doctrines.some((o) => DOCTRINES[o]!.row === 3)) return no('limit');
+    return p.gold < d.cost ? no('gold') : OK;
+  }
+  canGive(slot: Slot, item: string, hero: number): Verdict {
+    if (!this.player(slot).relics.includes(item)) return no('invalid');
+    const u = this.unit(hero);
+    return u?.hero && u.owner === slot ? OK : no('target');
+  }
+  private fold(mods: readonly Mod[], k: ModKey, who?: string): number {
+    const sum = ADDITIVE_MODS.has(k);
+    return mods.filter((m) => m.k === k && (!m.who || (who !== undefined && m.who.includes(who)))).reduce((n, m) => (sum ? n + m.v : n * (1 + m.v)), sum ? 0 : 1);
+  }
+  private modsOf(slot: Slot): readonly Mod[] { return slot < 0 ? [] : this.player(slot).doctrines.flatMap((d) => DOCTRINES[d]!.mods); }
+  priceOf(slot: Slot, what: 'build' | 'upgrade' | 'recruit' | 'spell', id: string, level = 1): number {
+    const base = what === 'build' ? BUILDINGS[id]!.cost : what === 'upgrade' ? BUILDINGS[id]!.upgrades[level - 1]?.cost ?? 0 : what === 'recruit' ? UNITS[id]!.cost ?? 0 : SPELLS[id]!.cost;
+    const k: ModKey = what === 'recruit' ? 'recruitCost' : what === 'spell' ? 'spellCost' : 'buildCost';
+    return Math.round(base * this.realmMod(slot, k, what === 'recruit' ? id : BUILDINGS[id]?.role));
+  }
+  realmMod(slot: Slot, k: ModKey, who?: string): number { return this.fold(this.modsOf(slot), k, who); }
+  heroMod(id: number, k: ModKey): number {
+    const u = this.unit(id)!;
+    return this.fold([...this.modsOf(u.owner), ...(u.hero?.item ? ITEMS[u.hero.item]!.mods : [])], k, u.type);
+  }
+  heroAbilities(id: number): readonly string[] {
+    const u = this.unit(id)!, item = u.hero?.item ? ITEMS[u.hero.item]?.ability : null;
+    return [...UNITS[u.type]!.abilities, ...this.modsOf(u.owner).filter((m) => m.ability && m.who?.includes(u.type)).map((m) => m.ability!), ...(item ? [item] : [])];
+  }
+  royalProgress(slot: Slot): { have: number; need: number } | null {
+    const q = this.player(slot).royalQuest;
+    return q && { have: q.base, need: q.need };
+  }
   sanctumLevel(slot: Slot): number { return this.state.buildings.find((b) => b.owner === slot && b.type.endsWith('_sanctum') && b.progress === 1)?.level ?? 0; }
   palaceLevel(slot: Slot): number { return this.building(this.player(slot).palace)?.level ?? 0; }
   guildRoster(id: number): { heroes: Unit[]; queued: number; dead: number; capacity: number } {

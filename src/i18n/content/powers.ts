@@ -2,10 +2,10 @@
 import { ABILITIES } from '../../sim/content/units.ts';
 import { SHOP, SPELLS } from '../../sim/content/spells.ts';
 import { TICKS_PER_SECOND } from '../../sim/types.ts';
-import { cards, merge, type Card, type Vars } from './kit.ts';
+import { cards, fill, merge, type Card, type Pair, type Vars } from './kit.ts';
 
 /** Aplatis les champs numériques d'un effet en variables de texte (durées en secondes, magnitudes en %). */
-function effectVars(effect: object, radius: number): Vars {
+export function effectVars(effect: object, radius: number): Vars {
   const v: Vars = { r: radius };
   for (const [k, val] of Object.entries(effect)) if (typeof val === 'number') v[k] = val;
   if (typeof v['radius'] === 'number' && v['radius'] > 0) v['r'] = v['radius'];
@@ -19,7 +19,7 @@ function effectVars(effect: object, radius: number): Vars {
   return v;
 }
 const spellVars = (id: string): Vars => { const s = SPELLS[id]; return s ? effectVars(s.effect, s.radius) : {}; };
-const abilityVars = (id: string): Vars => { const a = ABILITIES[id]; return a ? { ...effectVars(a.effect, a.range), range: a.range } : {}; };
+export const abilityVars = (id: string): Vars => { const a = ABILITIES[id]; return a ? { ...effectVars(a.effect, a.range), range: a.range, cd: a.cooldown / TICKS_PER_SECOND } : {}; };
 
 const spellCards: Record<string, Card> = {
   human_heal: ['Pansement royal', 'Royal Bandage',
@@ -158,9 +158,34 @@ const abilityCards: Record<string, Card> = {
   hex: ['Guigne', 'Jinx', 'Les ennemis visés infligent {pct} % de dégâts en moins pendant {s} s.', 'Targeted enemies deal {pct}% less damage for {s} s.'],
   web: ['Toile collante', 'Sticky Web', 'Immobilise un ennemi pendant {s} s.', 'Roots an enemy for {s} s.'],
   ground_slam: ['Coup de poing au sol', 'Ground Slam', '{amount} dégâts aux ennemis à {r} cases à la ronde.', '{amount} damage to enemies within {r} tiles.'],
+  // ── Apprises par un édit
+  miracle: ['Miracle homologué', 'Certified Miracle', 'Rend {amount} PV à tous les alliés à {r} cases à la ronde. Tampon du Ciel à l\'appui.', 'Restores {amount} HP to all allies within {r} tiles. Stamped by Heaven itself.'],
+  leaf_storm: ['Tempête de feuilles', 'Leaf Storm', '{amount} dégâts à tous les ennemis à {r} cases à la ronde. Prévoir un râteau.', '{amount} damage to all enemies within {r} tiles. Bring a rake.'],
+  stone_heart: ['Cœur de pierre', 'Heart of Stone', 'Les alliés à {r} cases à la ronde subissent {pct} % de dégâts en moins pendant {s} s.', 'Allies within {r} tiles take {pct}% less damage for {s} s.'],
+  raise_many: ['Convocation collective', 'Group Summons', 'Relève {count} squelettes d\'un coup pendant {s} s. Présence obligatoire.', 'Raises {count} skeletons at once for {s} s. Attendance is mandatory.'],
+  // ── Données par un objet légendaire
+  storm_call: ['Appel de l\'orage', 'Storm Call', 'La foudre frappe un groupe : {amount} dégâts magiques dans un rayon de {r} cases.', 'Lightning strikes a group: {amount} magic damage within {r} tiles.'],
+  titan_blow: ['Coup du titan', 'Titan\'s Blow', '{amount} dégâts de siège à un bâtiment. Le mur porteur ne porte plus rien.', '{amount} siege damage to a building. That wall was load-bearing.'],
+  league_leap: ['Sept lieues d\'un bond', 'Seven-League Leap', 'Bondit sur un ennemi jusqu\'à {range} cases : {amount} dégâts et {s} s d\'étourdissement.', 'Leaps at an enemy up to {range} tiles away: {amount} damage and a {s} s stun.'],
+  mirror_wall: ['Mur de miroirs', 'Wall of Mirrors', 'Les alliés à {r} cases à la ronde subissent {pct} % de dégâts en moins pendant {s} s. L\'ennemi se recoiffe.', 'Allies within {r} tiles take {pct}% less damage for {s} s. The enemy fixes his hair.'],
+  spiral_call: ['Page perforée', 'Perforated Page', 'Arrache une page, et {count} squelettes en sortent pour {s} s.', 'Tears out a page, and {count} skeletons climb out of it for {s} s.'],
+  time_stop: ['Pause syndicale', 'Tea Break', 'Fige les ennemis à {r} cases à la ronde pendant {s} s. Eux aussi avaient besoin de souffler.', 'Freezes enemies within {r} tiles for {s} s. They needed a rest too.'],
+  hatch: ['Éclosion', 'Hatching', 'Appelle un dragonneau très motivé, qui combat pendant {s} s.', 'Calls a highly motivated dragon whelp, who fights for {s} s.'],
+  kings_call: ['Appel des rois', 'Call of the Kings', 'Les alliés à {r} cases à la ronde infligent +{pct} % de dégâts pendant {s} s.', 'Allies within {r} tiles deal +{pct}% damage for {s} s.'],
+  fang_drain: ['Petite gorgée', 'Just a Sip', 'Vole {amount} PV à l\'ennemi. Il paraît que ça ne fait mal qu\'à l\'autre.', 'Steals {amount} HP from the enemy. It only hurts the other person.'],
+  avalanche: ['Coup de cor', 'Horn Blast', 'Fait fuir les ennemis à {r} cases à la ronde pendant {s} s. Ils croient tous à une avalanche.', 'Sends enemies within {r} tiles running for {s} s. They all think it is an avalanche.'],
+  // ── Encre et bêtes légendaires
+  ink_spit: ['Crachat d\'encre', 'Ink Spit', 'Les ennemis visés infligent {pct} % de dégâts en moins pendant {s} s. Au lavage, ça ne part pas.', 'Targeted enemies deal {pct}% less damage for {s} s. It does not wash out.'],
+  ink_wave: ['Bavure', 'Smudge', '{amount} dégâts magiques aux ennemis à {r} cases à la ronde.', '{amount} magic damage to enemies within {r} tiles.'],
+  beast_roar: ['Cri légendaire', 'Legendary Cry', 'Fait fuir les ennemis à {r} cases à la ronde pendant {s} s.', 'Sends enemies within {r} tiles running for {s} s.'],
   fire_breath: ['Haleine de dragon', 'Dragon Breath', '{amount} dégâts magiques dans un rayon de {r} cases. La menthe n\'y peut rien.', '{amount} magic damage within {r} tiles. Mints will not help.'],
 };
 
+/** Nom et effet chiffré d'une capacité, pour les textes qui la citent (édits). */
+export function abilityText(id: string): { name: Pair; desc: Pair } {
+  const c = abilityCards[id], v = abilityVars(id);
+  return c ? { name: [c[0], c[1]], desc: [fill(c[2], v, true), fill(c[3], v, false)] } : { name: [id, id], desc: ['', ''] };
+}
 export const powers = merge(
   cards('spell', spellCards, spellVars),
   cards('research', researchCards),

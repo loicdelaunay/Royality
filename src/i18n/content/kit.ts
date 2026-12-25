@@ -17,14 +17,14 @@ export const typoFr = (s: string): string => common(s)
   .replace(/ ([;:!?»])/g, `${NBSP}$1`)
   .replace(/« /g, `«${NBSP}`)
   .replace(/\b([01],\d+) cases\b/g, '$1 case')
-  .replace(/(\d) (%|PV|or\b|s\b|cases?\b)/g, `$1${NBSP}$2`);
+  .replace(/([\d}]) (%|PV|or\b|s\b|cases?\b)/g, `$1${NBSP}$2`);
 export const typoEn = common;
 
 const number = (n: number, fr: boolean): string => {
   const s = String(Math.round(n * 100) / 100);
   return fr ? s.replace('.', ',') : s;
 };
-const fill = (s: string, vars: Vars, fr: boolean): string => s.replace(/\{(\w+)\}/g, (m, k: string) => {
+export const fill = (s: string, vars: Vars, fr: boolean): string => s.replace(/\{(\w+)\}/g, (m, k: string) => {
   const v = vars[k];
   return v === undefined ? m : typeof v === 'number' ? number(v, fr) : v;
 });

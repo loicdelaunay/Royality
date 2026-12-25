@@ -49,6 +49,9 @@ export function parseCommand(v: unknown, system: boolean): Command | null {
     case 'flag': return oneOf(v.kind, FLAGS) && x !== null && y !== null && target !== null && gold !== null ? { t: 'flag', kind: v.kind, x, y, target, gold } : null;
     case 'flagAdd': return id !== null && gold !== null ? { t: 'flagAdd', id, gold } : null;
     case 'gift': return isInt(v.to, 0, MAX_PLAYERS - 1) && gold !== null ? { t: 'gift', to: v.to, gold } : null;
+    case 'edict': return isId(v.id) ? { t: 'edict', id: v.id } : null;
+    case 'edictCancel': return { t: 'edictCancel' };
+    case 'giveItem': return isId(v.item) && isInt(v.hero, 0, MAX_ID) ? { t: 'giveItem', item: v.item, hero: v.hero } : null;
     case 'ping': return x !== null && y !== null ? { t: 'ping', x, y } : null;
     case 'surrender': return { t: 'surrender' };
     case 'setBot': {
@@ -85,7 +88,8 @@ const startsOf = (m: MapSpec): number => (m.kind === 'random' ? m.players : FIXE
 const startsFit = (map: MapSpec, starts: readonly number[]): boolean => new Set(starts).size === starts.length && starts.every((s) => s < startsOf(map));
 export function parseOptions(v: unknown): MatchOptions | null {
   if (!isObj(v) || !isInt(v.startGold, 0, 100_000) || !oneOf(v.monsters, ['low', 'normal', 'high']) || typeof v.fog !== 'boolean') return null;
-  return { startGold: v.startGold, monsters: v.monsters, fog: v.fog };
+  if (v.legends !== undefined && typeof v.legends !== 'boolean') return null;
+  return { startGold: v.startGold, monsters: v.monsters, fog: v.fog, ...(typeof v.legends === 'boolean' ? { legends: v.legends } : {}) };
 }
 const isColor = (v: unknown): v is number => isInt(v, 0, PLAYER_COLORS.length - 1);
 
@@ -95,6 +99,7 @@ function parsePlayer(v: unknown, slot: number): PlayerConfig | null {
   if (v.bot !== null && !bot) return null;
   return { slot, name: cleanName(v.name) || `#${slot + 1}`, race: v.race, color: v.color, team: v.team, start: v.start, bot };
 }
+/** La campagne est solo : une mission reçue par le réseau est ignorée, et `parseMap` refuse déjà ses cartes. */
 export function parseConfig(v: unknown): MatchConfig | null {
   if (!isObj(v) || !isInt(v.seed, 0, 0xffffffff) || !Array.isArray(v.players) || v.players.length < 2 || v.players.length > MAX_PLAYERS) return null;
   const map = parseMap(v.map), options = parseOptions(v.options);

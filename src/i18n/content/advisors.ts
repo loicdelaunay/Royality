@@ -100,6 +100,31 @@ const human: AdvisorScript = {
     ['Pas assez d\'or ! Il nous reste un bouton et une noisette.', 'Not enough gold! We have one button and a hazelnut left.'],
     ['Nos finances refusent, Majesté. Poliment.', 'Our finances decline, Majesty. Politely.'],
   ],
+  edictDone: [
+    ['L\'édit est proclamé, Majesté ! J\'ai lu les petites lignes. Tout haut. Deux heures.', 'The edict is proclaimed, Majesty! I read out the fine print. All two hours of it.'],
+    ['Loi nouvelle, Majesté ! Le peuple applaudit. Je crois qu\'il croyait à une fête.', 'A new law, Majesty! The people are clapping. I think they expected a party.'],
+    ['C\'est signé, scellé, et presque sans tache de confiture !', 'It is signed, sealed, and almost free of jam stains!'],
+  ],
+  itemGained: [
+    ['Un objet légendaire au trésor ! Confiez-le à un héros, avant que je l\'essaie.', 'A legendary object in our treasury! Give it to a hero, before I try it on.'],
+    ['Une relique, Majesté ! Choisissez son porteur. Propre de préférence.', 'A relic, Majesty! Choose who shall bear it. Someone clean, preferably.'],
+    ['Quelle merveille ! Il lui faut un héros, ou à défaut une vitrine.', 'What a marvel! It needs a hero or, failing that, a display case.'],
+  ],
+  itemDropped: [
+    ['Notre relique est à terre, Majesté ! Et personne n\'a passé le balai !', 'Our relic is on the ground, Majesty! And nobody has swept there!'],
+    ['Le porteur est tombé, l\'objet aussi ! Vite, avant l\'ennemi !', 'The bearer has fallen, and so has the relic! Quick, before the enemy gets it!'],
+    ['Un trésor traîne par terre ! Ma nourrice en serait malade !', 'A treasure is lying on the floor! My old nanny would be ill!'],
+  ],
+  questStarted: [
+    ['Une relique est à gagner, Majesté ! Une petite prime motiverait nos braves.', 'A relic is up for grabs, Majesty! A small bounty would inspire our heroes.'],
+    ['On signale une légende sur la carte ! Nos voisins ont sûrement lu la même affiche.', 'A legend has appeared on the map! Our neighbours surely read the same poster.'],
+    ['Un défi, Majesté ! Le premier arrivé gagne. Le second écrit une lettre polie.', 'A challenge, Majesty! First come wins. Second writes a polite letter.'],
+  ],
+  questLost: [
+    ['La relique nous échappe, Majesté. J\'avais déjà fait graver l\'étiquette.', 'The relic has slipped away, Majesty. I had already engraved the label.'],
+    ['Trop tard ! Je propose de dire que nous n\'en voulions pas.', 'Too late! I suggest we say that we never wanted it.'],
+    ['Perdu, Majesté. Restons dignes. Je boude en privé.', 'Lost, Majesty. Let us stay dignified. I shall sulk in private.'],
+  ],
 };
 
 /** Grande intendante sylvestre : lasse, lyrique, légèrement au-dessus de tout cela. */
@@ -193,6 +218,31 @@ const elf: AdvisorScript = {
     ['Pas assez d\'or, Votre Splendeur. Les feuilles mortes ne comptent pas.', 'Not enough gold, Your Splendour. Dead leaves do not count.'],
     ['Nos coffres sont vides. C\'est très épuré.', 'Our coffers are empty. Very minimalist.'],
     ['Il nous manque de l\'or. J\'en soupire.', 'We lack gold. I am sighing about it.'],
+  ],
+  edictDone: [
+    ['L\'édit est proclamé. Les oiseaux l\'ont déjà mis en musique.', 'The edict is proclaimed. The birds have already set it to music.'],
+    ['Voilà qui est décidé, Votre Splendeur. La forêt approuve, en bruissant un peu.', 'It is decided, Your Splendour. The forest approves, with a little rustling.'],
+    ['Une loi de plus. Calligraphiée, bien sûr. Le reste n\'est que détail.', 'One more law. In calligraphy, of course. The rest is mere detail.'],
+  ],
+  itemGained: [
+    ['Un objet légendaire, Votre Splendeur. Confiez-le à quelqu\'un qui se tient droit.', 'A legendary object, Your Splendour. Give it to someone with good posture.'],
+    ['Une relique est au trésor. Un héros la porterait mieux que cette étagère.', 'A relic is in the treasury. A hero would wear it better than that shelf.'],
+    ['Quelle belle pièce. Choisissez son porteur, et choisissez ses vêtements avec.', 'What a fine piece. Choose its bearer, and choose an outfit to match.'],
+  ],
+  itemDropped: [
+    ['Notre relique gît dans l\'herbe. L\'herbe est flattée, moi non.', 'Our relic lies in the grass. The grass is flattered. I am not.'],
+    ['Le porteur est tombé, l\'objet aussi. Ramassons au moins l\'objet.', 'The bearer has fallen, and the relic with him. Let us at least pick up the relic.'],
+    ['Une merveille à terre, Votre Splendeur ! À la portée du premier rustre venu !', 'A marvel on the ground, Your Splendour! Within reach of any passing oaf!'],
+  ],
+  questStarted: [
+    ['Une légende s\'éveille au loin, Votre Splendeur. Envoyons quelqu\'un d\'élégant.', 'A legend stirs in the distance, Your Splendour. Let us send someone elegant.'],
+    ['Une relique attend un vainqueur. Je n\'aime pas courir, mais les autres courent déjà.', 'A relic awaits a winner. I dislike running, but the others are running already.'],
+    ['Le vent murmure le mot « trésor ». Une prime l\'aiderait à parler plus fort.', 'The wind is whispering “treasure”. A bounty would help it speak up.'],
+  ],
+  questLost: [
+    ['Trop tard, Votre Splendeur. Elle jurait avec nos rideaux, de toute façon.', 'Too late, Your Splendour. It clashed with our curtains anyway.'],
+    ['La relique est perdue. Je vais soupirer près d\'une fontaine.', 'The relic is lost. I shall go and sigh beside a fountain.'],
+    ['Elle nous échappe. Comme la jeunesse, mais en plus agaçant.', 'It slips away from us. Like youth, only more annoying.'],
   ],
 };
 
@@ -288,6 +338,31 @@ const dwarf: AdvisorScript = {
     ['Le coffre sonne creux. Ça me fend la barbe.', 'The chest sounds hollow. Breaks my beard, that does.'],
     ['Trop cher pour nous, chef. Je l\'ai dit doucement.', 'Too pricey for us, chief. I said it gently.'],
   ],
+  edictDone: [
+    ['C\'est gravé, chef ! Dans la pierre ! Pas question de changer d\'avis !', 'It\'s carved, chief! In stone! No changing your mind now!'],
+    ['Édit proclamé ! Les gars ont tapé du poing sur la table. La table a cédé.', 'Edict proclaimed! The lads banged on the table. The table gave in.'],
+    ['Nouvelle loi, chef ! Courte, solide, et qui tient debout toute seule.', 'New law, chief! Short, sturdy, and stands up by itself.'],
+  ],
+  itemGained: [
+    ['Du légendaire au coffre, chef ! Donnez ça à un héros, ça rouille, sinon !', 'Legendary stuff in the vault, chief! Give it to a hero or it\'ll rust!'],
+    ['Ça, c\'est de la belle ouvrage ! Reste à trouver des mains pour la tenir.', 'Now that is fine work! We just need a pair of hands to hold it.'],
+    ['Une relique, chef ! Je l\'ai pesée, mordue et rangée. À vous de choisir le porteur.', 'A relic, chief! I weighed it, bit it and shelved it. You pick who carries it.'],
+  ],
+  itemDropped: [
+    ['La relique est par terre, chef ! Ramassez ! RAMASSEZ !', 'The relic\'s on the ground, chief! Pick it up! PICK IT UP!'],
+    ['Le porteur est tombé ! L\'objet n\'a rien, j\'ai entendu le bon bruit.', 'The bearer\'s down! The relic\'s fine, I heard the right clang.'],
+    ['Du légendaire dans la boue ! Que quelqu\'un y aille, et avec un chiffon !', 'Legendary goods in the mud! Somebody get over there, and take a cloth!'],
+  ],
+  questStarted: [
+    ['Il y a une relique à prendre, chef ! Une prime, et les gars y sont déjà !', 'There\'s a relic to grab, chief! One bounty and the lads are halfway there!'],
+    ['Du légendaire en vue ! Et c\'est au premier qui cogne assez fort !', 'Legendary loot ahead! And it goes to whoever hits hardest!'],
+    ['Ça brille là-bas, chef. Ça brille cher. Faut y aller.', 'Something\'s shining over there, chief. Shining expensively. We should go.'],
+  ],
+  questLost: [
+    ['Raté, chef. La relique est partie. Je vais compter autre chose.', 'Missed it, chief. The relic\'s gone. I\'ll go and count something else.'],
+    ['Trop tard ! La prochaine fois, on part avant le deuxième tonneau.', 'Too late! Next time, we leave before the second barrel.'],
+    ['Perdu ! C\'était sûrement du plaqué. Sûrement. Laissez-moi seul.', 'Lost it! It was probably just gold plate. Probably. Leave me alone.'],
+  ],
 };
 
 /** Notaire des défunts : voix d'outre-tombe, vocabulaire de succession. */
@@ -381,6 +456,31 @@ const undead: AdvisorScript = {
     ['Fonds insuffisants, Feue Majesté. Le coffre est un cercueil vide.', 'Insufficient funds, Late Majesty. The chest is an empty coffin.'],
     ['Pas assez d\'or. Il faudrait que quelqu\'un meure.', 'Not enough gold. Someone would have to die.'],
     ['Le trésor est mort. Lui non plus ne se relève pas seul.', 'The treasury is dead. It will not rise on its own either.'],
+  ],
+  edictDone: [
+    ['L\'édit entre en vigueur, Feue Majesté. Il nous survivra, ce n\'est pas difficile.', 'The edict is in force, Late Majesty. It will outlive us, which is not hard.'],
+    ['Proclamé, enregistré, archivé. Les défunts n\'ont émis aucune objection.', 'Proclaimed, recorded, filed. The deceased have raised no objection.'],
+    ['Vos dernières volontés sont faites, Feue Majesté. En attendant les suivantes.', 'Your last wishes are done, Late Majesty. Until the next ones.'],
+  ],
+  itemGained: [
+    ['Un legs exceptionnel, Feue Majesté. Il manque le nom du bénéficiaire : un héros.', 'An exceptional bequest, Late Majesty. It only needs a beneficiary: a hero.'],
+    ['Une relique est au trésor. Son dernier porteur ne s\'est pas plaint. Il n\'a rien pu dire.', 'A relic is in the treasury. Its last bearer made no complaint. He could not.'],
+    ['Objet légendaire reçu. À confier à un héros, contre signature et sans garantie.', 'Legendary object received. Give it to a hero, against signature, without warranty.'],
+  ],
+  itemDropped: [
+    ['Le porteur est mort, sa relique est à terre. Succession ouverte. Dépêchons.', 'The bearer is dead, the relic is on the ground. The estate is open. Make haste.'],
+    ['Un bien sans maître traîne, Feue Majesté. J\'aimerais qu\'il ait un maître. Nous.', 'Unclaimed property is lying about, Late Majesty. I want it claimed. By us.'],
+    ['La relique est tombée. L\'ennemi n\'a pas qualité pour hériter.', 'The relic has fallen. The enemy is not entitled to inherit.'],
+  ],
+  questStarted: [
+    ['Une relique est mise en jeu, Feue Majesté. Je vois déjà venir des héritiers.', 'A relic is at stake, Late Majesty. I can already see heirs approaching.'],
+    ['On signale une légende. Je recommande une prime, et des volontaires déjà morts.', 'A legend has been reported. I advise a bounty, and volunteers who are already dead.'],
+    ['Un objet cherche un propriétaire. Soyons les premiers sur l\'acte.', 'An object seeks an owner. Let us be first on the deed.'],
+  ],
+  questLost: [
+    ['La relique nous échappe. Je classe l\'affaire. Au fond. Sous le caveau.', 'The relic has escaped us. Case closed. And buried. Under the vault.'],
+    ['Perdu, Feue Majesté. Nous avons l\'éternité pour nous en remettre.', 'Lost, Late Majesty. We have eternity to get over it.'],
+    ['Trop tard. C\'est un peu notre devise, à bien y réfléchir.', 'Too late. That is rather our motto, come to think of it.'],
   ],
 };
 

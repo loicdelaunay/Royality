@@ -131,6 +131,8 @@ function nextStep(r: Realm): Step | null {
       if (!r.ready(RESEARCH[step]!.role)) continue;
       return step;
     }
+    // Interdit par la mission : on tourne la page.
+    if (forbidden(r, step)) continue;
     const n = have.get(step) ?? 0;
     if (n > 0) { have.set(step, n - 1); continue; }
     if (step.startsWith('guild') && guildCount(r) >= r.prof.guilds) continue;
@@ -140,6 +142,7 @@ function nextStep(r: Realm): Step | null {
   }
   return null;
 }
+const forbidden = (r: Realm, role: string): boolean => r.state.scenario?.banned.includes(role) === true;
 const isStudy = (s: Step): s is 'potions' | 'weapon1' | 'armor1' => s === 'potions' || s === 'weapon1' || s === 'armor1';
 function opening(r: Realm, list: Wish[], step: Step): void {
   if (step === 'hero') return;
@@ -179,7 +182,7 @@ function nextGuild(r: Realm): BuildingRole | null {
   for (const g of r.plan.guilds) {
     const n = have.get(g) ?? 0;
     if (n > 0) { have.set(g, n - 1); continue; }
-    if (BUILDINGS[buildingId(r.me.race, g)]!.palace <= r.palace.level) return g;
+    if (BUILDINGS[buildingId(r.me.race, g)]!.palace <= r.palace.level && !forbidden(r, g)) return g;
   }
   return null;
 }

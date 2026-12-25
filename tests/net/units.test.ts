@@ -16,7 +16,7 @@ import { cleanCode, cleanText, joinCodeFromUrl } from '../../src/net/text.ts';
 import { pack, SnapshotFetcher, unpack } from '../../src/net/snapshot.ts';
 import { TurnLog } from '../../src/net/turnlog.ts';
 import { createLobby } from '../../src/game/lobby.ts';
-import { parseCommand, parseLobby, parsePeerMsg } from '../../src/net/validate.ts';
+import { parseCommand, parseConfig, parseLobby, parseOptions, parsePeerMsg } from '../../src/net/validate.ts';
 import { buildMap, FIXED_MAPS } from '../../src/sim/map/index.ts';
 import type { MapSpec, MatchConfig } from '../../src/sim/types.ts';
 import { loadTicket, saveTicket } from '../../src/net/storage.ts';
@@ -204,6 +204,20 @@ describe('contrôle des messages', () => {
       { t: 'gift', to: 1, gold: -5 }, { t: 'gift', to: 1, gold: 0.5 }, { t: 'flag', kind: 'party', x: 1, y: 1, target: 0, gold: 50 }, { t: 'cancel', id: 1 }, { t: '__proto__' }]) expect(parseCommand(bad, true)).toBeNull();
     expect(parseCommand({ t: 'setBot', bot: null }, false)).toBeNull();
     expect(parseCommand({ t: 'setBot', bot: { level: 9, temperament: 'balanced' } }, true)).toBeNull();
+  });
+  it('édits et objets légendaires', () => {
+    expect(parseCommand({ t: 'edict', id: 'human_war2a', x: 1 }, false)).toEqual({ t: 'edict', id: 'human_war2a' });
+    expect(parseCommand({ t: 'edictCancel', id: 4 }, false)).toEqual({ t: 'edictCancel' });
+    expect(parseCommand({ t: 'giveItem', item: 'dragon_egg', hero: 12, to: 3 }, false)).toEqual({ t: 'giveItem', item: 'dragon_egg', hero: 12 });
+    for (const bad of [{ t: 'edict', id: 4 }, { t: 'edict', id: 'a b' }, { t: 'edict' }, { t: 'giveItem', item: 'dragon_egg' }, { t: 'giveItem', item: {}, hero: 1 }, { t: 'giveItem', item: 'x', hero: -1 }, { t: 'giveItem', item: 'x', hero: 1.5 }]) expect(parseCommand(bad, true)).toBeNull();
+  });
+  it('option des légendes conservée, campagne écartée du réseau', () => {
+    const base = { startGold: 1500, monsters: 'normal', fog: true };
+    expect(parseOptions(base)).toEqual(base); expect(parseOptions({ ...base, legends: false })).toEqual({ ...base, legends: false }); expect(parseOptions({ ...base, legends: 'oui' })).toBeNull();
+    const players = [0, 1].map((slot) => ({ slot, name: `J${slot}`, race: 'elf', color: slot, team: slot, start: slot, bot: null }));
+    const config = { seed: 1, map: { kind: 'fixed', id: 'two_fords' }, options: base, players, scenario: { id: 'm01', difficulty: 'normal', relic: null } };
+    expect(parseConfig(config)).toEqual({ seed: 1, map: config.map, options: base, players });
+    expect(parseConfig({ ...config, map: { kind: 'scenario', id: 'm01' } })).toBeNull();
   });
   it('un tour contenant un ordre illisible est refusé en entier', () => {
     expect(parsePeerMsg({ t: 'turns', turns: [{ n: 1, cmds: [{ slot: 0, cmd: { t: 'zut' } }] }] })).toBeNull();

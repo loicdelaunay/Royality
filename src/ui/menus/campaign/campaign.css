@@ -13,7 +13,7 @@
   .camp { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(22rem, 31vw, 27rem); gap: var(--s5); padding-bottom: var(--s2); }
   /* La carte prend sa hauteur naturelle, l'étagère le reste. */
   .camp__left { min-height: 0; container-type: size; display: flex; flex-direction: column; gap: var(--s4); }
-  .camp__left > .atlas { flex: none; height: min(56.25cqw + var(--mark), 100cqh - 10.5rem); }
+  .camp__left > .atlas { flex: none; height: min(56.25cqw + var(--mark), 100cqh - 13rem); }
   /* La carte et ses deux signets, qui dépassent du haut de la feuille. */
   .atlas { --mark: 0px; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
   .atlas--marked { --mark: 2.9rem; grid-template-rows: var(--mark) minmax(0, 1fr); }
@@ -94,6 +94,13 @@
   .camp__shelf { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--s3) var(--s4) var(--s4); }
   .camp__shelf .shelf { flex: 1; align-content: space-evenly; }
   .camp__shelf .relic__icon { width: min(3.3rem, 9cqh); height: min(3.3rem, 9cqh); }
+  /* Écran de portable : une seule rangée d'objets, sans leurs noms (ils restent dans la fenêtre), et la carte y gagne. */
+  @container (max-height: 46rem) {
+    .camp__left > .atlas { height: min(56.25cqw + var(--mark), 100cqh - 8.4rem); }
+    .camp__shelf .shelf { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .camp__shelf .shelf__slot { justify-content: center; }
+    .camp__shelf .shelf__name { display: none; }
+  }
   .camp__shelf header { display: flex; align-items: baseline; gap: var(--s3); margin-bottom: var(--s2); color: var(--ink-2); }
   .camp__shelf h2 { font-size: var(--fs-l); color: var(--ink); }
   .shelf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s1); }

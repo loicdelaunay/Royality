@@ -6,6 +6,9 @@ import type { Pair } from '../../i18n/content/kit.ts';
 
 export interface Release { version: string; /** AAAA-MM-JJ */ date: string; notes: readonly Pair[] }
 export const CHANGELOG: readonly Release[] = [
+  { version: '0.4.1', date: '2026-12-26', notes: [
+    ['Le reliquaire de la campagne n\'est plus coupé en bas de l\'écran.', 'The campaign reliquary is no longer cut off at the bottom of the screen.'],
+  ] },
   { version: '0.4.0', date: '2026-12-26', notes: [
     ['Campagne, livre II : « La Page blanche », huit missions plus difficiles et un nouvel ennemi, à ouvrir en battant le Grand Pâté.', 'Campaign, Book II: “The Blank Page”, eight harder missions and a new enemy, unlocked by beating the Great Blot.'],
     ['Quatre monuments de fin de partie : palais au niveau 3 et un sommet de l\'arbre des édits suffisent à les bâtir.', 'Four late-game monuments: a level 3 palace and one summit of the edict tree are enough to build them.'],

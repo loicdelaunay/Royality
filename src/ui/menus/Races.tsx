@@ -2,7 +2,7 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
-import { ABILITIES, BUILD_MENU, BUILDINGS, HEROES_BY_RACE, ITEM_IDS, MASTERIES, MASTERY_LEVEL, SPELLS, SPELLS_BY_RACE, UNITS } from '../../sim/content/index.ts';
+import { ABILITIES, BUILD_MENU, BUILDINGS, HEROES_BY_RACE, ITEM_IDS, MASTERIES, MASTERY_LEVEL, SPELLS, SPELLS_BY_RACE, TITANS, UNITS } from '../../sim/content/index.ts';
 import { RACES, TICKS_PER_SECOND, type RaceId } from '../../sim/types.ts';
 import { Button, Icon, Panel, SpriteImg, TabPanel, Tabs } from '../kit/index.ts';
 import { readStore, writeStore } from '../store.ts';
@@ -121,7 +121,7 @@ function Realm({ race }: { race: RaceId }): JSX.Element {
         <TabPanel idBase="sec" value={section} class="tabbed__body">
           <Panel tight class="scroll gallery__cards" key={`${race}${section}`}>
             {section === 'edicts' ? <EdictGallery race={race} /> : <ul>
-              {section === 'heroes' && HEROES_BY_RACE[race].map((id) => <HeroCard key={id} id={id} />)}
+              {section === 'heroes' && [...HEROES_BY_RACE[race], TITANS[race]].map((id) => <HeroCard key={id} id={id} />)}
               {section === 'buildings' && ['palace' as const, ...BUILD_MENU].map((r) => <BuildingCard key={r} id={`${race}_${r}`} />)}
               {section === 'spells' && SPELLS_BY_RACE[race].map((id) => <SpellCard key={id} id={id} />)}
             </ul>}

@@ -2,11 +2,12 @@
 import type { ISim } from '../../src/sim/api.ts';
 import { scenarioMatch } from '../../src/sim/scenario/index.ts';
 import { spotOf } from '../../src/sim/scenario/maps/index.ts';
+import { TITANS } from '../../src/sim/content/index.ts';
 import { createSim } from '../../src/sim/sim.ts';
 import { destroyBuilding, killUnit } from '../../src/sim/systems/death.ts';
 import type { World } from '../../src/sim/systems/world.ts';
 import type { CampaignDifficulty, ItemId, ObjectiveStatus, ScenarioId, Unit } from '../../src/sim/types.ts';
-import { putBuilding, putHero, world } from '../sim/helpers.ts';
+import { putBuilding, putHero, putHeroType, world } from '../sim/helpers.ts';
 
 export class Walk {
   readonly sim: ISim;
@@ -41,6 +42,8 @@ export class Walk {
   at(seconds: number): this { return this.run(Math.max(0, seconds * 10 - this.sim.state.tick) + 1); }
   spot(name: string): { x: number; y: number } { return spotOf(this.id, name); }
   hero(x: number, y: number, slot = 0, level = 1): Unit { const u = putHero(this.sim, slot, 0, x, y, { level }); u.maxHp = u.hp = 5000; return u; }
+  /** Colosse du joueur, réveillé d'un claquement de doigts, et increvable. */
+  titan(): Unit { const s = this.sim.map.starts[0]!, u = putHeroType(this.sim, 0, TITANS[this.sim.player(0).race], s.x + 4, s.y + 5); u.maxHp = u.hp = 90000; return u; }
   build(role: 'guild1' | 'market' | 'post' | 'forge', dx: number, dy: number): void { const s = this.sim.map.starts[0]!; putBuilding(this.sim, 0, role, s.x + dx, s.y + dy); }
   actor(name: string): number { return this.sim.state.scenario!.actors[name] ?? 0; }
   raze(name: string, slot = 0): this { return this.razeId(this.actor(name), slot); }
@@ -71,10 +74,10 @@ function seal(k: Walk, name: string, slot: number): void {
   }
   k.w.dropUnit(u);
 }
-function escort(k: Walk, hurt: boolean): void {
+function escort(k: Walk, hurt: boolean, who = 'notary'): void {
   const s = k.sim.map.starts[0]!, pals = [0, 1, 2, 3].map((i) => k.hero(s.x + 4 + i, s.y + 5));
-  for (let i = 0; i < 6000 && k.winner === -1; i++) {
-    const u = k.sim.unit(k.actor('notary'));
+  for (let i = 0; i < 9000 && k.winner === -1; i++) {
+    const u = k.sim.unit(k.actor(who));
     if (!u) break;
     pals.forEach((h, j) => { h.hp = h.maxHp; if (i % 20 === 0) k.move(h, u.x + (j % 2 ? 2 : -2), u.y + (j < 2 ? 2 : -2)); });
     if (i % 10 === 0) k.purge();
@@ -122,6 +125,45 @@ export const CLEAN: Record<ScenarioId, Tour> = {
     }
   },
 };
+/** m17 : un héros prend une lettre et la rapporte. `die` : il tombe d'abord en route, un autre la ramasse. */
+function post(k: Walk, letter: string, die = false): void {
+  const p = k.spot(letter), s = k.sim.map.starts[0]!, bearer = `bearer.${letter}`;
+  k.hero(p.x, p.y); k.run(10);
+  if (die) {
+    k.move(k.sim.unit(k.actor(bearer))!, p.x, p.y + 9); k.run(3); k.slay(bearer, -1).run(8);
+    const d = k.sim.state.drops.find((o) => o.item === letter)!;
+    k.hero(d.x, d.y); k.run(10);
+  }
+  k.move(k.sim.unit(k.actor(bearer))!, s.x + 5, s.y); k.run(30);
+}
+/** m20 : l'user jusqu'au bout, retraite après retraite. */
+function rubOut(k: Walk): void {
+  for (let i = 0; i < 238; i++) { k.purge(); k.run(10); }
+  k.at(241);
+  for (const f of [0.6, 0.3]) {
+    const u = k.sim.unit(k.actor('boss'))!;
+    u.hp = u.maxHp * f; k.run(10);
+    for (const n of ['leak0', 'leak1', 'leak2']) k.raze(n);
+    k.run(10);
+  }
+  k.slay('boss'); k.run(20);
+}
+/** Livre II. */
+Object.assign(CLEAN, {
+  m13: (k) => { k.at(131); k.purge(); k.raze('west').run(8).raze('east').run(20); },
+  m14: (k) => { k.sim.player(0).doctrines.push('human_war3'); k.run(3); k.titan(); k.run(260); k.purge(); k.run(3).fall(1).run(20); },
+  m15: (k) => escort(k, false, 'rature'),
+  m16: (k) => { k.titan(); k.at(422).slay('titan1').run(6).fall(1).run(6); k.safe = true; k.at(782).slay('titan2').run(20); },
+  m17: (k) => { for (const n of ['campA', 'campB', 'campC']) k.raze(n); k.run(6); for (const l of ['letter_a', 'letter_b', 'letter_c']) post(k, l); k.run(20); },
+  m18: (k) => {
+    const p = k.sim.map.starts[0]!;
+    k.titan();
+    for (const [x, y] of [[-3, -8], [4, -8], [11, -3]] as const) k.w.addBuilding('dwarf_tower', 0, p.x + x, p.y + y, true);
+    while (k.winner === -1 && k.sim.state.tick < 9100) { k.purge(); k.run(20); }
+  },
+  m19: (k) => { k.titan(); k.at(301).fall(1).run(6).fall(2).run(20); },
+  m20: (k) => { k.titan(); rubOut(k); },
+} satisfies Record<ScenarioId, Tour>);
 /** Un héros se glisse jusqu'à la Plume et rentre ; la cour elfe est tenue à l'écart. */
 function steal(k: Walk, die = false): void {
   const p = k.spot('quill');
@@ -142,7 +184,21 @@ export const ROUGH: Partial<Record<ScenarioId, Tour>> = {
     const d = k.sim.state.drops.find((o) => o.item === 'quill')!, u = k.hero(d.x, d.y), s = k.sim.map.starts[0]!;
     k.run(8); k.move(k.sim.unit(k.actor('thief')) ?? u, s.x + 6, s.y); k.run(400);
   },
+  m13: (k) => { topple(k, 9); k.at(131); k.purge(); k.raze('west').run(8).raze('east').run(20); },
+  m17: (k) => { post(k, 'letter_a', true); post(k, 'letter_b'); post(k, 'letter_c'); k.run(20); },
+  m19: (k) => { bury(k, 5); k.at(301).fall(1).run(6).fall(2).run(20); },
 };
+/** Fait tomber des bâtiments du joueur, palais excepté, jusqu'à ce qu'il en reste `left`. */
+function topple(k: Walk, left: number): void {
+  const plain = k.sim.state.buildings.filter((b) => b.owner === 0 && b.id !== k.sim.player(0).palace && !/house|graveyard/.test(b.type));
+  for (const b of plain.slice(left - 1)) k.razeId(b.id, -1);
+  k.run(8);
+}
+/** Des héros tombent au champ d'honneur. */
+export function bury(k: Walk, n: number): void {
+  const s = k.sim.map.starts[0]!;
+  for (let i = 0; i < n; i++) { const u = k.hero(s.x + 4, s.y + 5); k.nudge(() => killUnit(k.w, u, -1, 0)); k.run(2); }
+}
 /** Échecs propres à chaque mission, en plus de la chute du palais. */
 export const LOSSES: Partial<Record<ScenarioId, Tour>> = {
   m02: (k) => { k.run(20).slay('notary', -1).run(5); },
@@ -152,4 +208,10 @@ export const LOSSES: Partial<Record<ScenarioId, Tour>> = {
   m07: (k) => { while (k.winner === -1 && k.sim.state.tick < 10900) { k.purge(); k.sim.player(0).gold = 100; k.run(20); } },
   m11: (k) => { k.run(20).raze('ally', -1).run(5); },
   m12: (k) => { k.run(20); k.safe = false; for (const s of [1, 2, 3]) k.razeId(k.w.palace(s)!.id, -1); k.run(5); },
+  m13: (k) => { k.run(20); topple(k, 7); },
+  m15: (k) => { k.run(20).slay('rature', -1).run(5); },
+  m17: (k) => { while (k.winner === -1 && k.sim.state.tick < 9700) { k.purge(); k.run(20); } },
+  m18: (k) => { k.run(20).raze('forge', -1).run(5); },
+  m19: (k) => { bury(k, 11); k.run(5); },
+  m20: (k) => { k.run(20); k.safe = false; for (const s of [1, 2, 3]) k.razeId(k.w.palace(s)!.id, -1); k.run(5); },
 };

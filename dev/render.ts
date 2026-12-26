@@ -1,8 +1,8 @@
 /**
  * Banc d'essai du rendu, hors build. Paramètres d'URL :
  *   map=two_fords | random:<graine>:<ambiance>:<taille>:<joueurs>   races=human,elf   warp=<ticks>   fog=0
- *   scene=show (galerie) | fight | build | siege | units | zones | empty | relics (objets) | altar | chest | beasts | ink | boss
- *   mission=m01..m12 : une mission de campagne (relic=<objet>)     legends=0 : sans la page des légendes        quality=low|medium|high|auto     zoom=0..1   x= y=   info=1   lang=en   colors=7,6 (index de PLAYER_COLORS)
+ *   scene=show (galerie) | fight | build | siege | units | zones | empty | relics (objets) | altar | chest | beasts  | ink | boss | titans | wonders (monuments au travail) | blanc | gomme (page du Blanc chargée)
+ *   mission=m01..m20 : une mission de campagne (relic=<objet>)     legends=0 : sans la page des légendes        quality=low|medium|high|auto     zoom=0..1   x= y=   info=1   lang=en   colors=7,6 (index de PLAYER_COLORS)
  */
 import '@fontsource/caveat-brush/latin.css';
 import '@fontsource/alegreya-sans/latin-500.css';

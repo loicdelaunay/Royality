@@ -174,6 +174,21 @@ export class Stage {
     return out;
   }
 
+  /** Édits déjà proclamés et recherches déjà faites à l'ouverture. À appeler avant d'enrôler. */
+  versed(slot: Slot, edicts: readonly string[], ...studies: readonly string[]): void { this.w.player(slot).doctrines.push(...edicts); this.w.player(slot).research.push(...studies); }
+  /** Colosse debout d'un royaume. */
+  titan(slot: Slot = ME): Unit | undefined { return this.w.s.units.find((u) => u.owner === slot && u.hp > 0 && UNITS[u.type]!.titan === true); }
+  /** Réveille un colosse à l'heure dite, depuis son monument posé au décor, avec l'alerte à tous. Rien si le monument n'est plus. */
+  awaken(actor: string): Unit | undefined {
+    const b = this.building(actor);
+    if (!b || !done(b)) return undefined;
+    const u = spawnHero(this.w, b);
+    for (const p of this.w.s.players) if (p.alive) this.w.alert(p.slot, 'titanRisen', u.x, u.y, u.type);
+    return u;
+  }
+  /** Bâtiments achevés qui comptent : ni maisons ni cimetière, qui poussent seuls. */
+  standing(slot: Slot = ME): number { return this.w.ownBuildings(slot).reduce((n, b) => n + (done(b) && !['house', 'graveyard'].includes(bDef(b).role) ? 1 : 0), 0); }
+
   // ───────────── Monstres ─────────────
   /** Bâtiment de l'équipe du joueur le plus proche ; maisons et cimetière seulement à défaut. */
   prey(x: number, y: number, slot = -1): Building | undefined {
@@ -186,12 +201,12 @@ export class Stage {
     return best;
   }
   /**
-   * Bande de monstres lancée depuis un lieu. `to` : acteur visé, ou emplacement de royaume, ou rien (le plus proche).
+   * Bande de monstres lancée depuis un lieu. `to` : acteur visé (bâtiment ou personnage), ou emplacement de royaume, ou rien (le plus proche).
    * `tag` : retrouve la bande plus tard (`left`) grâce à ses identifiants, qui se suivent. `exact` : même nombre à tous les réglages.
    */
   wave(from: string | Vec, pack: Pack, o: { to?: string | Slot; tag?: string; exact?: boolean } = {}): number {
     const p = typeof from === 'string' ? this.spot(from) : from, first = this.w.s.nextId;
-    const goal = typeof o.to === 'string' ? this.building(o.to) ?? this.prey(p.x, p.y) : this.prey(p.x, p.y, o.to);
+    const goal = typeof o.to === 'string' ? this.unit(o.to) ?? this.building(o.to) ?? this.prey(p.x, p.y) : this.prey(p.x, p.y, o.to);
     let i = 0;
     for (const type of Object.keys(pack)) {
       const n = pack[type]!;
@@ -200,7 +215,7 @@ export class Stage {
     if (o.tag) { this.set(`${o.tag}.a`, first); this.set(`${o.tag}.b`, this.w.s.nextId - 1); }
     return i;
   }
-  private monster(type: UnitTypeId, p: Vec, i: number, goal: Building | undefined): Unit {
+  private monster(type: UnitTypeId, p: Vec, i: number, goal: Building | Unit | undefined): Unit {
     // Rangs serrés autour du lieu : 0, puis anneaux de 6, 12...
     const ring = i === 0 ? 0 : i <= 6 ? 1 : i <= 18 ? 2 : 3, k = i === 0 ? 0 : i <= 6 ? i - 1 : i <= 18 ? i - 7 : i - 19;
     const [ox, oy] = HEX[(k * (ring === 1 ? 2 : 1)) % 12]!, f = this.w.grid.nearestFree(p.x + ox * ring * 1.1, p.y + oy * ring * 1.1, 8) ?? { x: Math.floor(p.x), y: Math.floor(p.y) };

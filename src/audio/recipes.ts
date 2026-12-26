@@ -1,5 +1,6 @@
 /** Tous les effets sonores : papier, bois, encre. Chaque recette dessine sa prise ; `v` = numéro de variante. */
 import { Take } from './dsp.ts';
+import { BOOK_RECIPES } from './bookRecipes.ts';
 import { LEGEND_RECIPES } from './legendRecipes.ts';
 import { bell, boom, coin, glock, horn, paper, r, tear, thud, wood, type Recipe } from './matter.ts';
 
@@ -84,6 +85,7 @@ export const RECIPES = {
 
   // ── Légendes : objets, lieux, bêtes, encre ── (à la fin : le rang d'un son fait sa graine)
   ...LEGEND_RECIPES,
+  ...BOOK_RECIPES,
 } satisfies Record<string, Recipe>;
 
 export type SfxName = keyof typeof RECIPES;

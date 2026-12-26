@@ -1,12 +1,10 @@
 /** Acte IV, Morts-vivants, puis tous ensemble. */
-import { addEffect } from '../../systems/effects.ts';
-import { protect } from '../../systems/npc.ts';
-import { halt } from '../../systems/move.ts';
 import { bCx, bCy } from '../../systems/stats.ts';
 import { setMod } from '../../systems/tune.ts';
-import type { Building, Slot, Unit } from '../../types.ts';
+import type { Building, Slot } from '../../types.ts';
 import { at, below, counted, gone, rule, say, type Mission, type Rule } from '../mission.ts';
 import { ME, SEC, type Pack, type Stage } from '../stage.ts';
+import { emerge, lead, retreat, type Boss } from './boss.ts';
 
 // ───────────── m10 : embauche massive ─────────────
 const RAISED = 60, SCRIBES = 8;
@@ -109,57 +107,17 @@ function nearest(k: Stage, names: readonly string[], h: Building): string {
 
 // ───────────── m12 : le Grand Pâté ─────────────
 const REALMS: readonly Slot[] = [0, 1, 2, 3];
-/** Ordre de marche : un voisin d'abord, le joueur ensuite. */
-const MARCH: readonly Slot[] = [1, 0, 3, 2];
 const PREP = 240;
-const PHASES = [0.66, 0.33] as const;
-/** Encre épaisse : part des coups qu'elle absorbe, phase après phase. Un peu moins en Héroïque, où le reste suffit. */
-const CRUST = [0.76, 0.8, 0.83] as const;
-/** Répandu, il déborde : une bande par Encrier à chaque hoquet. */
-const HICCUP = 40 * SEC, DRIP = 45 * SEC;
-const boss = (k: Stage): Unit | undefined => k.unit('boss');
-/** Il se répand : deux Encriers jaillissent autour de lui, et plus rien ne l'atteint tant qu'ils coulent. */
-function spread(k: Stage, i: number): void {
-  const u = boss(k)!;
-  u.hp = Math.max(u.hp, Math.round(u.maxHp * PHASES[i]!));
-  protect(k.s.vars, u.id, true);
-  halt(u);
-  for (const [j, side] of [-1, 1].entries()) {
-    const f = k.w.grid.nearestFree(u.x + side * 7, u.y - side * 3) ?? { x: u.x, y: u.y }, name = `leak${j}`;
-    k.cast(name, k.place('lair_inkwell', f.x, f.y, 3).id);
-    k.post(name, i === 0 ? { ink_blot: 3, ink_quill: 1 } : { ink_blot: 4, ink_quill: 2, ink_scribe: 1 });
-    k.reveal(f, 4, 10);
-  }
-  k.set('phase', i + 1); k.note(`phase${i + 1}`);
-}
-/** Le colosse avance de palais en palais ; répandu, il reste cloué sur place. */
-function lead(k: Stage, u: Unit): void {
-  const leaks = ['leak0', 'leak1'].filter((n) => k.alive(n)), phase = k.get('phase');
-  if (k.tick % 10 === 0) addEffect(k.w, u, 'shield', CRUST[phase]! - (k.heroic ? 0.1 : 0), 15, -1);
-  // En marche, il perd des gouttes ; elles ont des jambes.
-  if (leaks.length === 0 && k.since('boss') % DRIP === DRIP - 1) k.wave({ x: u.x, y: u.y }, { ink_blot: 4 + phase, ink_quill: 1 + phase });
-  if (leaks.length > 0 && k.since(`phase${phase}`) % HICCUP === HICCUP - 1) leaks.forEach((n, i) => {
-    const b = k.building(n)!, alive = REALMS.filter((s) => k.w.player(s).alive), turn = Math.floor(k.since(`phase${phase}`) / HICCUP) + i;
-    k.wave({ x: bCx(b), y: bCy(b) + 2.5 }, { ink_blot: 5 + 2 * phase, ink_quill: 1 + phase, ink_scribe: phase - 1 }, { to: alive[turn % alive.length]! });
-  });
-  if (leaks.length > 0) {
-    if (k.tick % 10 === 0) addEffect(k.w, u, 'root', 1, 15, -1);
-    const b = k.building(leaks[0]!)!;
-    k.mark('boss', { x: bCx(b), y: bCy(b) }, b.id);
-  } else {
-    protect(k.s.vars, u.id, false);
-    k.markActor('boss', 'boss');
-  }
-  if (k.tick % 20 === 0 && u.activity !== 'fight') {
-    const slot = MARCH.find((s) => k.w.player(s).alive), h = slot === undefined ? undefined : k.w.palace(slot);
-    if (h && (u.activity !== 'raid' || u.target !== h.id)) { halt(u); u.activity = 'raid'; u.target = h.id; }
-  }
-  // Les trois alliés mettent sa tête à prix, ou celle de ses Encriers.
-  if (k.tick % 50 === 0) for (const slot of REALMS.slice(1)) {
-    if (leaks.length > 0) for (const n of leaks) { const b = k.building(n)!; k.bounty(slot, 'attack', bCx(b), bCy(b), b.id, 200); }
-    else k.bounty(slot, 'attack', u.x, u.y, u.id, 250);
-  }
-}
+const PATE: Boss = {
+  type: 'ink_boss', leak: 'lair_inkwell', around: [[-7, 3], [7, -3]], phases: [0.66, 0.33], crust: [0.76, 0.8, 0.83], ease: 0.1,
+  // Un voisin d'abord, le joueur ensuite.
+  march: () => [1, 0, 3, 2],
+  guard: (i) => (i === 0 ? { ink_blot: 3, ink_quill: 1 } : { ink_blot: 4, ink_quill: 2, ink_scribe: 1 }),
+  // En marche, il perd des gouttes ; elles ont des jambes. Répandu, il déborde.
+  dripEvery: 45 * SEC, drip: (p) => ({ ink_blot: 4 + p, ink_quill: 1 + p }),
+  hiccupEvery: 40 * SEC, hiccup: (p) => ({ ink_blot: 5 + 2 * p, ink_quill: 1 + p, ink_scribe: p - 1 }),
+  price: [200, 250],
+};
 export const m12: Mission = {
   gold: 2400, might: 0.27,
   realms: [
@@ -183,18 +141,14 @@ export const m12: Mission = {
   rules: [
     rule(at(0), say('intro')),
     ...[60, 120, 180].map((s, i): Rule => rule(at(s), (k) => { for (const slot of REALMS) if (k.w.player(slot).alive) k.wave('heart', { ink_blot: 4 + i, ink_quill: i }, { to: slot }); })),
-    rule(at(PREP), (k) => {
-      k.say('boss'); k.show('boss'); k.reveal(k.spot('heart'), 8, 8);
-      k.wave('heart', { ink_boss: 1 }, { tag: 'boss', to: MARCH[0] });
-      k.cast('boss', k.get('boss.a')); k.note('boss');
-    }),
-    rule(below('boss', PHASES[0]), (k) => { spread(k, 0); k.say('phase2'); }),
-    rule((k) => below('boss', PHASES[1])(k) && k.get('phase') === 1, (k) => { spread(k, 1); k.say('phase3'); }),
+    rule(at(PREP), (k) => emerge(k, PATE, 'heart')),
+    rule(below('boss', PATE.phases[0]!), (k) => { retreat(k, PATE, 0); k.say('phase2'); }),
+    rule((k) => below('boss', PATE.phases[1]!)(k) && k.get('phase') === 1, (k) => { retreat(k, PATE, 1); k.say('phase3'); }),
     rule(gone('boss'), (k) => k.done('boss')),
   ],
   each(k) {
-    const u = boss(k), n = REALMS.filter((s) => k.w.player(s).alive).length;
-    if (u) lead(k, u);
+    const n = REALMS.filter((s) => k.w.player(s).alive).length;
+    lead(k, PATE);
     k.gauge('realms', n);
     if (n < 2) k.fail('realms');
     if (n < REALMS.length) k.fail('all_realms');

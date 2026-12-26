@@ -38,7 +38,7 @@ const BASE: Record<Exclude<BuildingRole, 'lair' | 'quest' | 'unique'>, Shape> = 
   post: { size: 2, cost: 350, buildTicks: 20 * S, hp: [480, 700], armor: 2, sight: 8, palace: 1, limit: 0, playerBuilt: true, income: [100, 170],
     upgrades: [{ cost: 350, ticks: 24 * S, palace: 2 }] },
   // Monument : réveille le colosse du royaume. Un seul des deux debout à la fois.
-  wonder: { size: 4, cost: 1500, buildTicks: 60 * S, hp: [1900], armor: 5, sight: 9, palace: 3, limit: 1, playerBuilt: true, summit: true, capacity: [1], upgrades: [] },
+  wonder: { size: 4, cost: 1000, buildTicks: 45 * S, hp: [1900], armor: 5, sight: 9, palace: 3, limit: 1, playerBuilt: true, summit: true, capacity: [1], upgrades: [] },
   house: { size: 2, cost: 0, buildTicks: 14 * S, hp: [260], armor: 0, sight: 4, palace: 1, limit: 0, playerBuilt: false, income: [22], upgrades: [] },
   graveyard: { size: 2, cost: 0, buildTicks: 6 * S, hp: [420], armor: 2, sight: 5, palace: 1, limit: 1, playerBuilt: false, upgrades: [] },
 };

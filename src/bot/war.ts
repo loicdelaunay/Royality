@@ -11,7 +11,7 @@ import { bCx, bCy, dist, midX, midY, roleOf, strength, type Realm } from './real
 
 /** Intérêt d'une cible, avant distance et danger. */
 const PRIZE: Partial<Record<BuildingRole, number>> = {
-  palace: 34, guild1: 24, guild2: 24, guild3: 24, guild4: 26, unique: 22, sanctum: 20, post: 24, market: 18, forge: 16, tower: 10, inn: 9, house: 5, graveyard: 1,
+  palace: 34, guild1: 24, guild2: 24, guild3: 24, guild4: 26, unique: 22, wonder: 30, sanctum: 20, post: 24, market: 18, forge: 16, tower: 10, inn: 9, house: 5, graveyard: 1,
 };
 const REST = 900;
 

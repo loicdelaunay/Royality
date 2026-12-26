@@ -2,6 +2,7 @@
  * Dialogues de la campagne, dans l'ordre de l'histoire. Clé « mission.dialogue », une paire par réplique, dans l'ordre des voix
  * de src/sim/scenario/meta.ts. Chaque réplique est DITE (tools/assets/voices.ts) : 90 à 170 caractères, aucune variable.
  */
+import { BOOK2 } from './dialogs2.ts';
 import type { Entries, Pair } from './kit.ts';
 
 const ACT1: Record<string, readonly Pair[]> = {
@@ -257,6 +258,6 @@ const ACT4: Record<string, readonly Pair[]> = {
       'The Rature file: approved, by unanimous vote of the living and the dead. Effective now, valid forever. Late Majesty, you may put down your pen.']],
 };
 
-export const DIALOGS: Readonly<Record<string, readonly Pair[]>> = { ...ACT1, ...ACT2, ...ACT3, ...ACT4 };
+export const DIALOGS: Readonly<Record<string, readonly Pair[]>> = { ...ACT1, ...ACT2, ...ACT3, ...ACT4, ...BOOK2 };
 /** « m01.intro.0 » → paire : la forme attendue par dialogKeys (meta.ts) et par la chaîne des voix. */
 export const DIALOG_LINES: Entries = Object.fromEntries(Object.entries(DIALOGS).flatMap(([k, list]) => list.map((p, i) => [`${k}.${i}`, p] as const)));

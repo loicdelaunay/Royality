@@ -2,6 +2,7 @@
 import {
   CanvasTexture, Color, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, NoColorSpace, Scene, Texture, Vector2, Vector3, WebGLRenderer, type IUniform,
 } from 'three';
+import { facesBlank } from '../assets/book.ts';
 import { loadSprites } from '../assets/load.ts';
 import type { PageImage, SpriteLibrary } from '../assets/library.ts';
 import type { GameSession, GameView, Pick } from '../game/contracts.ts';
@@ -193,6 +194,7 @@ class View implements GameView {
     this.buildings.draw(c);
     this.objects.draw(c, this.fx);
     this.units.ink.draw(c);
+    this.units.blank.draw(c);
     this.quests.draw(c, this.fx);
     this.relics.draw(c, this.fx);
     drawZones(c, this.fx);
@@ -323,7 +325,7 @@ export async function createGameView(container: HTMLElement, session: GameSessio
   const level = opts.quality === 'auto' ? guessLevel() : opts.quality, sim = session.sim;
   const font = document.fonts.load('48px "Caveat Brush"', '0123456789 ÀÉÊÇ').catch(() => []);
   const { scenario, options } = sim.state.config;
-  const lib = await loadSprites({ races: [...new Set(sim.state.players.map((p) => p.race))], biome: sim.map.biome, quality: level, legends: scenario !== undefined || options.legends !== false, onProgress: (p) => opts.onProgress?.(p * 0.92) });
+  const lib = await loadSprites({ races: [...new Set(sim.state.players.map((p) => p.race))], biome: sim.map.biome, quality: level, legends: scenario !== undefined || options.legends !== false, blank: facesBlank((scenario ?? sim.state.scenario)?.id), onProgress: (p) => opts.onProgress?.(p * 0.92) });
   // La police arrive presque toujours pendant le chargement des images ; sinon on n'attend pas.
   await Promise.race([font, new Promise((r) => setTimeout(r, 400))]);
   let view: View;

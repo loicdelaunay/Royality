@@ -68,6 +68,7 @@ const e: Entries = {
   // ── Verrous et refus
   'locked': ['{why}', '{why}'],
   'need.palace': ['Palais niveau {n} requis', 'Needs palace level {n}'],
+  'need.summit': ['Proclamez d\'abord un sommet de l\'arbre des édits', 'Proclaim a summit of the edict tree first'],
   'need.limit': ['Maximum atteint ({n})', 'Limit reached ({n})'],
   'need.level': ['Bâtiment niveau {n} requis', 'Needs building level {n}'],
   'need.research': ['Après « {name} »', 'After "{name}"'],
@@ -443,6 +444,7 @@ const e: Entries = {
   'edict.count': ['À votre portée : {n}', 'Within reach: {n}'],
   'edict.see': ['Voir l\'arbre', 'See the tree'],
   'edict.closes.pair': ['Choisir celui-ci écarte « {name} » pour toute la partie.', 'Picking this one rules out "{name}" for the whole match.'],
+  'edict.opens': ['Ouvre un monument : {name}. Colosse : {titan}.', 'Unlocks a monument: {name}. Colossus: {titan}.'],
   'edict.closes.summit': ['Un seul sommet par partie : celui-ci ferme les deux autres.', 'Only one summit per match: this one closes the other two.'],
   'edict.why.barred': ['Écarté : vous avez choisi « {name} »', 'Ruled out: you picked "{name}"'],
   'edict.why.summit': ['Votre sommet est « {name} » : un seul par partie', 'Your summit is "{name}": only one per match'],

@@ -137,7 +137,7 @@ const heroes: UnitDef[] = [
  * boutiques, les objets et le cimetière : perdu, il faut en racheter un.
  */
 const titan = (d: Omit<HeroSeed, 'cost' | 'recruitTicks' | 'sight' | 'traits'>): UnitDef =>
-  hero({ cost: 2000, recruitTicks: 60 * S, sight: 9, growth: 0.05, traits: { greed: 45, courage: 100, curiosity: 5, loyalty: 85 }, ...d, titan: true, radius: 1.1, xp: 420, bounty: 450 } as HeroSeed);
+  hero({ cost: 1600, recruitTicks: 45 * S, sight: 9, growth: 0.05, traits: { greed: 45, courage: 100, curiosity: 5, loyalty: 85 }, ...d, titan: true, radius: 1.1, xp: 420, bounty: 450 } as HeroSeed);
 export const TITANS: Record<RaceId, UnitTypeId> = { human: 'human_titan', elf: 'elf_titan', dwarf: 'dwarf_titan', undead: 'undead_titan' };
 heroes.push(
   titan({ id: 'human_titan', race: 'human', hp: 2500, speed: 1.35, armor: 11, resist: 5, attack: { min: 44, max: 62, type: 'blade', range: 2.1, cooldown: 17, splash: 1.1, vsBuilding: 1.4 }, abilities: ['crown_verdict'] }),

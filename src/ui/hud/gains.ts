@@ -29,7 +29,7 @@ export function upgradeGains(sim: ISim, slot: Slot, type: BuildingTypeId, to: nu
   opens.push(...(d.research ?? []).filter((r) => RESEARCH[r]!.level === to).map(researchName));
 
   const room = d.capacity?.[to - 1], from = d.capacity?.[to - 2];
-  const beds = d.recruits ? sim.realmMod(slot, 'capacity', d.recruits) : 0;
+  const beds = d.recruits && !d.summit ? sim.realmMod(slot, 'capacity', d.recruits) : 0;
   if (room && from) grows.push(t('hud.gain.room', { n: room + beds, from: from + beds }));
   const more = Math.round((incomeOf(type, to) - incomeOf(type, to - 1)) * sim.realmMod(slot, 'income', d.role));
   if (more > 0) grows.push(t('hud.gain.income', { n: more }));

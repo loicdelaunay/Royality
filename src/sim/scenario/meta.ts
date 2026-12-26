@@ -155,17 +155,17 @@ export const MISSIONS: readonly MissionMeta[] = [
   // L'encre a séché, mais elle a laissé des traces partout. L'inspecteur Blanc, de l'Inspection générale de la Propreté, vient
   // rendre le monde impeccable : il l'efface. Poli, ganté, persuadé de bien faire. Rature, seule à savoir retracer ce qui
   // disparaît, devient l'espoir des quatre peuples. Au bout de sa règle attend la Grande Gomme.
-  { id: 'm13', act: 5, race: 'human', biome: 'meadow', level: 9, minutes: 15, reward: null,
-    brief: 'Deux fronts. Des Plumiers posés à l’est et à l’ouest crachent des Pelures et des Gommes qui visent les murs, et chaque bâtiment perdu est effacé pour de bon. Tenir le bourg déjà bâti, puis refermer les deux Plumiers.',
+  { id: 'm13', act: 5, race: 'human', biome: 'meadow', level: 9, minutes: 13, reward: null,
+    brief: 'Deux fronts. Des Plumiers posés à l’est et à l’ouest crachent des Pelures et des Gommes qui visent les murs. Tenir le bourg déjà bâti ; chaque Plumier refermé fait cesser les vagues de son côté.',
     objectives: [
       main('cases', 'Raser les deux Plumiers (compteur 0/2).'),
-      main('town', 'Ne jamais tomber sous huit bâtiments debout (compteur : bâtiments debout).'),
+      main('town', 'Ne jamais tomber sous huit bâtiments debout (compteur : bâtiments achevés debout, palais compris, sans les maisons ni le cimetière).'),
       bonus('intact', 'Ne perdre aucune guilde ni aucun marché.'),
       bonus('quick', 'Finir avant le délai affiché (`until`).'),
     ],
     dialogs: [d('intro', ['human'], 'le grand ménage de printemps, puis le mur du fond disparaît'), d('inspector', ['inspector'], 'première apparition : il se présente et efface poliment'), d('half', ['human'], 'un Plumier refermé'), d('low', ['human'], 'le bourg fond à vue d’œil'), d('outro', ['human', 'rature'], 'Rature reconnaît la méthode : on n’efface pas, on retrace')] },
-  { id: 'm14', act: 5, race: 'human', biome: 'snow', level: 10, minutes: 20, reward: null,
-    brief: 'Le premier colosse. Palais 3 et arbre déjà avancé : il manque un sommet, le monument, et l’or. En face, un royaume humain blanchi (IA difficile) derrière des murs que seuls les colosses abattent vite. Réveiller le sien, puis raser le palais.',
+  { id: 'm14', act: 5, race: 'human', biome: 'snow', level: 10, minutes: 17, reward: null,
+    brief: 'Le premier colosse. Palais 3 et arbre déjà avancé : il manque un sommet, le monument, et l’or. En face, un royaume humain blanchi (IA difficile) derrière des murs deux fois plus épais, que seuls les colosses abattent vite. Réveiller le sien, puis raser le palais.',
     objectives: [
       main('titan', 'Réveiller le colosse du royaume.'),
       main('palace', 'Raser le palais blanchi.'),
@@ -174,8 +174,8 @@ export const MISSIONS: readonly MissionMeta[] = [
     ],
     dialogs: [d('intro', ['human'], 'la statue du fondateur se plaint d’avoir froid'), d('summit', ['human'], 'sommet proclamé : place au monument'), d('risen', ['human'], 'le colosse descend de son socle'), d('counter', ['inspector'], 'l’inspecteur envoie ses Gommes contre lui'), d('outro', ['inspector', 'human'], 'il recule sans se froisser')] },
   // ── Acte VI. Elfes
-  { id: 'm15', act: 6, race: 'elf', biome: 'meadow', level: 11, minutes: 16, reward: null,
-    brief: 'Escorte à étapes. Rature doit retracer quatre lieux effacés de la forêt : elle marche de l’un à l’autre et dessine une minute à chacun, pendant que des vagues convergent sur elle. Elle attend si des ennemis sont proches.',
+  { id: 'm15', act: 6, race: 'elf', biome: 'meadow', level: 11, minutes: 15, reward: null,
+    brief: 'Escorte à étapes. Rature doit retracer quatre lieux effacés de la forêt : elle marche de l’un à l’autre et dessine une minute à chacun, pendant que des vagues convergent sur elle, puis laisse sécher une minute et demie avant de repartir. Elle ne marche qu’avec un héros à portée de voix, et s’arrête si des ennemis sont proches. Ce qu’elle retrace reste au joueur : une auberge, une tour, un Arbre-Mère.',
     objectives: [
       main('redraw', 'Rature retrace les quatre lieux (compteur 0/4).'),
       main('rature', 'Rature reste en vie.'),
@@ -183,17 +183,17 @@ export const MISSIONS: readonly MissionMeta[] = [
       bonus('erasers', 'Abattre des Gommes (compteur).'),
     ],
     dialogs: [d('intro', ['elf', 'rature'], 'les elfes et la scribe, politesse glaciale'), d('first', ['rature'], 'premier lieu retracé, un peu de travers'), d('third', ['elf'], 'la forêt revient, l’ennemi aussi'), d('inspector', ['inspector'], 'il signale qu’elle dépasse'), d('outro', ['elf', 'rature'], 'un compliment, presque')] },
-  { id: 'm16', act: 6, race: 'elf', biome: 'snow', level: 12, minutes: 22, reward: null,
+  { id: 'm16', act: 6, race: 'elf', biome: 'snow', level: 12, minutes: 17, reward: null,
     brief: 'Le bal des colosses. Deux royaumes blanchis alliés (morts-vivants et nains, IA difficiles) ; chacun réveille son colosse à heure annoncée, l’un vers 7 minutes, l’autre vers 13. Abattre les deux, à l’aide des primes et du sien.',
     objectives: [
-      main('titans', 'Abattre les deux colosses blanchis (compteur 0/2).'),
+      main('titans', 'Abattre les deux colosses blanchis (compteur 0/2) ; raser leur monument avant l’heure, ou leur royaume, compte aussi.'),
       bonus('own', 'Réveiller son propre colosse.'),
       bonus('raze', 'Raser un des deux palais.'),
     ],
     dialogs: [d('intro', ['elf'], 'carton d’invitation : tenue blanche exigée'), d('warn1', ['elf'], 'le premier colosse va s’éveiller'), d('risen1', ['inspector'], 'il ouvre le bal'), d('risen2', ['elf'], 'le second entre en piste'), d('outro', ['elf', 'inspector'], 'fin du bal, l’inspecteur note tout')] },
   // ── Acte VII. Nains
-  { id: 'm17', act: 7, race: 'dwarf', biome: 'desert', level: 12, minutes: 17, reward: null,
-    brief: 'Les lettres volées. L’inspecteur a retiré trois lettres de l’alphabet et les garde dans trois camps du désert. Un héros doit prendre chaque lettre et la rapporter au palais ; porteur abattu, la lettre reste à terre. Chaque lettre rapportée rend l’ennemi plus nerveux.',
+  { id: 'm17', act: 7, race: 'dwarf', biome: 'desert', level: 12, minutes: 14, reward: null,
+    brief: 'Les lettres volées. L’inspecteur a retiré trois lettres de l’alphabet et les garde dans trois camps du désert. Un héros doit prendre chaque lettre et la rapporter au palais ; porteur abattu, la lettre reste à terre. Un héros n’en porte qu’une. Chaque lettre rapportée rend l’ennemi plus nerveux : raids plus gros et plus rapprochés.',
     objectives: [
       main('letters', 'Rapporter les trois lettres au palais (compteur 0/3).'),
       main('time', 'Avant le délai affiché (`until`).'),
@@ -201,8 +201,8 @@ export const MISSIONS: readonly MissionMeta[] = [
       bonus('camps', 'Raser les trois camps.'),
     ],
     dialogs: [d('intro', ['dwarf'], 'il manque des lettres sur toutes les enseignes, il râle'), d('first', ['dwarf'], 'une lettre rentre, les mots reviennent'), d('dropped', ['dwarf'], 'lettre à terre'), d('second', ['inspector'], 'il réclame le retour du matériel'), d('outro', ['dwarf', 'notary'], 'le notaire relit tout à voix haute, très ému')] },
-  { id: 'm18', act: 7, race: 'dwarf', biome: 'snow', level: 13, minutes: 18, reward: null,
-    brief: 'Le barrage. La Grande Forge des ancêtres (un monument déjà debout) doit tenir 15 minutes contre des vagues venues de trois cols, menées par des Gommes de plus en plus nombreuses. Le colosse nain peut y être réveillé dès qu’on a l’or.',
+  { id: 'm18', act: 7, race: 'dwarf', biome: 'snow', level: 13, minutes: 15, reward: null,
+    brief: 'Le barrage. La Grande Forge des ancêtres (le monument du colosse, déjà debout, aux murs plus épais) doit tenir 15 minutes contre des vagues venues de trois cols, menées par des Gommes de plus en plus nombreuses. Le colosse nain peut y être réveillé dès qu’on a l’or.',
     objectives: [
       main('survive', 'Tenir jusqu’au délai (`until`, réussi à échéance).'),
       main('forge', 'Le monument reste debout.'),
@@ -211,7 +211,7 @@ export const MISSIONS: readonly MissionMeta[] = [
     ],
     dialogs: [d('intro', ['dwarf'], 'trois cols, une forge, et pas de retraite'), d('north', ['dwarf'], 'le col du nord cède à son tour'), d('siege', ['inspector'], 'il promet que cela ne fera pas mal'), d('last', ['dwarf'], 'dernières minutes'), d('outro', ['dwarf', 'rature'], 'la forge fume toujours ; Rature a trouvé où dort la Grande Gomme')] },
   // ── Acte VIII. Morts-vivants, puis tous ensemble
-  { id: 'm19', act: 8, race: 'undead', biome: 'swamp', level: 14, minutes: 20, reward: null,
+  { id: 'm19', act: 8, race: 'undead', biome: 'swamp', level: 14, minutes: 15, reward: null,
     brief: 'La grève des morts. Le cimetière est effacé : aucun héros tombé ne revient, et le joueur ne peut en perdre que dix. Il faut raser deux palais blanchis (elfes et humains, IA difficiles) qui ne sont pas alliés entre eux mais détestent tous deux le joueur.',
     objectives: [
       main('palaces', 'Raser les deux palais (compteur 0/2).'),
@@ -221,7 +221,7 @@ export const MISSIONS: readonly MissionMeta[] = [
     ],
     dialogs: [d('intro', ['undead'], 'le syndicat des défunts a voté'), d('five', ['undead'], 'cinq pertes, on fait les comptes'), d('one', ['undead'], 'un palais de moins'), d('inspector', ['inspector'], 'il propose l’oubli, sans douleur'), d('outro', ['undead', 'inspector'], 'l’oubli est refusé, sur papier noir')] },
   { id: 'm20', act: 8, race: 'undead', biome: 'desert', level: 15, minutes: 20, reward: null,
-    brief: 'Final. Quatre royaumes alliés, chacun avec son monument déjà debout, contre la Grande Gomme. Elle traverse la carte vers les palais en effaçant tout. À 70 % et 35 % de ses PV elle se retire derrière trois Plumiers et reste intouchable tant qu’ils tiennent ; à la fin, elle est plus rapide.',
+    brief: 'Final. Quatre royaumes alliés, chacun avec son monument déjà debout, contre la Grande Gomme. Elle traverse la carte vers les Humains, puis, dès sa première retraite, se retourne contre le joueur. Chaque allié réveille son colosse à un moment du combat. À 70 % et 35 % de ses PV elle se retire derrière trois Plumiers et reste intouchable tant qu’ils tiennent ; à la fin, elle est plus rapide.',
     objectives: [
       main('boss', 'User la Grande Gomme jusqu’au bout (intouchable tant que ses Plumiers tiennent).'),
       main('realms', 'Garder au moins deux royaumes debout, dont le sien (compteur : royaumes debout).'),

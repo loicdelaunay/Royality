@@ -1,5 +1,5 @@
 /** Intendance : une liste d'envies notées, qu'on satisfait dans l'ordre. Une envie trop chère mais importante fait épargner. */
-import { BUILDINGS, DOCTRINES, RESEARCH, RULES, buildingId } from '../sim/content/index.ts';
+import { BUILDINGS, DOCTRINES, RESEARCH, RULES, TITANS, buildingId } from '../sim/content/index.ts';
 import type { Building, BuildingRole, Command } from '../sim/types.ts';
 import { decrees, favourites } from './edicts.ts';
 import { errand } from './legends.ts';
@@ -28,6 +28,7 @@ export function manage(r: Realm): void {
   fallen(r, list);
   if (step !== null) opening(r, list, step);
   else { expansion(r, list); upgrades(r, list); }
+  colossus(r, list);
   studies(r, list);
   decrees(r, list);
   list.sort((a, b) => b.s - a.s || a.cost - b.cost);
@@ -54,7 +55,7 @@ function muster(r: Realm): Muster {
   const m: Muster = { alive: r.heroes.length, queued: 0, room: 0 };
   for (const b of r.mine) {
     for (const q of b.queue) if (q.kind === 'recruit' || q.kind === 'resurrect') m.queued++;
-    if (!BUILDINGS[b.type]!.recruits || !done(b)) continue;
+    if (!BUILDINGS[b.type]!.recruits || roleOf(b.type) === 'wonder' || !done(b)) continue;
     const g = r.sim.guildRoster(b.id);
     m.room += Math.max(0, g.capacity - g.heroes.length - g.queued);
   }
@@ -72,7 +73,7 @@ function recruits(r: Realm, list: Wish[], wanted: boolean): void {
   const pets = favourites(r);
   for (const b of r.mine) {
     const type = BUILDINGS[b.type]!.recruits;
-    if (!type || !done(b) || b.queue.length >= 2) continue;
+    if (!type || roleOf(b.type) === 'wonder' || !done(b) || b.queue.length >= 2) continue;
     const g = r.sim.guildRoster(b.id), v = r.sim.canRecruit(r.slot, b.id);
     if (!v.ok && v.reason !== 'gold') continue;
     const share = ((got.get(type) ?? 0) + g.queued) / Math.max(1, have), fair = (want.get(type) ?? 0.5) / r.plan.guilds.length + (pets.has(type) ? 0.2 : 0);
@@ -96,6 +97,15 @@ function fallen(r: Realm, list: Wish[]): void {
   }
 }
 
+/** Fin de partie : le monument dès qu'un sommet est proclamé, puis son colosse, et un autre s'il tombe. */
+function colossus(r: Realm, list: Wish[]): void {
+  const w = r.mine.find((b) => roleOf(b.type) === 'wonder');
+  if (!w) { if (r.palace.level >= 3) raise(r, list, 'wonder', r.w.wonder); return; }
+  if (!done(w)) return;
+  const v = r.sim.canRecruit(r.slot, w.id), type = TITANS[r.me.race];
+  if (v.ok || v.reason === 'gold') list.push({ s: r.w.titan, cost: r.sim.priceOf(r.slot, 'recruit', type), make: () => ({ t: 'recruit', id: w.id }) });
+}
+
 // ───────────── Chantiers ─────────────
 function raise(r: Realm, list: Wish[], role: BuildingRole, s: number): void {
   const type = buildingId(r.me.race, role);
@@ -112,7 +122,7 @@ function raise(r: Realm, list: Wish[], role: BuildingRole, s: number): void {
     return { t: 'build', type, x: at.x, y: at.y };
   } });
 }
-const guildCount = (r: Realm): number => { let n = 0; for (const b of r.mine) if (BUILDINGS[b.type]!.recruits) n++; return n; };
+const guildCount = (r: Realm): number => { let n = 0; for (const b of r.mine) if (BUILDINGS[b.type]!.recruits && roleOf(b.type) !== 'wonder') n++; return n; };
 const roles = (r: Realm): Map<BuildingRole, number> => {
   const have = new Map<BuildingRole, number>();
   for (const b of r.mine) { const k = roleOf(b.type); have.set(k, (have.get(k) ?? 0) + 1); }

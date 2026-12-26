@@ -1,6 +1,6 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { DEMO } from '../../base.ts';
-import { summary } from '../../game/campaign.ts';
+import { bookOf, rankOf, summary } from '../../game/campaign.ts';
 import { t } from '../../i18n/index.ts';
 import { Button, Glyph, SpriteImg, toast, type GlyphName } from '../kit/index.ts';
 import { settings } from '../store.ts';
@@ -25,8 +25,9 @@ const Small = ({ icon, to, children }: { icon: GlyphName; to: Page; children: Co
   <Button tone="bare" icon={icon} onClick={() => go(to)}>{children}</Button>;
 
 function campaignInfo(): string {
-  const s = summary.value;
-  return s.won === 0 ? t('title.campaignNew') : s.won < s.total ? t(s.stars === 1 ? 'title.campaignAt1' : 'title.campaignAt', { n: s.won + 1, max: s.total, stars: s.stars }) : t('title.campaignDone', { stars: s.stars, max: s.maxStars });
+  const s = summary.value, at = s.current.id, b = bookOf(at), here = s.books[b];
+  if (s.won > 0 && s.won < s.total && b === 2) return t('camp.at2', { n: rankOf(at), max: here.total });
+  return s.won === 0 ? t('title.campaignNew') : s.won < s.total ? t(s.stars === 1 ? 'title.campaignAt1' : 'title.campaignAt', { n: rankOf(at), max: here.total, stars: s.stars }) : t('title.campaignDone', { stars: s.stars, max: s.maxStars });
 }
 export function Title(): JSX.Element {
   const save = latestSave();

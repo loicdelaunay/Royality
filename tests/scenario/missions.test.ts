@@ -7,7 +7,7 @@ import { realmTexts } from '../../src/sim/scenario/texts.ts';
 import { createSim, createSimFromSnapshot } from '../../src/sim/sim.ts';
 import type { CampaignDifficulty, PlayerCommand, ScenarioId } from '../../src/sim/types.ts';
 import { advise } from './play.ts';
-import { CLEAN, LOSSES, ROUGH, Walk } from './walk.ts';
+import { bury, CLEAN, LOSSES, ROUGH, Walk } from './walk.ts';
 
 const IDS = MISSIONS.map((m) => m.id);
 const start = (id: ScenarioId, difficulty: CampaignDifficulty = 'normal', seed = 5): ISim => createSim(scenarioMatch({ id, difficulty, relic: null }, 'Moi', seed));
@@ -89,7 +89,7 @@ describe('visite guidée', () => {
     CLEAN[id]!(k);
     expect(Object.fromEntries(k.sim.state.scenario!.objectives.map((o) => [o.id, o.status])), k.turns.join(' ')).toEqual(Object.fromEntries(MISSION[id]!.objectives.map((o) => [o.id, 'done'])));
     expect(k.winner).toBe(0);
-    expect(k.said.at(-1)).toBe(id === 'm12' ? 'epilogue' : 'outro');
+    expect(k.said.at(-1)).toBe(MISSION[id]!.dialogs.some((d) => d.id === 'epilogue') ? 'epilogue' : 'outro');
   });
   it.each(IDS)('%s : chaque dialogue de la fiche est dit, une seule fois par partie, et aucun autre', (id) => {
     const heard = new Set<string>();
@@ -176,6 +176,70 @@ describe('mécaniques propres', () => {
     k.raze('leak1'); k.run(20);
     expect(k.sim.state.scenario!.vars[`immune.${u.id}`]).toBeUndefined();
   });
+  it('m13 : la fiche compte les bâtiments achevés, sans les maisons ni les chantiers', () => {
+    const k = new Walk('m13').run(5), have = (): number => k.sim.state.scenario!.objectives.find((o) => o.id === 'town')!.have, n = have(), s = k.sim.map.starts[0]!;
+    k.w.addBuilding('human_house', 0, s.x + 3, s.y + 3, true); k.w.addBuilding('human_tower', 0, s.x - 5, s.y + 3, false); k.run(3);
+    expect(have()).toBe(n);
+  });
+  it('m15 : Rature attend son escorte, puis laisse trois lieux debout derrière elle', () => {
+    const k = new Walk('m15');
+    for (const u of [...k.sim.state.units]) if (u.owner === 0 && u.hero) k.w.dropUnit(u);
+    const u = k.sim.unit(k.actor('rature'))!, from = { x: u.x, y: u.y };
+    k.at(260);
+    expect(Math.abs(u.x - from.x) + Math.abs(u.y - from.y)).toBeLessThan(1);
+    const p = k.spot('leaf1'), pal = k.hero(p.x, p.y + 2);
+    k.move(u, p.x, p.y + 1);
+    for (let i = 0; i < 75; i++) { k.purge(); pal.hp = pal.maxHp; k.run(10); }
+    expect(k.sim.state.buildings.some((b) => b.owner === 0 && b.type === 'elf_inn' && Math.abs(b.x - p.x) + Math.abs(b.y - p.y) < 14)).toBe(true);
+    expect(k.said).toContain('first');
+  });
+  it('m16 : un monument rasé avant l’heure compte, et son colosse ne s’éveille jamais', () => {
+    const k = new Walk('m16').run(20);
+    k.raze('wonder1').run(10);
+    expect(k.sim.state.scenario!.objectives[0]!.have).toBe(1);
+    k.at(425);
+    expect([k.actor('titan1'), k.said.includes('risen1')]).toEqual([0, false]);
+    k.at(782);
+    expect(k.sim.unit(k.actor('titan2'))!.type).toBe('dwarf_titan');
+    k.fall(2).run(10);
+    expect(k.winner).toBe(0);
+  });
+  it('m17 : chaque lettre reste à terre aussi longtemps qu’il faut, et un porteur n’en prend qu’une', () => {
+    const k = new Walk('m17').run(1500), items = (): string[] => k.sim.state.drops.map((d) => d.item).sort();
+    expect(items()).toEqual(['letter_a', 'letter_b', 'letter_c']);
+    const p = k.spot('letter_a'), u = k.hero(p.x, p.y);
+    k.run(10);
+    expect([k.actor('bearer.letter_a'), items()]).toEqual([u.id, ['letter_b', 'letter_c']]);
+    const q = k.spot('letter_b');
+    k.move(u, q.x, q.y); k.run(1);
+    expect(k.sim.unit(k.actor('bearer.letter_b'))?.id).not.toBe(u.id);
+    expect([u.hero!.item, k.sim.player(0).relics.length]).toEqual([null, 0]);
+    k.move(u, q.x, q.y + 9); k.run(2); k.slay('bearer.letter_a', -1).run(2);
+    expect(items()).toContain('letter_a');
+    expect(k.status('undropped')).toBe('failed');
+  });
+  it('m19 : ni tombe ni retour, et le compteur des pertes garde sa valeur à la victoire', () => {
+    const k = new Walk('m19');
+    bury(k, 3); k.run(300);
+    expect(k.sim.player(0).dead).toEqual([]);
+    expect(k.sim.state.buildings.some((b) => b.type === 'undead_graveyard')).toBe(false);
+    k.fall(1).run(5).fall(2).run(5);
+    expect([k.winner, k.sim.state.scenario!.objectives.find((o) => o.id === 'losses')!.have]).toEqual([0, 3]);
+  });
+  it('m20 : la Gomme est intouchable derrière ses trois Plumiers, et les trois alliés réveillent leur colosse', () => {
+    const k = new Walk('m20');
+    for (let i = 0; i < 242; i++) { k.purge('blank_crumb'); k.purge('blank_brush'); k.run(10); }
+    const u = k.sim.unit(k.actor('boss'))!, giants = (): number => k.sim.state.units.filter((o) => o.type.endsWith('_titan')).length;
+    u.hp = Math.round(u.maxHp * 0.2); k.run(3);
+    expect(u.hp).toBeGreaterThanOrEqual(Math.round(u.maxHp * 0.7));
+    const before = u.hp;
+    k.raze('leak0').raze('leak1').run(60);
+    expect(u.hp).toBe(before);
+    k.raze('leak2').run(20);
+    expect(k.sim.state.scenario!.vars[`immune.${u.id}`]).toBeUndefined();
+    k.run(100);
+    expect(giants()).toBe(2);
+  });
   it('aucune mort subite : une mission qui traîne continue après 45 minutes', () => {
     const k = new Walk('m01');
     k.sim.state.tick = 27100;
@@ -186,7 +250,7 @@ describe('mécaniques propres', () => {
 
 describe('déterminisme et sauvegarde', () => {
   it.each(IDS)('%s : reprise d’un instantané en pleine mission, au bit près', (id) => {
-    const at = id === 'm12' ? 3300 : id === 'm09' ? 5200 : 2600, a = start(id, 'heroic', 77), b = start(id, 'heroic', 77);
+    const at = ({ m09: 5200, m12: 3300, m16: 4400, m20: 3300 } as Record<string, number>)[id] ?? 2600, a = start(id, 'heroic', 77), b = start(id, 'heroic', 77);
     for (let i = 0; i < at && a.state.winner === -1; i++) {
       const o = orders(a);
       a.step(o); b.step(JSON.parse(JSON.stringify(o)) as PlayerCommand[]);

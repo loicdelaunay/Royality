@@ -1,10 +1,8 @@
 /**
- * Contrat central de la simulation. Tout ce qui est dans `SimState` est du JSON pur :
- * pas de Map/Set/TypedArray/classe/undefined significatif, pour que l'instantané (snapshot)
- * soit identique d'un appareil à l'autre.
+ * Contrat central de la simulation. Tout ce qui est dans `SimState` est du JSON pur (ni Map, ni classe, ni undefined
+ * significatif), pour que l'instantané (snapshot) soit identique d'un appareil à l'autre.
  *
- * Unités : positions en tuiles (réels), 1 tuile = 1 unité monde. Le temps est en ticks (10 par seconde).
- * Le centre de la tuile (tx, ty) est (tx + 0.5, ty + 0.5).
+ * Positions en tuiles (réels), temps en ticks (10 par seconde). Centre de la tuile (tx, ty) : (tx + 0.5, ty + 0.5).
  */
 import type { RngState } from './rng.ts';
 

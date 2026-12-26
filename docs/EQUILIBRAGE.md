@@ -99,3 +99,10 @@ Derniers chiffres (25/12/2026, avec des IA qui se servent des édits ; 12 à 32 
 ## Après l'ajout des maîtrises (0.3.0)
 
 480 duels, niveau Normal, graine 9100 : médiane 19,1 min, tous finis par siège. Humains 56 %, Elfes 48 %, Nains 52 %, Morts-vivants 44 % (±6). Premier objet légendaire : 65 % de victoires, 61 % à or comparable. Les héros de soutien des IA restent peu nombreux et de bas niveau (1,4 à 1,9 en moyenne).
+
+## Colosses (0.4.0)
+- Force : quatre héros de niveau 5 équipés n'en viennent pas à bout, huit l'abattent le plus souvent en une demi-minute ; seul, il rase une guilde en 13 à 28 s (labo de 24 combats par colosse).
+- Rareté : il exige un sommet, proclamé dans un quart des duels environ, souvent quand la partie est déjà gagnée. Entre IA : presque jamais en duel (0 sur 96 en Normal, 2 sur 72 en Difficile, vers 31 min), 17 % des parties à 3 royaumes et plus (24 parties), vers 24 min.
+
+## À reprendre : les races en Difficile
+Les races sont équilibrées au niveau Normal. En Difficile, non, et c'était déjà vrai en 0.3.3 : sur 144 duels neufs, morts-vivants 71 %, nains 57 %, humains 39 %, elfes 33 % (±11). Dix variantes de l'IA elfe ont été essayées ; la meilleure sur les premières parties (poids du niveau Normal, 35 % contre 19 %) a fait pire sur des parties neuves (21 % contre 33 %) : rien n'a été changé.

@@ -1,9 +1,9 @@
 /** Acte I, Humains : apprendre à régner. */
-import { dist } from '../../systems/spatial.ts';
-import { sendNpc, spawnNpc, stopNpc } from '../../systems/npc.ts';
+import { spawnNpc } from '../../systems/npc.ts';
 import { setMod } from '../../systems/tune.ts';
 import { at, gone, heroes, near, rule, say, type Mission } from '../mission.ts';
 import { ME, SEC, type Stage } from '../stage.ts';
+import { walk, type Escort } from './escort.ts';
 
 // ───────────── m01 : la première prime ─────────────
 /** Deux jaillissements : les premières taches, puis une plume qui en ramène d'autres. */
@@ -37,27 +37,7 @@ const STOPS = ['stone1', 'stone2', 'stone3', 'chancery'] as const;
 /** Le notaire tamponne chaque borne, posément. */
 const STAMP = 25 * SEC;
 /** « Pas un pas sans escorte » : il ne marche que si un héros est à portée de voix. */
-const ESCORT = 10;
-/** Entre deux alertes, il se remet : seule une vraie négligence le tue. */
-const MEND_EVERY = 10;
-function walk(k: Stage): void {
-  const u = k.unit('notary'), v = k.s.vars;
-  if (!u) { k.fail('notary'); return; }
-  if (u.hp < u.maxHp * 0.5) k.fail('unhurt');
-  if (k.tick % MEND_EVERY === 0 && u.hp < u.maxHp && k.tick - u.hurtAt > 50) u.hp = Math.min(u.maxHp, u.hp + 5);
-  const i = k.get('stop'), goal = STOPS[i];
-  if (k.since('depart') < 0 || !goal) return;
-  const p = k.spot(goal), wait = k.get('stamp');
-  if (wait > 0) {
-    if (k.tick < wait) return;
-    k.set('stamp', 0); k.set('stop', i + 1);
-    return;
-  }
-  // Arrivé à une borne : il s'arrête, tamponne, puis vise la suivante.
-  if (dist(u.x, u.y, p.x, p.y) <= 1.6) { k.set('stamp', k.tick + STAMP); k.note(goal); k.have('escort', i + 1); stopNpc(v, u.id); return; }
-  if (k.tick % 5 !== 0) return;
-  if (k.heroes().some((h) => h.inside === 0 && dist(h.x, h.y, u.x, u.y) <= ESCORT)) sendNpc(v, u.id, p.x, p.y); else stopNpc(v, u.id);
-}
+const NOTARY: Escort = { who: 'notary', stops: STOPS, pause: STAMP, unhurt: 'unhurt', leash: 10, arrive: (k, i) => k.have('escort', i + 1) };
 /** Embuscade des deux côtés de la route, puis droit sur le dossier. */
 const ambush = (a: string, b: string, one: Readonly<Record<string, number>>, two: Readonly<Record<string, number>>) => (k: Stage): void => { k.wave(a, one); k.wave(b, two); };
 export const m02: Mission = {
@@ -90,7 +70,7 @@ export const m02: Mission = {
     rule((k) => k.since('stone3') >= STAMP + 5 * SEC, (k) => { k.wave('chancery', { ink_blot: 3, ink_quill: 2 }); }),
   ],
   each(k) {
-    walk(k);
+    walk(k, NOTARY);
     if (k.tick % 5 === 0) { k.sic('notary', 8.5); if (k.alive('notary')) k.markActor('notary', 'notary'); }
     k.gauge('lairs', ['den', 'camp', 'hole'].filter((n) => !k.alive(n)).length);
     if (k.goal('lairs').have >= 3) k.done('lairs');

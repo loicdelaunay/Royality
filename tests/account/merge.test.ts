@@ -78,10 +78,10 @@ describe('rangement « progress »', () => {
     expect(decodeShared(JSON.stringify({ name: { value: `a\u202e${'x'.repeat(40)}`, at: 2 } })).shared.name.value).toBe(`a${'x'.repeat(19)}`);
   });
   it('rend intactes les missions et les objets d\'une version plus récente du jeu', () => {
-    const { shared, carry } = decodeShared(JSON.stringify({ missions: { m01: { normal: { best: 50, bonus: [] } }, m13: { normal: { best: 9, bonus: ['neuf'] } } }, relics: ['lost_banner', 'futur'] }));
-    expect(shared.campaign.missions.m13).toBeUndefined();
+    const { shared, carry } = decodeShared(JSON.stringify({ missions: { m01: { normal: { best: 50, bonus: [] } }, m99: { normal: { best: 9, bonus: ['neuf'] } } }, relics: ['lost_banner', 'futur'] }));
+    expect(shared.campaign.missions.m99).toBeUndefined();
     const back = JSON.parse(encodeShared(shared, carry!)) as { missions: Record<string, unknown>; relics: string[] };
-    expect(back.missions.m13).toEqual({ normal: { best: 9, bonus: ['neuf'] } });
+    expect(back.missions.m99).toEqual({ normal: { best: 9, bonus: ['neuf'] } });
     expect(back.relics).toEqual(['lost_banner', 'futur']);
   });
   it('et tout ce qu\'elle ajoute à une mission connue, même après une victoire ici', () => {

@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  currentMission, DIFFICULTIES, followMission, hardestWin, isUnlocked, MAX_STARS, nextMission, sanitizeProgress, settle, starsOf, type CampaignProgress,
+  bookmark, bookOf, BOOKS, currentMission, DIFFICULTIES, followMission, hardestWin, isBookOpen, isUnlocked, MAX_STARS, nextMission, rankOf, sanitizeProgress, settle, starsOf, type CampaignProgress,
 } from '../../src/game/campaign.ts';
 import type { GameSession } from '../../src/game/contracts.ts';
 import { MISSION, MISSIONS } from '../../src/sim/scenario/meta.ts';
@@ -32,7 +32,19 @@ describe('déblocage', () => {
       p = r.progress;
     }
     expect(p.relics).toHaveLength(12);
-    expect(currentMission(p).id).toBe('m12');
+    expect(currentMission(p).id).toBe('m20');
+  });
+  it('le livre II s\'ouvre avec la fin du premier, y compris pour qui l\'avait déjà fini avant qu\'il existe', () => {
+    const upTo = (n: number): CampaignProgress => sanitizeProgress({ missions: Object.fromEntries(MISSIONS.slice(0, n).map((m) => [m.id, { story: { best: 100, bonus: [] } }])) });
+    expect(Object.values(BOOKS).map((b) => b.length)).toEqual([12, 8]);
+    for (const [n, open, one, two] of [[0, false, 'm01', 'm13'], [11, false, 'm12', 'm13'], [12, true, 'm12', 'm13'], [14, true, 'm12', 'm15'], [20, true, 'm12', 'm20']] as const) {
+      const p = upTo(n);
+      expect([isBookOpen(p, 2), bookmark(p, 1).id, bookmark(p, 2).id], String(n)).toEqual([open, one, two]);
+    }
+    const last = settle(upTo(11), end('m12'), 0)!.outcome;
+    expect(last).toMatchObject({ unlocked: 'm13', reward: 'crown_storm' });
+    expect(settle(upTo(12), end('m13'), 0)!.outcome).toMatchObject({ unlocked: 'm14', reward: null });
+    expect([bookOf('m12'), rankOf('m12'), bookOf('m13'), rankOf('m13'), rankOf('m20')]).toEqual([1, 12, 2, 1, 8]);
   });
   it('une défaite n\'ouvre rien et ne change rien', () => {
     const p = after(fresh(), end('m01')), r = settle(p, end('m02', ['lairs'], { won: false }), 0)!;

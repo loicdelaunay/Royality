@@ -126,11 +126,22 @@ const list: Record<string, Card> = {
   ink_quill: ['Plume rageuse', 'Furious Quill', 'Écrit à distance, et toujours en majuscules. Résiste un peu à la magie.', 'Writes from a distance, and always in capitals. Slightly resistant to magic.'],
   ink_scribe: ['Scribe d\'encre', 'Ink Scribe', 'Rature vos héros : ils frappent moins fort. À aborder avant qu\'il ait fini sa phrase.', 'Crosses out your heroes, who then hit less hard. Engage before he ends his sentence.'],
   ink_boss: ['Grand Pâté', 'The Great Blot', 'Une tache qui a mangé toutes les autres. {hp} PV, deux yeux, aucune marge.', 'One stain that ate all the others. {hp} HP, two eyes, no margins.'],
+  // ── Colosses
+  human_titan: ['Colosse couronné', 'Crowned Colossus', 'La statue du Fondateur, descendue de son socle. {hp} PV, une épée de cathédrale, et des remarques sur tout ce qui a changé.', 'The Founder\'s statue, off its pedestal. {hp} HP, a cathedral-sized sword, and remarks on everything that has changed.'],
+  elf_titan: ['Cerf-Forêt', 'Forest Stag', 'Une forêt entière vit dans ses bois, et elle soigne ceux qui marchent dessous. {hp} PV. Ne pas lui parler de cheminée.', 'A whole forest lives in its antlers, and it heals those who walk beneath. {hp} HP. Do not mention fireplaces.'],
+  dwarf_titan: ['Nain à vapeur', 'Steam Dwarf', 'Une chaudière avec une barbe. {hp} PV, lent, et aucun mur ne lui a jamais résisté deux fois.', 'A boiler with a beard. {hp} HP, slow, and no wall has ever stopped him twice.'],
+  undead_titan: ['Grand-Oncle', 'Great-Uncle', 'Un squelette de {hp} PV, de très bonne famille. Il amène toujours des cousins, et personne n\'ose lui demander son âge.', 'A skeleton with {hp} HP, from a very good family. He always brings cousins, and nobody dares ask his age.'],
+  // ── Le Blanc
+  blank_crumb: ['Pelure', 'Eraser Crumb', 'Tombée d\'une gomme, propre comme un sou neuf. Rapide, nombreuse, et désolée de vous déranger.', 'Fell off an eraser, neat as a new pin. Fast, numerous, and so sorry to disturb you.'],
+  blank_brush: ['Plumeau', 'Feather Duster', 'Époussette de loin et ralentit ce qu\'il a blanchi. Très à cheval sur les coins.', 'Dusts from a distance and slows whatever it has whitened. Very particular about corners.'],
+  blank_eraser: ['Gomme', 'Eraser', '{hp} PV de bonne volonté. Se frotte aux murs jusqu\'à ce qu\'il n\'y ait plus de murs.', '{hp} HP of goodwill. Rubs against walls until there are no walls left.'],
+  blank_boss: ['Grande Gomme', 'The Great Eraser', '{hp} PV, un sourire paisible, et rien derrière elle. Littéralement rien.', '{hp} HP, a peaceful smile, and nothing behind her. Literally nothing.'],
   // ── Bêtes légendaires
   leg_boar: ['Sanglier de Carton', 'Cardboard Boar', 'Plié une fois, jamais déplié. {hp} PV et une charge qui traverse les clôtures. Venez à plusieurs.', 'Folded once, never unfolded. {hp} HP and a charge that goes through fences. Bring company.'],
   leg_owl: ['Chouette Douairière', 'Dowager Owl', 'Elle juge, puis elle hulule, et tout le monde s\'enfuit. {hp} PV, tire de loin, craint peu la magie.', 'She judges, then she hoots, and everybody runs. {hp} HP, long range, hardly minds magic.'],
   leg_knight: ['Chevalier sans visage', 'Faceless Knight', 'Une armure de {hp} PV sans personne dedans. Très bon employé, très mauvais convive.', 'A suit of armour with {hp} HP and nobody inside. Excellent employee, dreadful dinner guest.'],
   // ── Campagne
+  npc_rature: ['Dame Rature, scribe', 'Dame Rature, Scribe', 'Marche vite, dessine juste, et s\'arrête si l\'on se bat trop près de sa feuille.', 'Walks fast, draws true, and stops when there is fighting too close to her paper.'],
   npc_notary: ['Maître Paraphe, notaire', 'Master Paraph, Notary', 'Marche seul, s\'arrête au premier danger et certifie ses propres cris.', 'Walks alone, stops at the first sign of danger and certifies his own screams.'],
 };
 

@@ -71,7 +71,11 @@ function judge(k: Stage, m: Mission): void {
   if (!k.w.player(ME).alive || goals.some((o) => o.main && o.status === 'failed')) { end(k.w, -2); return; }
   if (!goals.every((o) => !o.main || o.status === 'done' || held(o.id))) return;
   m.curtain?.(k);
-  for (const o of goals) if (o.status === 'active' || o.status === 'hidden') { if (held(o.id)) k.done(o.id); else k.fail(o.id); }
+  for (const o of goals) if (o.status === 'active' || o.status === 'hidden') {
+    const have = o.have;
+    if (held(o.id)) k.done(o.id); else k.fail(o.id);
+    if (m.goals[o.id]!.cap) o.have = have;
+  }
   k.say('outro');
   if (MISSION[k.s.id]!.dialogs.some((d) => d.id === 'epilogue')) k.say('epilogue');
   // La réplique part avant la victoire, dans le même tick : l'interface la dit d'abord, puis montre le résultat.

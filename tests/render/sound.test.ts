@@ -5,7 +5,7 @@ import { audio } from '../../src/audio/core.ts';
 import { createGameAudio } from '../../src/audio/game.ts';
 import { BOSS } from '../../src/audio/gates.ts';
 import type { GameSession, GameView } from '../../src/game/contracts.ts';
-import { ABILITIES } from '../../src/sim/content/index.ts';
+import { ABILITIES, UNITS } from '../../src/sim/content/index.ts';
 import { createSim, createSimFromSnapshot } from '../../src/sim/sim.ts';
 import type { SimEvent, SimState } from '../../src/sim/types.ts';
 import { stage } from './stage.ts';
@@ -32,6 +32,47 @@ beforeEach(() => {
   vi.spyOn(audio.effects, 'startAmbience').mockImplementation(() => undefined);
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+describe('son des colosses et du Blanc', () => {
+  const play = (over: Partial<GameSession>): { tick: (ms: number) => void; stop: () => void } => { const g = createGameAudio({ ...session, ...over } as GameSession, view); return { tick: (ms) => { now += ms; uiTick.value++; }, stop: () => { g.dispose(); } }; };
+  const scene = (name: 'titans' | 'gomme', at: 'human_titan' | 'undead_titan' | 'blank_boss'): GameSession['sim'] => {
+    const s = createSimFromSnapshot(stage(base.snapshot(), base.map, name)), u = s.state.units.find((o) => o.type === at)!;
+    // La caméra du test regarde la bête : on y amène l'acteur.
+    u.x = u.px = beast.x; u.y = u.py = beast.y;
+    for (const o of s.state.units) if (o !== u && UNITS[o.type]!.titan) { o.x = o.px = o.y = o.py = 2; }
+    return s;
+  };
+  it('réveil partout, chute, effacement : chacun son timbre', () => {
+    const s = scene('gomme', 'blank_boss'), p = play({ sim: s }), { x, y } = beast;
+    p.tick(200);
+    const cases: [SimEvent, string[]][] = [
+      [{ t: 'alert', slot: 0, kind: 'titanRisen', x, y, name: 'undead_titan' } as unknown as SimEvent, ['titan.wake']], [{ t: 'unitDied', id: 9, type: 'elf_titan', owner: 1, x, y, face: 1, killer: 0 }, ['titan.fall']],
+      [{ t: 'unitDied', id: 9, type: 'blank_boss', owner: -1, x, y, face: 1, killer: 0 }, ['blank.end']], [{ t: 'unitDied', id: 9, type: 'blank_crumb', owner: -1, x, y, face: 1, killer: 0 }, ['blank.pop']],
+      [{ t: 'buildingDestroyed', id: 9, type: 'human_inn', owner: 0, x, y, level: 1, killer: -1 }, ['blank.rub', 'build.collapse']], [{ t: 'buildingDestroyed', id: 9, type: 'human_inn', owner: 0, x, y, level: 1, killer: 1 }, ['build.collapse']],
+    ];
+    for (const [e, names] of cases) { heard = []; send([e]); expect(heard, e.t).toEqual(names); }
+    p.stop();
+  });
+  it('un colosse ennemi à l’écran prend la musique sans se battre, le sien non ; la Grande Gomme joue le Blanc', () => {
+    for (const [name, at, want] of [['titans', 'undead_titan', 'boss'], ['titans', 'human_titan', 'human_calm'], ['gomme', 'blank_boss', 'blank']] as const) {
+      const s = scene(name, at), p = play({ sim: s });
+      if (at === 'blank_boss') s.state.units.find((u) => u.type === at)!.hurtAt = s.state.tick;
+      playing = null;
+      p.tick(200); p.tick(BOSS.enterMs); p.tick(200);
+      expect(playing, at).toBe(want);
+      p.stop();
+    }
+  });
+  it('un colosse en marche pose ses pas en cadence', () => {
+    const s = scene('titans', 'human_titan'), u = s.state.units.find((o) => o.type === 'human_titan')!, p = play({ sim: s });
+    u.px = u.x - 0.135;
+    heard = [];
+    for (let i = 0; i < 40; i++) p.tick(200);
+    const steps = heard.filter((n) => n === 'titan.step').length;
+    expect(steps).toBeGreaterThanOrEqual(7); expect(steps).toBeLessThanOrEqual(9);
+    p.stop();
+  });
+});
 
 describe('son des légendes', () => {
   it('donne un timbre à chaque événement nouveau', () => {

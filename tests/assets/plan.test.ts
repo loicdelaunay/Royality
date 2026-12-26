@@ -29,7 +29,7 @@ describe('rangement des pages', () => {
 describe('plan de chargement', () => {
   it('tient en 8 pages au pire, à toutes les qualités', () => {
     for (const q of ['low', 'medium', 'high'] as const) for (const biome of BIOMES) {
-      const n = groupsFor({ races: RACES, biome, legends: true }).reduce((a, g) => a + pack(g.ids.map((id) => sizeOf(id, q)), PAGE_MAX[q], PAGE_MAX[q]).length, 0);
+      const n = groupsFor({ races: RACES, biome, legends: true, blank: true }).reduce((a, g) => a + pack(g.ids.map((id) => sizeOf(id, q)), PAGE_MAX[q], PAGE_MAX[q]).length, 0);
       expect(n, `${q} ${biome}`).toBeLessThanOrEqual(MAX_PAGES);
     }
   });
@@ -50,6 +50,13 @@ describe('plan de chargement', () => {
     // Les édits et les scènes sont des fichiers d'interface.
     expect(plan(true, RACES).filter((id) => /^i\/edict_|^[sp]\//.test(id))).toEqual([]);
   });
+  it('charge un colosse avec sa race, et le Blanc seulement au livre II', () => {
+    const plan = (blank: boolean): string[] => groupsFor({ races: ['elf'], biome: 'snow', legends: true, blank }).flatMap((g) => g.ids);
+    for (const id of ['u/elf_titan', 'u/elf_titan_atk', 'b/elf_wonder_1']) expect(plan(false)).toContain(id);
+    for (const id of ['u/human_titan', 'b/dwarf_wonder_1']) expect(plan(true)).not.toContain(id);
+    for (const id of ['u/blank_crumb', 'u/blank_boss_atk', 'u/npc_rature', 'b/lair_pencase_1']) { expect(plan(true)).toContain(id); expect(plan(false), id).not.toContain(id); }
+    expect(new Set(plan(true)).size).toBe(plan(true).length);
+  });
   it('réunit les restes quand l’atlas est partiel', () => {
     const groups = groupsFor({ races: ['human', 'dwarf'], biome: 'meadow' }), have = new Set(groups.flatMap((g) => g.ids).filter((id) => !['u/human_mage', 'b/dwarf_inn_1', 'd/meadow_bush'].includes(id)));
     expect(missingGroups(groups, have)).toEqual([{ key: 'rest', ids: ['u/human_mage', 'b/dwarf_inn_1', 'd/meadow_bush'] }]);
@@ -58,7 +65,7 @@ describe('plan de chargement', () => {
   });
   it('laisse toujours de la place aux pages d’un atlas partiel', () => {
     for (const q of ['low', 'medium', 'high'] as const) for (const biome of BIOMES) {
-      const groups = groupsFor({ races: RACES, biome, legends: true }), one = new Set(groups.map((g) => g.ids[0]!));
+      const groups = groupsFor({ races: RACES, biome, legends: true, blank: true }), one = new Set(groups.map((g) => g.ids[0]!));
       expect(pagesFor(missingGroups(groups, one), q), `${q} ${biome}`).toBeLessThan(MAX_PAGES);
     }
   });

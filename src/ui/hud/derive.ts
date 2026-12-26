@@ -21,7 +21,7 @@ export function buildLock(sim: ISim, slot: Slot, type: string): Lock | null {
   // Sans gisement libre connu, choisir le comptoir ne mènerait qu'à une visée rouge partout.
   if (def?.role === 'post' && (v.ok || v.reason === 'gold') && !sim.map.deposits.some((d) => sim.canPlace(slot, type, d.x, d.y).ok)) return { reason: 'placement', text: t('hud.need.deposit') };
   if (v.ok || !def) return null;
-  if (v.reason === 'requirement') return lock(v, t('hud.need.palace', { n: def.palace }));
+  if (v.reason === 'requirement') return lock(v, v.detail === 'summit' ? t('hud.need.summit') : t('hud.need.palace', { n: def.palace }));
   if (v.reason === 'limit') return lock(v, t('hud.need.limit', { n: def.limit }));
   return lock(v, plain(v));
 }
@@ -51,7 +51,7 @@ export const BUILD_GROUPS: readonly BuildGroup[] = ['guilds', 'trade', 'power'];
 /** L'édifice propre à chaque race rejoint le commerce ou la puissance selon ce qu'il fait. */
 export function groupOf(role: BuildingRole, race: RaceId): BuildGroup {
   if (role.startsWith('guild')) return 'guilds';
-  if (role === 'tower' || role === 'sanctum') return 'power';
+  if (role === 'tower' || role === 'sanctum' || role === 'wonder') return 'power';
   if (role === 'unique') return race === 'dwarf' || race === 'elf' ? 'power' : 'trade';
   return 'trade';
 }

@@ -22,6 +22,8 @@ export interface LoadOptions {
   races: readonly RaceId[]; biome: BiomeId; quality: 'low' | 'medium' | 'high';
   /** Campagne, ou objectifs légendaires permis : charge aussi l'encre, les bêtes, les lieux et les objets à terre. */
   legends?: boolean;
+  /** Livre II de la campagne : charge aussi le Blanc, ses créatures et ses Plumiers. */
+  blank?: boolean;
   onProgress?: (p: number) => void;
 }
 export type LoadSprites = (opts: LoadOptions) => Promise<SpriteLibrary>;

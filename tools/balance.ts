@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { recall } from '../src/bot/memory.ts';
-import { BUILDINGS, DOCTRINES, DOCTRINES_BY_RACE, HEROES_BY_RACE, ITEMS, ITEM_IDS, RULES } from '../src/sim/content/index.ts';
+import { BUILDINGS, DOCTRINES, DOCTRINES_BY_RACE, HEROES_BY_RACE, ITEMS, ITEM_IDS, RULES, UNITS } from '../src/sim/content/index.ts';
 import { createSim } from '../src/sim/sim.ts';
 import { proclaim } from '../src/sim/systems/legends.ts';
 import type { World } from '../src/sim/systems/world.ts';
@@ -38,6 +38,8 @@ interface SeatResult { gold: number; heroes: number; lost: number; kills: number
 interface Mark { slot: Slot; id: string; at: number; gold: number[]; /** Objets : genre d'objectif disputé, ou de quête personnelle. */ from?: string }
 interface Result { n: number; winner: number; ticks: number; cause: Cause; ms: number; seats: SeatResult[];
   edicts: Mark[]; items: Mark[];
+  /** Colosses réveillés, dans l'ordre, et colosses tombés. */
+  titans: Mark[]; fallen: number;
   /** Édits que chaque royaume a pu proclamer à un moment ou un autre. */
   open: string[][];
   /** Objectifs disputés : apparus, réussis par un royaume. */
@@ -66,7 +68,8 @@ function play(j: Job, minute?: (s: ReturnType<typeof createSim>) => void): Resul
   const heroes = new Map<number, { slot: Slot; type: string; kills: number; level: number }>();
   /** Le dernier royaume tombé l'a-t-il été sous les griffes des monstres ? */
   let beasts = false;
-  const edicts: Mark[] = [], items: Mark[] = [], open = j.seats.map(() => new Set<string>()), quests: [number, number] = [0, 0];
+  let fallen = 0;
+  const titans: Mark[] = [], edicts: Mark[] = [], items: Mark[] = [], open = j.seats.map(() => new Set<string>()), quests: [number, number] = [0, 0];
   const vows = new Map<string, string>();
   const mark = (slot: Slot, id: string): Mark => ({ slot, id, at: s.state.tick, gold: s.state.players.map((p) => p.stats.goldEarned) });
   const built = j.seats.map(() => ({ towers: 0, posts: 0, all: 0, war: NaN }));
@@ -77,6 +80,8 @@ function play(j: Job, minute?: (s: ReturnType<typeof createSim>) => void): Resul
     for (const e of s.drainEvents()) {
       if (e.t === 'edictDone') edicts.push(mark(e.slot, e.id));
       else if ((e.t === 'itemGained' || e.t === 'itemGiven') && !items.some((m) => m.id === e.item)) items.push({ ...mark(e.slot, e.item), from: vows.get(e.item) ?? '' });
+      else if (e.t === 'alert' && e.kind === 'titanRisen' && e.slot === 0) { const u = s.state.units.filter((o) => UNITS[o.type]!.titan).at(-1); if (u) titans.push(mark(u.owner, u.type)); }
+      else if (e.t === 'unitDied' && UNITS[e.type]?.titan) fallen++;
       else if (e.t === 'questStarted') quests[0]++;
       else if (e.t === 'questEnded' && e.slot >= 0) quests[1]++;
       if (e.t === 'eliminated') beasts = e.by < 0 && s.state.tick < RULES.suddenDeathTick;
@@ -96,7 +101,7 @@ function play(j: Job, minute?: (s: ReturnType<typeof createSim>) => void): Resul
   }
   const cause: Cause = winner === -1 ? 'inachevée' : winner === -2 ? 'nul' : tick >= RULES.suddenDeathTick ? 'mort subite' : beasts ? 'monstres' : 'siège';
   return {
-    n: j.n, winner, ticks: tick, cause, ms: performance.now() - t0, edicts, items, open: open.map((o) => [...o]), quests,
+    n: j.n, winner, ticks: tick, cause, ms: performance.now() - t0, edicts, items, titans, fallen, open: open.map((o) => [...o]), quests,
     seats: s.state.players.map((p) => {
       const hs = [...heroes.values()].filter((h) => h.slot === p.slot);
       return {
@@ -238,6 +243,8 @@ function legendTable(jobs: Job[], rs: Result[]): void {
   const seats = rs.flatMap((r) => r.seats.map((_, i) => ({ r, i }))), first = (r: Result): Mark[] => r.items.slice(0, 1);
   console.log(`\nlégendes : ${mean(rs.map((r) => r.items.length)).toFixed(1)} objets par partie (${pct(rs.filter((r) => r.items.length >= 2 && r.items.length <= 4).length, rs.length)} des parties entre 2 et 4), objectifs disputés gagnés ${rs.reduce((a, r) => a + r.quests[1], 0)}/${rs.reduce((a, r) => a + r.quests[0], 0)}, ${mean(seats.map(({ r, i }) => r.edicts.filter((m) => m.slot === i).length)).toFixed(1)} édits par royaume`);
   console.log(`premier objet : ${show(wins(jobs, rs, first, false))}, à or comparable ${show(wins(jobs, rs, first, true))}, vers ${mins(median(rs.flatMap((r) => first(r).map((m) => m.at))))} min`);
+  const woke = (r: Result): Mark[] => r.titans.slice(0, 1);
+  console.log(`premier colosse : ${show(wins(jobs, rs, woke, false))}, à or comparable ${show(wins(jobs, rs, woke, true))}, vers ${mins(median(rs.flatMap((r) => woke(r).map((m) => m.at))))} min ; ${pct(rs.filter((r) => r.titans.length > 0).length, rs.length)} des parties, ${rs.reduce((n, r) => n + r.titans.length, 0)} réveillés, ${rs.reduce((n, r) => n + r.fallen, 0)} tombés`);
   console.log(`premier sommet : ${show(wins(jobs, rs, (r) => r.edicts.filter((m) => DOCTRINES[m.id]!.row === 3).slice(0, 1), false))}, à or comparable ${show(wins(jobs, rs, (r) => r.edicts.filter((m) => DOCTRINES[m.id]!.row === 3).slice(0, 1), true))}`);
   console.log('origine               victoires          à or comparable');
   for (const k of ['altar', 'beast', 'chest', 'slay', 'raze', 'mentor', 'wealth', 'posts', 'bounties']) console.log(`  ${k.padEnd(18)} ${show(wins(jobs, rs, (r) => r.items.filter((m) => m.from === k), false))} ${show(wins(jobs, rs, (r) => r.items.filter((m) => m.from === k), true))}`);

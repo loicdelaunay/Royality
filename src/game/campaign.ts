@@ -85,6 +85,17 @@ export function rememberChoice(difficulty: CampaignDifficulty, relic: ItemId | n
   if (p.last.difficulty !== difficulty || p.last.relic !== relic) save({ ...p, last: { difficulty, relic, at: Math.max(Date.now(), (p.last.at ?? 0) + 1) } });
 }
 
+// ───────────────────────────── Livres ─────────────────────────────
+/** Livre I : l'encre, actes I à IV. Livre II : le Blanc, actes V à VIII, ouvert par la dernière mission du premier. */
+export type Book = 1 | 2;
+export const BOOK_IDS: readonly Book[] = [1, 2];
+export const bookOf = (id: ScenarioId): Book => ((MISSION[id]?.act ?? 1) > 4 ? 2 : 1);
+export const BOOKS: Readonly<Record<Book, readonly MissionMeta[]>> = { 1: MISSIONS.filter((m) => m.act <= 4), 2: MISSIONS.filter((m) => m.act > 4) };
+/** Numéro affiché : chaque livre compte les siennes à partir de 1. */
+export const rankOf = (id: ScenarioId): number => BOOKS[bookOf(id)].findIndex((m) => m.id === id) + 1;
+/** Difficulté annoncée la plus haute : la jauge a autant de crans, dans les deux livres. */
+export const MAX_LEVEL = Math.max(...MISSIONS.map((m) => m.level));
+
 // ───────────────────────────── Questions posées par les écrans ─────────────────────────────
 export const missionIndex = (id: ScenarioId): number => MISSIONS.findIndex((m) => m.id === id);
 export const nextMission = (id: ScenarioId): MissionMeta | null => MISSIONS[missionIndex(id) + 1] ?? null;
@@ -93,6 +104,13 @@ export const isWon = (p: CampaignProgress, id: ScenarioId): boolean => p.mission
 export function isUnlocked(p: CampaignProgress, id: ScenarioId): boolean {
   const i = missionIndex(id);
   return i === 0 || (i > 0 && isWon(p, MISSIONS[i - 1]!.id)) || isWon(p, id);
+}
+/** Un livre s'ouvre avec sa première mission. */
+export const isBookOpen = (p: CampaignProgress, b: Book): boolean => isUnlocked(p, BOOKS[b][0]!.id);
+/** Mission à montrer en ouvrant un livre : celle de l'histoire si elle y est, la première s'il est fermé, sinon la dernière. */
+export function bookmark(p: CampaignProgress, b: Book): MissionMeta {
+  const now = currentMission(p);
+  return bookOf(now.id) === b ? now : isBookOpen(p, b) ? BOOKS[b].at(-1)! : BOOKS[b][0]!;
 }
 /** Étoiles d'une mission à un réglage, ou les meilleures tous réglages confondus. */
 export function starsOf(p: CampaignProgress, id: ScenarioId, difficulty?: CampaignDifficulty): number {
@@ -105,9 +123,13 @@ export const hardestWin = (p: CampaignProgress, id: ScenarioId): CampaignDifficu
 /** Mission à jouer : la première qui n'est pas encore réussie, ou la dernière quand tout est fini. */
 export const currentMission = (p: CampaignProgress): MissionMeta => MISSIONS.find((m) => !isWon(p, m.id)) ?? MISSIONS.at(-1)!;
 
+export interface Tally { won: number; total: number; stars: number; maxStars: number }
+const tally = (p: CampaignProgress, list: readonly MissionMeta[]): Tally => ({
+  won: list.filter((m) => isWon(p, m.id)).length, total: list.length, stars: list.reduce((n, m) => n + starsOf(p, m.id), 0), maxStars: list.length * MAX_STARS,
+});
 export const summary = computed(() => {
-  const p = stored.value, won = MISSIONS.filter((m) => isWon(p, m.id)).length;
-  return { won, total: MISSIONS.length, stars: MISSIONS.reduce((n, m) => n + starsOf(p, m.id), 0), maxStars: MISSIONS.length * MAX_STARS, relics: p.relics.length, maxRelics: ITEM_IDS.length, current: currentMission(p) };
+  const p = stored.value, books: Record<Book, Tally> = { 1: tally(p, BOOKS[1]), 2: tally(p, BOOKS[2]) };
+  return { ...tally(p, MISSIONS), books, relics: p.relics.length, maxRelics: ITEM_IDS.length, current: currentMission(p) };
 });
 
 // ───────────────────────────── Résultat d'une mission ─────────────────────────────

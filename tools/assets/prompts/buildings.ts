@@ -1,9 +1,14 @@
 /** Sujets des bâtiments : une phrase, 3 à 5 grandes pièces. Les textes suivants = ce que chaque amélioration ajoute, une seule idée. */
-import { INK } from './legends.ts';
+import { BLANK, INK } from './legends.ts';
 
 type Levels = readonly [base: string, ...upgrades: string[]];
 
 export const BUILDING_SUBJECTS: Record<string, Levels> = {
+  // ── Monuments : là où dort le colosse
+  human_wonder: ['a royal statue workshop: one massive square cream stone pedestal with three broad steps, standing between two tall wooden cranes with ropes, one gold crown as big as a cart hanging from the cranes above the empty pedestal, one banner on the front. The pedestal is empty, no statue.'],
+  elf_wonder: ['a grove of the ancients: one ring of five tall slender white birch trunks curving together at the top like a dome, thick soft green leaves on top, in the middle one round mossy bed with two enormous honey-wood antlers growing out of it, one banner between two trunks.'],
+  dwarf_wonder: ['a giant steam forge: one squat dark grey granite hall with one huge round arched mouth glowing amber, one enormous copper boiler on the roof with two fat chimneys and cream smoke, one giant copper gear on the side, one banner.'],
+  undead_wonder: ['an imperial ossuary: one tall crooked slate-blue crypt whose front is one giant ivory ribcage forming the entrance, one huge ivory crown of bones on top, soft spectral green light inside, one banner.'],
   // ── Humains
   human_palace: ['a small royal castle: one square cream keep, two round towers with blue cone roofs, one arched wooden gate, two banners.',
     'a third taller tower in the middle and a gold ball on each roof', 'a giant simple gold crown sitting on the central tower and a wider front wall'],
@@ -117,6 +122,7 @@ export const BUILDING_SUBJECTS: Record<string, Levels> = {
   lair_cave: ['a troll cave: one grey rocky hill shaped like a grumpy face with a dark open mouth, one huge wooden club, one bone.'],
   lair_dragon: ['a dragon lair: one dark red rocky crag with one glowing orange cave, one big heap of gold coins, one burnt knight helmet.'],
   lair_inkwell: [`a giant tipped-over inkwell: one huge squat cream ceramic ink pot lying on its side with a thick copper rim, one wide round puddle of ink pouring out of it, one broken cream quill as tall as the pot stuck in the puddle. ${INK}`],
+  lair_pencase: [`a giant open pencil case standing like a small fortress: one long wooden box with a slightly open sliding lid, one white eraser block and two plain sharpened pencils sticking out of it, white eraser crumbs pouring over the edge. ${BLANK}`],
   // ── Lieux d'objectif
   quest_altar: ['an ancient open-air altar: one low round cream stone platform with two broad steps, two short plain columns at the back, one gold bowl with a tall pale yellow light rising from it in the middle. The front of the platform is empty, no inscription.'],
   quest_chest: ['a cursed treasure chest that is secretly alive: one very big dark wooden chest with thick gold bands wrapped in one heavy iron chain, the lid slightly open like a mouth with a row of square cream teeth and two suspicious yellow eyes in the dark gap.'],

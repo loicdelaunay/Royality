@@ -6,10 +6,13 @@ import {
 import type { FxAtlas } from './atlas.ts';
 import { ORDER } from '../order.ts';
 import { send, stream, type Stream } from '../stream.ts';
+import type { RGB } from '../util.ts';
 
 const STRIDE = 12;
 const CAP = 400;
-/** boss : large, en rouge sceau, entaillée aux tiers. chip : bout de couleur plein, à la couleur donnée. */
+/** Rouge sceau des bêtes et des coffres. */
+export const WAX: RGB = [0.72, 0.22, 0.17];
+/** boss : large, à la couleur donnée (rouge sceau pour une bête, celle du royaume pour un colosse), entaillée aux tiers. chip : bout de couleur plein, à la couleur donnée. */
 export const BAR = { life: 0, build: 1, none: 2, boss: 3, chip: 4 } as const;
 
 const VERT = /* glsl */ `
@@ -67,12 +70,12 @@ void main() {
     over(o, PAPER, on(box(vPx, half2, h * 0.35)));
     vec2 in2 = half2 - 1.6;
     float v = vBar.z, x = -in2.x + 2.0 * in2.x * v, d = max(box(vPx, in2, h * 0.2), vPx.x - x);
-    vec3 c = chip ? vTeam.rgb : boss ? vec3(0.72, 0.22, 0.17) : vBar.w > 0.5 ? vec3(0.88, 0.65, 0.15) : v > 0.6 ? vec3(0.45, 0.60, 0.29) : v > 0.3 ? vec3(0.88, 0.56, 0.16) : vec3(0.75, 0.24, 0.18);
+    vec3 c = chip || boss ? vTeam.rgb : vBar.w > 0.5 ? vec3(0.88, 0.65, 0.15) : v > 0.6 ? vec3(0.45, 0.60, 0.29) : v > 0.3 ? vec3(0.88, 0.56, 0.16) : vec3(0.75, 0.24, 0.18);
     over(o, boss ? vec3(0.36, 0.27, 0.22) : vec3(0.83, 0.77, 0.66), on(box(vPx, in2, h * 0.2)));
     over(o, c, on(d));
     if (boss) {
       // Un reflet clair, et deux entailles : les colères d'une bête se comptent par tiers.
-      over(o, vec3(0.86, 0.42, 0.33), on(max(d, vPx.y + in2.y * 0.35)));
+      over(o, mix(c, vec3(1.0, 0.95, 0.86), 0.24), on(max(d, vPx.y + in2.y * 0.35)));
       over(o, PAPER, on(max(box(vPx, in2, 0.0), abs(abs(vPx.x) - in2.x / 3.0) - 0.8)));
     }
   }

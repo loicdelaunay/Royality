@@ -16,8 +16,8 @@ describe('cartes de campagne', () => {
     expect(map.w).toBe(map.h);
     expect([64, 80, 96, 112, 128]).toContain(map.w);
   });
-  it('douze cartes différentes, chacune avec ses lieux', () => {
-    expect(new Set(MISSIONS.map((m) => fingerprint(missionMap(m.id)))).size).toBe(12);
+  it('vingt cartes différentes, chacune avec ses lieux', () => {
+    expect(new Set(MISSIONS.map((m) => fingerprint(missionMap(m.id)))).size).toBe(MISSIONS.length);
     for (const m of MISSIONS) expect(spotNames(m.id).length, m.id).toBeGreaterThan(0);
   });
   it('l’appelant ne peut pas abîmer la carte gardée en mémoire', () => {

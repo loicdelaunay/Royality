@@ -2,6 +2,7 @@
 import type { RaceId } from '../../sim/types.ts';
 import { FIRE, GOLD, SEAL, SPECTRE, mix, tone, type Tone } from './color.ts';
 import { missionScene, worldMap } from './missions.ts';
+import { blankScene, worldMap2 } from './missions2.ts';
 import type { Ctx, Pen } from './pen.ts';
 import { coins, crown, moon, STAR_D, sun, wisp } from './props.ts';
 import { actor, cloud, decor, hill, path, place, range, Stage } from './sceneKit.ts';
@@ -76,6 +77,6 @@ function defeat(s: Stage): void {
 /** Dessine la scène `s/<nom>` sur toute la toile. */
 export function drawScene(out: Ctx, id: string, w: number): boolean {
   const s = new Stage(out, id, w), name = id.slice(2);
-  if (name === 'title') title(s); else if (name === 'victory') victory(s); else if (name === 'defeat') defeat(s); else if (name === 'campaign') worldMap(s); else if (missionScene(s, name)) return true; else if (name in SCENES) raceScene(s, name as RaceId); else return false;
+  if (name === 'title') title(s); else if (name === 'victory') victory(s); else if (name === 'defeat') defeat(s); else if (name === 'campaign') worldMap(s); else if (name === 'campaign2') worldMap2(s); else if (missionScene(s, name) || blankScene(s, name)) return true; else if (name in SCENES) raceScene(s, name as RaceId); else return false;
   return true;
 }

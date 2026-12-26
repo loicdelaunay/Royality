@@ -1,6 +1,7 @@
 /** Portraits : héros en buste sur carton de couleur, conseillers royaux découpés. Repère 200 × 200. */
 import type { RaceId } from '../../sim/types.ts';
 import { BONE, CREAM, DWARF, ELF, GOLD, HUMAN, ICON_BACK, INK, LEATHER, NIGHT, PAPER, RED, SEAL, SPECTRE, UNDEAD, tone, type Tone } from './color.ts';
+import { BAND, CLEAN, COOL } from './blank.ts';
 import { INKY } from './ink.ts';
 import { quill } from './items.ts';
 import { polyPts } from './path.ts';
@@ -9,9 +10,11 @@ import { coin, flame, leaf, sun } from './props.ts';
 import { beard, head, skullHead } from './puppet.ts';
 import { unitArt } from './units.ts';
 
+const FLAT = { ink: 0, shade: 0, drop: 0 } as const;
 /** Décalage de cadrage par héros : [x, y] du visage dans le repère de l'unité, agrandissement. */
 const FOCUS: Record<string, readonly [number, number, number]> = {
   human_knight: [102, 80, 1.85], human_mage: [106, 72, 1.62], human_cleric: [102, 80, 1.8], elf_druid: [106, 68, 1.62], elf_bard: [106, 72, 1.75], dwarf_bombardier: [104, 82, 1.62], dwarf_breaker: [104, 86, 1.55],
+  human_titan: [102, 58, 1.32], elf_titan: [124, 58, 1.24], dwarf_titan: [102, 74, 1.3], undead_titan: [104, 62, 1.3],
   undead_deathknight: [104, 78, 1.62], undead_ghoul: [122, 96, 1.7], undead_necromancer: [102, 74, 1.72], undead_banshee: [92, 80, 1.62],
 };
 
@@ -101,6 +104,19 @@ const GUEST: Record<string, (p: Pen) => void> = {
     p.s('M66 32 L140 32 L134 6 Q102 -4 74 6 Z', C, { light: 0.8 }); p.s('M44 40 Q102 18 162 38 L161 48 Q102 28 46 50 Z', C.d, { drop: 0.6 });
     p.at(48, 172, 1, -0.14, () => { p.rect(-28, -26, 56, 50, tone('#a5703f'), { light: 1 }); p.rect(-24, -30, 48, 12, CREAM, { drop: 0 }); p.rect(-28, -6, 56, 8, SEAL, { drop: 0 }); p.ell(0, -2, 11, 11, SEAL, { light: 1 }); }); p.ell(74, 176, 12, 10, HUMAN.skin);
   },
+};
+/** L'inspecteur Blanc : raie au cordeau, redingote sans un pli, et ce qu'il a trouvé au bout de l'index. */
+GUEST['inspector'] = (p) => {
+  const S = tone('#f0ddc8'), H: Tone = { b: '#eef2f3', d: '#b9c6cd', l: '#ffffff' };
+  bust(p, 'M18 197 Q24 150 66 138 L138 138 Q178 150 184 197 Q100 190 18 197 Z', CLEAN); p.s('M70 138 L98 134 L102 194 L62 194 Z', COOL, { drop: 0.5 }); p.poly([40, 150, 62, 142, 150, 188, 142, 197, 124, 197], BAND, { light: 1 }); for (const y of [154, 174]) p.dot(118, y, 3.4, BAND.d);
+  p.poly([76, 122, 128, 122, 134, 146, 102, 152, 70, 146], CLEAN, { light: 1 });
+  p.s('M58 78 Q56 28 102 26 Q150 28 148 78 Q148 124 104 134 Q62 126 58 78 Z', S, { light: 1 }); p.ell(62, 86, 8, 13, S, { drop: 0 });
+  for (const x of [98, 128]) { p.dot(x, 84, 5); p.poly([x - 8, 75, x + 8, 75, x + 8, 82, x - 8, 82], S, FLAT); p.line(`M${x - 7} 82 L${x + 7} 82`, 1.6); p.curve([x - 8, 70, x, 66.5, x + 8, 69], 1.2, H.d); }
+  p.s('M113 86 Q122 98 116 102 Q109 102 108 99 Z', S, { drop: 0, shade: 0.8 }); p.curve([104, 112, 113, 116.5, 124, 111], 1.8);
+  p.s('M54 88 Q42 18 104 14 L106 48 Q80 50 70 66 Q68 88 62 98 Z', H, { light: 1.2 }); p.s('M104 14 Q162 16 154 88 L144 96 Q148 66 136 56 Q122 48 106 48 Z', H, { light: 1.2 }); p.line('M105 16 L106 47', 1.4, H.d);
+  // Plumeau sous le bras, index levé : une poussière
+  for (let i = 0; i < 5; i++) p.at(34, 132, 1, -1.1 + i * 0.5, () => p.s('M-9 0 Q-13 -26 0 -36 Q13 -26 9 0 Z', i % 2 ? COOL : CLEAN, { light: 0.6 })); p.rect(26, 130, 14, 10, BAND, { drop: 0.5 });
+  p.s('M146 197 L148 160 L144 118 Q148 108 157 114 L162 146 Q188 144 190 162 L186 197 Z', CLEAN, { light: 1.2 }); p.s('M150 164 Q160 152 180 158 Q184 168 172 172 L152 176 Z', CLEAN, { light: 0.8 }); p.ell(148, 102, 4, 3.6, INK, FLAT);
 };
 /** Personnages de la campagne, découpés comme les conseillers. */
 export function guestPortrait(p: Pen, name: string): void { p.at(100, 100, 0.93, 0, () => p.at(-101, -96, 1, 0, () => GUEST[name]?.(p))); }

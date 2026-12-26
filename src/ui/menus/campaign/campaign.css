@@ -13,7 +13,16 @@
   .camp { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(22rem, 31vw, 27rem); gap: var(--s5); padding-bottom: var(--s2); }
   /* La carte prend sa hauteur naturelle, l'étagère le reste. */
   .camp__left { min-height: 0; container-type: size; display: flex; flex-direction: column; gap: var(--s4); }
-  .camp__left > .world { flex: none; height: min(56.25cqw, 100cqh - 10.5rem); }
+  .camp__left > .atlas { flex: none; height: min(56.25cqw + var(--mark), 100cqh - 10.5rem); }
+  /* La carte et ses deux signets, qui dépassent du haut de la feuille. */
+  .atlas { --mark: 0px; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
+  .atlas--marked { --mark: 2.9rem; grid-template-rows: var(--mark) minmax(0, 1fr); }
+  .books .k-tabs__tab { font-family: var(--font-title); font-size: 1.2rem; line-height: 1; }
+  .books .k-glyph { width: 0.85em; height: 0.85em; }
+  .atlas .books { padding-inline: 0.9rem; align-items: flex-end; }
+  .screen__bar > .books .k-tabs__tab { border-image-source: none; color: var(--on-night); }
+  .screen__bar > .books .k-tabs__tab:hover { border-image: url('../../theme/svg/chip-night.svg') 22 fill / 15px / 5px stretch; }
+  .screen__bar > .books .k-tabs__tab[aria-selected='true'] { border-image: url('../../theme/svg/tag-paper.svg') 22 fill / 15px / 5px stretch; color: var(--ink); }
   .camp__purse { display: inline-flex; align-items: center; gap: 0.25em; color: var(--on-night); font-weight: 800; font-size: var(--fs-xl); }
   .camp__purse small { font-size: 0.65em; font-weight: 500; color: var(--on-night-2); align-self: flex-end; padding-bottom: 0.25em; }
   .camp__sheet { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0; }
@@ -38,6 +47,12 @@
     position: absolute; top: 0; bottom: 0; right: 0; background: var(--paper); opacity: 0.58;
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 6px 84%, 0 67%, 7px 52%, 1px 36%, 7px 18%);
   }
+  /* Livre fermé : un papillon collé sur la carte dit ce qu'il attend. */
+  .world__shut {
+    position: absolute; left: 50%; top: 9%; translate: -50% 0; rotate: -1deg; display: flex; align-items: center; gap: 0.5em; max-width: 92%; padding: 0.5em 0.9em 0.6em; line-height: 1.15;
+    font-family: var(--font-title); font-weight: 700; font-size: clamp(0.85rem, 2.3cqw, 1.35rem); color: var(--ink); background: var(--paper-hi); border-radius: 4px 6px 5px 7px; box-shadow: 2px 4px 0 rgb(35 23 10 / 0.3);
+  }
+  .world__shut .k-glyph { flex: none; width: 1em; height: 1em; }
   .world__acts { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 0 1cqw; font-family: var(--font-title); font-weight: 700; font-size: clamp(0.74rem, 1.85cqw, 1.15rem); color: var(--ink); }
   /* Étiquettes collées au bas des volets : lisibles sur la prairie comme sur l'encre. */
   .world__acts li { justify-self: center; padding: 0.2em 0.6em 0.3em; line-height: 1; white-space: nowrap; background: var(--paper-hi); border-radius: 3px 5px 3px 4px; box-shadow: 1px 2px 0 rgb(35 23 10 / 0.3); }
@@ -170,12 +185,16 @@
   }
   @media (max-width: 640px) {
     .camp.camp--compact { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+    .camp--compact .atlas { min-height: auto; grid-template-rows: auto; } .camp--compact .atlas--marked { grid-template-rows: var(--mark) auto; }
+    .atlas .books { padding-inline: 0.5rem; }
+    .atlas .books .k-tabs__tab { font-size: 1.02rem; padding-inline: 0.8em; }
     .camp--compact .world { container-type: inline-size; }
     .camp--compact .world__stage { width: 100%; }
     .step { font-size: 1.1rem; }
     .step__token { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); }
     /* Trop petit pour tout dire : les étoiles se lisent dans la fiche, dessous. */
     .step .stars, .world__acts { display: none; }
+    .world__shut { top: auto; bottom: 3%; left: 2%; translate: none; gap: 0.35em; padding: 0.4em 0.6em 0.45em; font-size: 0.8rem; white-space: nowrap; }
     .world__puppet img { width: 2.6rem; height: 2.6rem; bottom: 24px; }
     .camp--compact { align-content: start; }
     .camp--compact > .camp__shelf { flex: none; }

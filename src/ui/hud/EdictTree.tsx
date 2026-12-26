@@ -5,13 +5,13 @@
 import type { CSSProperties, JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
-import { BRANCHES } from '../../sim/content/index.ts';
+import { BRANCHES, DOCTRINES, TITANS, buildingId } from '../../sim/content/index.ts';
 import type { DoctrineBranch, DoctrineId } from '../../sim/types.ts';
 import { Button, Glyph, SpriteImg } from '../kit/index.ts';
 import { Bar, Cost, EdictIcon } from './bits.tsx';
 import { edictNow, edictTree, edictsOpen, edictsReady, firstEdict, type EdictCard, type EdictTreeVM } from './edicts.ts';
 import { wait } from './format.ts';
-import { edictDesc, edictMood, edictName } from './names.ts';
+import { buildingName, edictDesc, edictMood, edictName, unitName } from './names.ts';
 import { useHud, useSim } from './state.ts';
 
 const ROWS = [1, 2, 3] as const;
@@ -91,6 +91,7 @@ function Node({ c, on, onPick }: { c: EdictCard; on: boolean; onPick: (id: Doctr
 function Decree({ c, vm }: { c: EdictCard; vm: EdictTreeVM }): JSX.Element {
   const hud = useHud();
   const now = vm.now?.id === c.id ? vm.now : null;
+  const race = DOCTRINES[c.id]!.race;
   const mood = edictMood(c.id), open = c.state === 'ready' || c.state === 'poor' || c.state === 'busy' || c.state === 'locked';
   const run = (): void => {
     if (c.state !== 'ready') { hud.toast('hud.locked', 'bad', { why: c.why }); return; }
@@ -104,6 +105,7 @@ function Decree({ c, vm }: { c: EdictCard; vm: EdictTreeVM }): JSX.Element {
       {mood && <p class="h-decree__mood">{mood}</p>}
       {c.state === 'done' && <p class="h-decree__state h-decree__state--ok"><Glyph name="check" />{t('hud.edict.inForce')}</p>}
       {(c.state === 'barred' || c.state === 'locked' || c.state === 'busy') && <p class="h-decree__state"><Glyph name={c.state === 'barred' ? 'close' : 'lock'} />{c.why}</p>}
+      {c.row === 3 && c.state !== 'barred' && <p class="h-decree__closes">{t('hud.edict.opens', { name: buildingName(buildingId(race, 'wonder')), titan: unitName(TITANS[race]) })}</p>}
       {open && c.closes.length > 0 && <p class="h-decree__closes">{c.row === 3 ? t('hud.edict.closes.summit') : t('hud.edict.closes.pair', { name: edictName(c.closes[0]!) })}</p>}
       {now && (
         <div class="h-decree__now"><Bar tone="gold" value={now.done} label={t('hud.edict.left', { t: wait(now.left) })} /><span class="num">{wait(now.left)}</span>

@@ -1,7 +1,7 @@
 /** Fiche de mission : situation, une étoile par ligne à cocher, réglage, relique à emporter, lancement. */
 import type { ComponentChildren, JSX } from 'preact';
 import { useState } from 'preact/hooks';
-import { DIFFICULTIES, isUnlocked, missionIndex, progress, rememberChoice, starsOf } from '../../../game/campaign.ts';
+import { DIFFICULTIES, isUnlocked, MAX_LEVEL, progress, rememberChoice, starsOf } from '../../../game/campaign.ts';
 import { t } from '../../../i18n/index.ts';
 import type { MissionMeta } from '../../../sim/scenario/meta.ts';
 import type { CampaignDifficulty, ItemId } from '../../../sim/types.ts';
@@ -9,7 +9,7 @@ import { Button, Glyph, Modal, Select, SpriteImg, toast } from '../../kit/index.
 import { campaignSave } from '../../store.ts';
 import { launchMission, resumeSaved } from '../flow.ts';
 import { relicDesc, RelicIcon, relicName } from '../gear.tsx';
-import { missionDesc, missionName, objectiveText } from './words.ts';
+import { lockedWhy, missionDesc, missionName, objectiveText } from './words.ts';
 import { Stars } from './WorldMap.tsx';
 
 /** Ce que le joueur emporte. Partagé entre la fiche et le bouton du bandeau, et gardé pour la mission suivante. */
@@ -19,9 +19,9 @@ export function useLoadout(): [Loadout, (l: Partial<Loadout>) => void] {
   return [last, (l) => rememberChoice(l.difficulty ?? last.difficulty, l.relic === undefined ? last.relic : l.relic)];
 }
 
-/** Difficulté annoncée : dix crans, comme une jauge découpée. */
+/** Difficulté annoncée : une jauge découpée, à la même échelle dans les deux livres. */
 function Level({ n }: { n: number }): JSX.Element {
-  return <span class="level" role="img" aria-label={t('camp.levelOf', { n })}>{Array.from({ length: 10 }, (_, i) => <i key={i} class={i < n ? 'on' : ''} />)}</span>;
+  return <span class="level" role="img" aria-label={t('camp.levelOf', { n, max: MAX_LEVEL })}>{Array.from({ length: MAX_LEVEL }, (_, i) => <i key={i} class={i < n ? 'on' : ''} />)}</span>;
 }
 export function Facts({ m }: { m: MissionMeta }): JSX.Element {
   return (
@@ -81,7 +81,7 @@ export function LaunchButton({ m, loadout, big }: { m: MissionMeta; loadout: Loa
   const [asking, setAsking] = useState(false);
   const save = campaignSave.value, mine = save?.info.mission === m.id;
   if (!isUnlocked(progress.value, m.id)) {
-    const why = t('camp.lockedWhy', { n: missionIndex(m.id) });
+    const why = lockedWhy(m.id);
     return <Button tone="gold" class="launch" size={big ? 'l' : 'm'} icon="lock" softDisabled onClick={() => toast(why, { key: 'locked' })}>{t('camp.locked')}</Button>;
   }
   const start = (): void => { setAsking(false); void launchMission(m.id, loadout.difficulty, loadout.relic); };
@@ -116,7 +116,7 @@ export function MissionSheet({ m, loadout, titled, children }: { m: MissionMeta;
         <div class="msheet__scene"><SpriteImg id={`s/${m.id}`} /><SpriteImg id={`p/${m.race}_advisor`} class="msheet__advisor" /></div>
         {titled && <h2>{missionName(m.id)}</h2>}
         <Facts m={m} />
-        <p class="msheet__desc">{open ? missionDesc(m.id) : t('camp.lockedWhy', { n: missionIndex(m.id) })}</p>
+        <p class="msheet__desc">{open ? missionDesc(m.id) : lockedWhy(m.id)}</p>
         {open && !titled && <Reward m={m} />}
       </div>
       {open && <div class="msheet__plan"><Goals m={m} difficulty={loadout.difficulty} />{titled && <Reward m={m} />}{children}</div>}

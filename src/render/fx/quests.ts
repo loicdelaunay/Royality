@@ -9,7 +9,7 @@ import { DECAL } from './decals.ts';
 import type { Effects } from './effects.ts';
 import { putItem } from './itemCard.ts';
 import { burst } from './kit.ts';
-import { shaft } from './legendFx.ts';
+import { shaft } from './kit.ts';
 import { GOLD_COLOR } from './numbers.ts';
 import { iconSize } from './relics.ts';
 

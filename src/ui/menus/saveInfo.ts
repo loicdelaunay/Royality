@@ -1,4 +1,4 @@
-import { missionIndex } from '../../game/campaign.ts';
+import { bookOf, rankOf } from '../../game/campaign.ts';
 import { t } from '../../i18n/index.ts';
 import { soloSave, type SoloSave } from '../store.ts';
 
@@ -6,5 +6,5 @@ import { soloSave, type SoloSave } from '../store.ts';
 export function saveInfo(save: SoloSave | null = soloSave.value): string {
   if (!save) return '';
   const { mission, race, minutes: min } = save.info;
-  return mission === undefined ? t('title.resumeInfo', { race: t(`race.${race}.name`), min }) : t('title.resumeMission', { n: missionIndex(mission) + 1, min });
+  return mission === undefined ? t('title.resumeInfo', { race: t(`race.${race}.name`), min }) : t(bookOf(mission) === 2 ? 'camp.saved2' : 'title.resumeMission', { n: rankOf(mission), min });
 }

@@ -8,23 +8,12 @@ import { DECAL } from './decals.ts';
 import type { Effects } from './effects.ts';
 import { putItem } from './itemCard.ts';
 import { GOLD_COLOR } from './numbers.ts';
-import { burst, scatter, stand, strike } from './kit.ts';
+import { burst, hold, over, scatter, shaft, stand, strike, type Power } from './kit.ts';
+import { BLANK_POWERS } from './blankFx.ts';
+import { TITAN_POWERS } from './titanFx.ts';
 
 export const INK_RGB: RGB = [0.16, 0.18, 0.24];
 const SKY: RGB = [0.55, 0.82, 0.93], SNOW: RGB = [0.93, 0.97, 0.99], GREEN: RGB = [0.52, 0.75, 0.36], SPECTRAL: RGB = [0.45, 0.86, 0.6], EARTH: RGB = [0.66, 0.53, 0.37], FLAME: RGB = [0.95, 0.58, 0.22], BLOOD: RGB = [0.78, 0.27, 0.2];
-type Power = (c: Ctx, fx: Effects, src: EntityId, x: number, y: number, r: number) => void;
-
-/** Entrée franche, tenue, sortie : 0..1. */
-const hold = (t: number, life: number, inn = 0.22, out = 0.25): number => easeOutBack(clamp01(t / inn)) * clamp01((life - t) / out);
-const over = (c: Ctx, name: Parameters<Ctx['atlas']['get']>[0], x: number, y: number, h: number, size: number, rot = 0, a = 1, col: RGB = [1, 1, 1]): void => {
-  const ref = c.atlas.get(name);
-  c.over.put(ref, x, y, h, size * ref.aspect, size, rot, 0, col[0], col[1], col[2], a);
-};
-/** Rayons de lumière qui tombent du ciel sur un point. */
-export function shaft(c: Ctx, x: number, y: number, foot: number, tall: number, w: number, a: number, col: RGB = [1, 0.86, 0.42]): void {
-  c.over.put(c.atlas.get('beam'), x + c.cam.upX * tall * 0.5, y + c.cam.upZ * tall * 0.5, foot + c.cam.upY * tall * 0.5, w, tall, 0, 0, col[0], col[1], col[2], a);
-}
-
 /** Capacité → objet qui la donne : l'icône jaillit au-dessus du porteur, on sait tout de suite d'où vient le coup. */
 const OWNER: Readonly<Record<AbilityId, ItemId>> = Object.fromEntries(Object.values(ITEMS).flatMap((i) => (i.ability ? [[i.ability, i.id]] : [])));
 /** Effets qui montrent déjà l'objet en grand. */
@@ -37,6 +26,7 @@ function flaunt(fx: Effects, item: ItemId, hero: EntityId, x: number, y: number)
 }
 
 const POWERS: Record<AbilityId, Power> = {
+  ...TITAN_POWERS, ...BLANK_POWERS,
   // ── Objets ──
   storm_call: (c, fx, _s, x, y, r) => {
     fx.play(1.5, (k, t) => { const o = hold(t, 1.5); over(k, 'stormCloud', x + RIGHT.x * Math.sin(t * 3) * 0.2, y + RIGHT.y * Math.sin(t * 3) * 0.2, 4.6, 2.3 * o); k.decals.put(DECAL.blot, x, y, r * o, r * o, 0, 0, 0, 0.17, 0.2, 0.26, 0.3 * o); });

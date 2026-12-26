@@ -3726,6 +3726,249 @@
       "units": 1,
       "estimated": 0.04131,
       "actual": 0.04856
+    },
+    {
+      "id": "image-my4c8nar-3rkz",
+      "at": "2026-12-26T11:30:33.075Z",
+      "kind": "image",
+      "what": "images-20261226T113033",
+      "units": 24,
+      "estimated": 0.50564,
+      "actual": 0.63608
+    },
+    {
+      "id": "image-my4ce0bc-suwq",
+      "at": "2026-12-26T11:34:43.224Z",
+      "kind": "image",
+      "what": "images-20261226T113443",
+      "units": 13,
+      "estimated": 0.28818,
+      "actual": null
+    },
+    {
+      "id": "image-my4cf0ej-6c23",
+      "at": "2026-12-26T11:35:29.995Z",
+      "kind": "image",
+      "what": "images-20261226T113529",
+      "units": 13,
+      "estimated": 0.28817,
+      "actual": null
+    },
+    {
+      "id": "voice-my4ddymv-ftau",
+      "at": "2026-12-26T12:02:40.663Z",
+      "kind": "voice",
+      "what": "human/titanRisen_0",
+      "units": 1,
+      "estimated": 0.00268,
+      "actual": 0.00336
+    },
+    {
+      "id": "voice-my4ddymx-sbuk",
+      "at": "2026-12-26T12:02:40.665Z",
+      "kind": "voice",
+      "what": "human/titanRisen_1",
+      "units": 1,
+      "estimated": 0.00279,
+      "actual": 0.00284
+    },
+    {
+      "id": "voice-my4ddymz-hpiu",
+      "at": "2026-12-26T12:02:40.667Z",
+      "kind": "voice",
+      "what": "human/titanRisen_2",
+      "units": 1,
+      "estimated": 0.00345,
+      "actual": 0.00407
+    },
+    {
+      "id": "image-my4ddz1g-qevm",
+      "at": "2026-12-26T12:02:41.188Z",
+      "kind": "image",
+      "what": "s/m15 (direct)",
+      "units": 1,
+      "estimated": 0.0409,
+      "actual": 0.05211
+    },
+    {
+      "id": "voice-my4de0rm-u41b",
+      "at": "2026-12-26T12:02:43.426Z",
+      "kind": "voice",
+      "what": "elf/titanRisen_0",
+      "units": 1,
+      "estimated": 0.00279,
+      "actual": 0.00342
+    },
+    {
+      "id": "voice-my4de111-t6yp",
+      "at": "2026-12-26T12:02:43.765Z",
+      "kind": "voice",
+      "what": "elf/titanRisen_1",
+      "units": 1,
+      "estimated": 0.00282,
+      "actual": 0.00367
+    },
+    {
+      "id": "voice-my4de1b2-080t",
+      "at": "2026-12-26T12:02:44.126Z",
+      "kind": "voice",
+      "what": "elf/titanRisen_2",
+      "units": 1,
+      "estimated": 0.00265,
+      "actual": 0.00293
+    },
+    {
+      "id": "voice-my4de2y4-ooyj",
+      "at": "2026-12-26T12:02:46.252Z",
+      "kind": "voice",
+      "what": "dwarf/titanRisen_0",
+      "units": 1,
+      "estimated": 0.00209,
+      "actual": 0.00259
+    },
+    {
+      "id": "voice-my4de37x-lrs2",
+      "at": "2026-12-26T12:02:46.606Z",
+      "kind": "voice",
+      "what": "dwarf/titanRisen_1",
+      "units": 1,
+      "estimated": 0.00268,
+      "actual": 0.002
+    },
+    {
+      "id": "voice-my4de3b3-1f6p",
+      "at": "2026-12-26T12:02:46.719Z",
+      "kind": "voice",
+      "what": "dwarf/titanRisen_2",
+      "units": 1,
+      "estimated": 0.003,
+      "actual": 0.00297
+    },
+    {
+      "id": "voice-my4de4vj-6msb",
+      "at": "2026-12-26T12:02:48.751Z",
+      "kind": "voice",
+      "what": "undead/titanRisen_0",
+      "units": 1,
+      "estimated": 0.0031,
+      "actual": 0.00364
+    },
+    {
+      "id": "voice-my4de50n-f0dt",
+      "at": "2026-12-26T12:02:48.935Z",
+      "kind": "voice",
+      "what": "undead/titanRisen_1",
+      "units": 1,
+      "estimated": 0.00307,
+      "actual": 0.00385
+    },
+    {
+      "id": "voice-my4de5bs-pqin",
+      "at": "2026-12-26T12:02:49.336Z",
+      "kind": "voice",
+      "what": "undead/titanRisen_2",
+      "units": 1,
+      "estimated": 0.0024,
+      "actual": 0.00385
+    },
+    {
+      "id": "voice-my4du0sb-j4uh",
+      "at": "2026-12-26T12:15:09.947Z",
+      "kind": "voice",
+      "what": "human/enemySighted_1",
+      "units": 1,
+      "estimated": 0.00244,
+      "actual": 0.00238
+    },
+    {
+      "id": "voice-my4du0sd-izi0",
+      "at": "2026-12-26T12:15:09.949Z",
+      "kind": "voice",
+      "what": "elf/recruitDone_1",
+      "units": 1,
+      "estimated": 0.00247,
+      "actual": 0.00273
+    },
+    {
+      "id": "voice-my4du0se-uglw",
+      "at": "2026-12-26T12:15:09.950Z",
+      "kind": "voice",
+      "what": "elf/resurrectDone_2",
+      "units": 1,
+      "estimated": 0.00195,
+      "actual": 0.00209
+    },
+    {
+      "id": "voice-my4du2lw-7bo2",
+      "at": "2026-12-26T12:15:12.308Z",
+      "kind": "voice",
+      "what": "dwarf/recruitDone_1",
+      "units": 1,
+      "estimated": 0.00191,
+      "actual": 0.00184
+    },
+    {
+      "id": "voice-my4du2px-z01l",
+      "at": "2026-12-26T12:15:12.453Z",
+      "kind": "voice",
+      "what": "dwarf/enemySighted_0",
+      "units": 1,
+      "estimated": 0.00198,
+      "actual": 0.00233
+    },
+    {
+      "id": "voice-my4du2ub-1wpv",
+      "at": "2026-12-26T12:15:12.611Z",
+      "kind": "voice",
+      "what": "dwarf/notEnoughGold_1",
+      "units": 1,
+      "estimated": 0.00177,
+      "actual": 0.00184
+    },
+    {
+      "id": "voice-my4du431-b11b",
+      "at": "2026-12-26T12:15:14.221Z",
+      "kind": "voice",
+      "what": "dwarf/edictDone_2",
+      "units": 1,
+      "estimated": 0.00268,
+      "actual": 0.00249
+    },
+    {
+      "id": "voice-my4du461-rigf",
+      "at": "2026-12-26T12:15:14.329Z",
+      "kind": "voice",
+      "what": "undead/flagDone_2",
+      "units": 1,
+      "estimated": 0.00205,
+      "actual": 0.00321
+    },
+    {
+      "id": "voice-my4du4l3-3xe9",
+      "at": "2026-12-26T12:15:14.871Z",
+      "kind": "voice",
+      "what": "undead/buildDone_0",
+      "units": 1,
+      "estimated": 0.0017,
+      "actual": 0.00346
+    },
+    {
+      "id": "voice-my4du5zq-7jyr",
+      "at": "2026-12-26T12:15:16.694Z",
+      "kind": "voice",
+      "what": "undead/resurrectDone_2",
+      "units": 1,
+      "estimated": 0.00163,
+      "actual": 0.00225
+    },
+    {
+      "id": "voice-my4du671-n9oc",
+      "at": "2026-12-26T12:15:16.957Z",
+      "kind": "voice",
+      "what": "undead/enemySighted_2",
+      "units": 1,
+      "estimated": 0.00205,
+      "actual": 0.002
     }
   ]
 }

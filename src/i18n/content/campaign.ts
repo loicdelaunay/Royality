@@ -1,9 +1,10 @@
 /** Campagne : titres, actes, ordres de mission et objectifs. Les dialogues sont dans dialogs.ts. Aucune variable : l'interface affiche les compteurs. */
 import type { ScenarioId } from '../../sim/types.ts';
+import { BOOK2_TEXTS } from './campaign2.ts';
 import { DIALOG_LINES } from './dialogs.ts';
 import { bundle, merge, type Entries, type Pair } from './kit.ts';
 
-const acts: Record<1 | 2 | 3 | 4, readonly [name: Pair, desc: Pair]> = {
+const acts: Record<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, readonly [name: Pair, desc: Pair]> = {
   1: [['Vice de forme', 'A Matter of Form'],
     ['Un petit royaume, un grand trône, et une tache qui marche toute seule. Les Humains ouvrent un dossier.', 'A small kingdom, a big throne, and a stain that walks by itself. The Humans open a file.']],
   2: [['Les bonnes manières', 'Good Manners'],
@@ -12,10 +13,19 @@ const acts: Record<1 | 2 | 3 | 4, readonly [name: Pair, desc: Pair]> = {
     ['Les Nains prennent l\'affaire en main. Il y aura des comptes, des gravats et un emprunt.', 'The Dwarves take matters in hand. There will be sums, rubble and a loan.']],
   4: [['Dernières signatures', 'Final Signatures'],
     ['Les morts se relèvent, les vivants aussi, et quatre peuples signent le même formulaire.', 'The dead rise, so do the living, and four peoples sign the same form.']],
+  5: [['Grand ménage', 'Spring Cleaning'],
+    ['L\'encre a séché, et quelqu\'un trouve qu\'il reste des traces. Les Humains découvrent que l\'on peut être effacé très poliment.', 'The ink has dried, and someone finds that it left marks. The Humans discover that one can be erased very politely.']],
+  6: [['Feuilles volantes', 'Loose Leaves'],
+    ['La forêt perd ses contours et le bal ses manières. Les Elfes acceptent l\'aide d\'une scribe, en regardant ailleurs.', 'The forest loses its outlines and the ball its manners. The Elves accept a scribe\'s help, while looking the other way.']],
+  7: [['Au pied de la lettre', 'To the Letter'],
+    ['Des lettres volées, une forge assiégée. Les Nains tiennent la porte, et ils tiennent surtout à leurs enseignes.', 'Stolen letters, a forge under siege. The Dwarves hold the gate, and hold their signs even dearer.']],
+  8: [['Ce qui ne s\'efface pas', 'What Will Not Fade'],
+    ['Les morts font grève, les colosses s\'alignent, et la Grande Gomme s\'éveille. Il faudra laisser une trace.', 'The dead go on strike, the colossi line up, and the Great Eraser awakens. It is time to leave a mark.']],
 };
 
-interface Text { name: Pair; brief: Pair; goals: Record<string, Pair> }
+export interface Text { name: Pair; brief: Pair; goals: Record<string, Pair> }
 const missions: Record<ScenarioId, Text> = {
+  ...BOOK2_TEXTS,
   m01: {
     name: ['Un trône à dépoussiérer', 'A Dusty Throne'],
     brief: ['Vous voilà roi, et personne n\'a encore protesté. Bâtissez une guilde, recrutez deux héros, puis apprenez l\'art suprême du souverain : payer quelqu\'un pour s\'occuper du terrier d\'à côté.',
@@ -124,4 +134,5 @@ for (const [id, m] of Object.entries(missions)) {
 /** Nom complet de ceux qui n'ont pas de royaume ; les conseillers ont le leur sous advisor.<race>.name. */
 list['speaker.rature'] = ['Dame Rature, scribe', 'Dame Rature, Scribe'];
 list['speaker.notary'] = ['Maître Paraphe, notaire', 'Master Paraph, Notary'];
+list['speaker.inspector'] = ['L\'inspecteur Blanc', 'Inspector White'];
 export const campaign = merge(bundle(list, 'campaign.'), bundle(DIALOG_LINES, 'campaign.'));

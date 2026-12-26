@@ -1,8 +1,9 @@
 /** Acte III, Nains : l'or, le siège, le vol. */
-import { dist, distToBuilding } from '../../systems/spatial.ts';
+import { dist } from '../../systems/spatial.ts';
 import { setMod } from '../../systems/tune.ts';
 import { at, counted, gone, rule, say, type Mission, type Rule } from '../mission.ts';
 import { ME, SEC, type Pack, type Stage } from '../stage.ts';
+import { delivered } from './carry.ts';
 import { carry, layQuill } from './quill.ts';
 
 const FOE = 1;
@@ -117,7 +118,7 @@ export const m09: Mission = {
     rule(counted('alarms', 1), say('spotted')),
     rule(counted('grabs', 1), say('grabbed'), (k) => k.show('bring')),
     rule(counted('losses', 1), say('lost')),
-    rule((k) => { const u = k.unit('thief'), h = k.w.palace(ME); return u !== undefined && h !== undefined && distToBuilding(u.x, u.y, h) < 2.4; }, (k) => { k.done('grab'); k.done('bring'); }),
+    rule((k) => delivered(k, 'thief'), (k) => { k.done('grab'); k.done('bring'); }),
   ],
   each(k) {
     carry(k);

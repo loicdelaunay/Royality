@@ -21,6 +21,6 @@ describe('banc d’essai', () => {
   }, 120000);
   it('un souverain absent ne gagne pas la fin de l’histoire', () => {
     // Un coup de chance par mission reste possible : on en joue trois.
-    for (const id of ['m08', 'm10', 'm11', 'm12']) expect([100, 107, 114].filter((seed) => play(id, 0, seed, { minutes: 25 }).won).length, id).toBeLessThanOrEqual(1);
-  }, 120000);
+    for (const id of ['m08', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20']) expect([100, 107, 114].filter((seed) => play(id, 0, seed, { minutes: 25 }).won).length, id).toBeLessThanOrEqual(1);
+  }, 180000);
 });

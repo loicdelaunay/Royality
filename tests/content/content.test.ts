@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../../src/i18n/content.ts';
 import { modText } from '../../src/i18n/content/mods.ts';
-import { ABILITIES, BUILDINGS, DOCTRINES, HEROES_BY_RACE, ITEMS, PLAYER_COLORS, RESEARCH, SPELLS, UNITS } from '../../src/sim/content/index.ts';
+import { ABILITIES, BUILDINGS, DOCTRINES, HEROES_BY_RACE, ITEMS, PLAYER_COLORS, RESEARCH, SPELLS, TITANS, UNITS } from '../../src/sim/content/index.ts';
 import { HERO_NAMES } from '../../src/sim/content/names.ts';
 import { dialogKeys, MISSIONS } from '../../src/sim/scenario/meta.ts';
 import { BIOMES, RACES, type AlertKind, type ModKey, type QuestKind, type RoyalQuestKind, type SpeechKind } from '../../src/sim/types.ts';
@@ -34,7 +34,7 @@ const required = [
 ];
 const dialogs = MISSIONS.flatMap(dialogKeys).map((d) => d.key);
 const campaignKeys = [
-  'campaign.title', 'campaign.speaker.rature', 'campaign.speaker.notary', ...card('campaign.act', ['1', '2', '3', '4']), ...dialogs,
+  'campaign.title', 'campaign.speaker.rature', 'campaign.speaker.notary', 'campaign.speaker.inspector', ...card('campaign.act', ['1', '2', '3', '4', '5', '6', '7', '8']), ...dialogs,
   ...MISSIONS.flatMap((m) => [`campaign.${m.id}.name`, `campaign.${m.id}.brief`, ...m.objectives.map((o) => `campaign.${m.id}.objective.${o.id}`)]),
 ];
 const speechKeys = ['any', ...RACES].flatMap((r) => Object.keys(SPEECH).map((k) => `speech.${r}.${k}`));
@@ -140,9 +140,9 @@ describe('textes de contenu', () => {
 });
 
 describe('noms de héros', () => {
-  it('propose au moins 12 noms uniques par classe', () => {
+  it('propose au moins 12 noms uniques par classe, et un seul par colosse', () => {
     const heroes = RACES.flatMap((r) => HEROES_BY_RACE[r]);
-    expect(Object.keys(HERO_NAMES).sort()).toEqual([...heroes].sort());
+    expect(Object.keys(HERO_NAMES).sort()).toEqual([...heroes, ...Object.values(TITANS)].sort());
     const all = heroes.flatMap((h) => HERO_NAMES[h] ?? []);
     for (const h of heroes) expect(HERO_NAMES[h]?.length ?? 0, h).toBeGreaterThanOrEqual(12);
     expect(new Set(all).size).toBe(all.length);

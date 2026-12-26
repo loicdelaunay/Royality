@@ -14,6 +14,8 @@ export interface GoalSpec {
   need?: number;
   /** À préserver : réussi à la fin s'il n'a pas échoué entre-temps. Sinon c'est un but à atteindre. */
   hold?: boolean;
+  /** Compteur à ne pas dépasser : il garde sa valeur à la fin au lieu de se remplir. */
+  cap?: boolean;
   /** Révélé plus tard par une règle. */
   hidden?: boolean;
   /** Délai en secondes depuis le début : passé ce terme, l'objectif échoue. */

@@ -216,6 +216,14 @@ const abilityCards: Record<string, Card> = {
   avalanche: ['Coup de cor', 'Horn Blast', 'Fait fuir les ennemis à {r} cases à la ronde pendant {s} s. Ils croient tous à une avalanche.', 'Sends enemies within {r} tiles running for {s} s. They all think it is an avalanche.'],
   // ── Encre et bêtes légendaires
   ink_spit: ['Crachat d\'encre', 'Ink Spit', 'Les ennemis visés infligent {pct} % de dégâts en moins pendant {s} s. Au lavage, ça ne part pas.', 'Targeted enemies deal {pct}% less damage for {s} s. It does not wash out.'],
+  // ── Colosses et Blanc
+  crown_verdict: ['Verdict de pierre', 'Stone Verdict', '{amount} dégâts aux ennemis à {r} cases à la ronde, et {s2} s d\'étourdissement. L\'appel n\'est pas prévu.', '{amount} damage to enemies within {r} tiles, and a {s2} s stun. No appeal is provided for.'],
+  antler_grove: ['Sous-bois', 'Undergrowth', 'Enracine les ennemis à {r} cases à la ronde pendant {s} s, les blesse et soigne les alliés proches.', 'Roots enemies within {r} tiles for {s} s, hurts them and heals nearby allies.'],
+  full_steam: ['Pleine vapeur', 'Full Steam', '{amount} dégâts de siège à {r} cases à la ronde, puis il accélère. La soupape est décorative.', '{amount} siege damage within {r} tiles, then he speeds up. The safety valve is decorative.'],
+  family_reunion: ['Réunion de famille', 'Family Reunion', 'Relève {count} squelettes et fait fuir les ennemis proches, qui n\'aiment pas les repas de famille.', 'Raises {count} skeletons and sends nearby enemies fleeing: they dislike family dinners.'],
+  white_out: ['Coup de blanc', 'White-Out', 'Ralentit les ennemis à {r} cases à la ronde pendant {s} s et les blesse un peu.', 'Slows enemies within {r} tiles for {s} s and hurts them a little.'],
+  rub_out: ['Gommage', 'Rubbing Out', '{amount} dégâts à un bâtiment. Les murs partent très bien.', '{amount} damage to a building. Walls come off very easily.'],
+  clean_sweep: ['Table rase', 'Clean Sweep', '{amount} dégâts aux ennemis à {r} cases à la ronde, puis les ralentit.', '{amount} damage to enemies within {r} tiles, then slows them.'],
   ink_wave: ['Bavure', 'Smudge', '{amount} dégâts magiques aux ennemis à {r} cases à la ronde.', '{amount} magic damage to enemies within {r} tiles.'],
   beast_roar: ['Cri légendaire', 'Legendary Cry', 'Fait fuir les ennemis à {r} cases à la ronde pendant {s} s.', 'Sends enemies within {r} tiles running for {s} s.'],
   fire_breath: ['Haleine de dragon', 'Dragon Breath', '{amount} dégâts magiques dans un rayon de {r} cases. La menthe n\'y peut rien.', '{amount} magic damage within {r} tiles. Mints will not help.'],

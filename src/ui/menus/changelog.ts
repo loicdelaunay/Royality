@@ -6,6 +6,11 @@ import type { Pair } from '../../i18n/content/kit.ts';
 
 export interface Release { version: string; /** AAAA-MM-JJ */ date: string; notes: readonly Pair[] }
 export const CHANGELOG: readonly Release[] = [
+  { version: '0.4.0', date: '2026-12-26', notes: [
+    ['Campagne, livre II : « La Page blanche », huit missions plus difficiles et un nouvel ennemi, à ouvrir en battant le Grand Pâté.', 'Campaign, Book II: “The Blank Page”, eight harder missions and a new enemy, unlocked by beating the Great Blot.'],
+    ['Quatre monuments de fin de partie : palais au niveau 3 et un sommet de l\'arbre des édits suffisent à les bâtir.', 'Four late-game monuments: a level 3 palace and one summit of the edict tree are enough to build them.'],
+    ['Chaque monument réveille un colosse, un seul à la fois : statue du Fondateur, Cerf-Forêt, Nain à vapeur ou Grand-Oncle Fémur.', 'Each monument wakes a colossus, one at a time: the Founder\'s statue, the Forest Stag, the Steam Dwarf or Great-Uncle Femur.'],
+  ] },
   { version: '0.3.4', date: '2026-12-26', notes: [
     ['Onze répliques des conseillers étaient lues avec une prononciation anglaise : elles sont redites en français.', 'Eleven advisor lines in French were read with English pronunciation: they have been recorded again.'],
   ] },

@@ -2,6 +2,7 @@
 import { DARKWOOD, DWARF, GOLD, IRON, WOOD, tone, type Tone } from './color.ts';
 import type { Pen } from './pen.ts';
 import { anvil, awning, axe, banner, barrel, bomb, coin, coins, crate, crossbow, crossed, crown, flag, flame, gear, gem, ground, hammer, mug, pickaxe, rune, sack, scales, shield, smoke, stones, tombstone } from './props.ts';
+import { wonders } from './wonders.ts';
 
 const W = DWARF.wall, C = DWARF.roof, K = DWARF.dark, G = DWARF.glow;
 const HOLE: Tone = { b: '#302b29', d: '#1f1b1a', l: '#54494a' };
@@ -191,4 +192,4 @@ function graveyard(p: Pen): void {
   p.ell(100, 142, 36, 38, K, { light: 0.8 }); p.ell(100, 142, 28, 30, W, { light: 0.7, drop: 0 }); crossed(axe, hammer)(p, 100, 142, 40); for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.28; p.dot(100 + Math.cos(a) * 32, 142 + Math.sin(a) * 34, 1.8, G.b); }
   const T = tone('#a5a6a3'); tombstone(T)(p, 22, 160, 54, -0.06); tombstone(T)(p, 178, 160, 54, 0.06); tombstone(T)(p, 44, 176, 30, 0.08); tombstone(T)(p, 156, 176, 30, -0.08); rune(G, 2)(p, 22, 154, 20); rune(G, 3)(p, 178, 154, 20); banner(p, 60, 92, 13, 40); banner(p, 140, 92, 13, 40); flame()(p, 100, 42, 28); p.s('M86 56 L114 56 L108 48 L92 48 Z', IRON);
 }
-export const dwarfBuildings: Record<string, (p: Pen, lv: number) => void> = { palace, guild1, guild2, guild3, guild4, market, forge, inn, tower, sanctum, post, unique, house, graveyard };
+export const dwarfBuildings: Record<string, (p: Pen, lv: number) => void> = { palace, guild1, guild2, guild3, guild4, market, forge, inn, tower, sanctum, post, unique, wonder: wonders.dwarf, house, graveyard };

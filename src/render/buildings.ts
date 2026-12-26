@@ -6,11 +6,13 @@ import type { BiomeId, Building, BuildingDef, BuildingTypeId, EntityId, Slot } f
 import type { ISim } from '../sim/api.ts';
 import { AWAY, RIGHT } from './camera.ts';
 import { cardPoint, colorOf, isMine, type Ctx } from './ctx.ts';
-import { BAR } from './fx/bars.ts';
+import { BAR, WAX } from './fx/bars.ts';
+import { blankSheet } from './fx/blank.ts';
 import { Chest } from './fx/chest.ts';
 import { DECAL } from './fx/decals.ts';
 import { ooze } from './fx/ink.ts';
 import { shares } from './fx/quests.ts';
+import { breath, rumble, stirring } from './fx/wonder.ts';
 import { clamp01, damp, easeOutBack, easeOutBounce, hash2, hexRgb, lerp, wobble, type RGB } from './util.ts';
 
 /** Avancée de l'image vers l'avant de l'emprise, en fraction de la taille du bâtiment. */
@@ -45,6 +47,8 @@ export interface BuildingView {
   bounce: number; hit: number; done: number;
   /** Amélioration en cours : avancée 0..1, ou -1 ; s depuis son début, puis depuis sa fin. */
   works: number; worksIn: number; worksOut: number;
+  /** Monument : avancée du colosse qui s'y prépare, 0..1, ou -1. */
+  stir: number;
   /** Dernier coup de marteau entendu : chacun fait voler ses éclats une seule fois. */
   knock: number;
   hurtAt: number;
@@ -107,6 +111,7 @@ export class Buildings {
       const top = b.queue[0], works = b.progress >= 1 && top?.kind === 'upgrade' ? 1 - top.ticksLeft / Math.max(1, top.ticksTotal) : -1;
       if (works >= 0 && v.works < 0) v.worksIn = 0; else if (works < 0 && v.works >= 0) v.worksOut = 0;
       v.works = works;
+      v.stir = def.role === 'wonder' && b.progress >= 1 && top?.kind === 'recruit' ? 1 - top.ticksLeft / Math.max(1, top.ticksTotal) : -1;
       if (b.hurtAt > v.hurtAt) { if (b.hurtAt >= s.tick - 2) v.hit = 0; v.hurtAt = b.hurtAt; }
     }
     for (const v of this.views.values()) {
@@ -121,8 +126,8 @@ export class Buildings {
     if (layout) this.block(c);
   }
 
-  /** Événement de destruction : écroulement si la scène est vue. */
-  destroyed(c: Ctx, id: EntityId, x: number, y: number, type: BuildingTypeId): void {
+  /** Événement de destruction : écroulement si la scène est vue. `erased` : par le Blanc, qui ne laisse pas de gravats. */
+  destroyed(c: Ctx, id: EntityId, x: number, y: number, type: BuildingTypeId, erased = false): void {
     const def = BUILDINGS[type], size = def?.size ?? 2;
     const v = this.views.get(id);
     if (!v || !(c.reveal || isMine(c, v.owner) || v.def.role === 'quest' || c.fog.anyVisible(x, y, size))) return;
@@ -130,6 +135,7 @@ export class Buildings {
     // Un autel ne se casse pas, un coffre éclate (voir events.ts) : ni l'un ni l'autre ne laisse de gravats.
     if (v.def.role === 'quest') { if (type === 'quest_altar') this.leave(v, true); this.block(c); return; }
     this.leave(v, false);
+    if (erased) { this.block(c); return; }
     if (this.rubble.length >= 24) this.rubble.shift();
     this.rubble.push({ x: x + size / 2, y: y + size / 2, size, t: -0.45 });
     this.block(c);
@@ -150,6 +156,7 @@ export class Buildings {
       const col = colorOf(c, v.owner), sel = c.selection === v.id, hov = c.hover === v.id;
       // Un encrier n'a pas de terre battue : il baigne dans sa propre nappe.
       if (v.type === 'lair_inkwell') { if (sel || hov) c.decals.pad(v.x + v.size / 2, v.y + v.size / 2, v.size * 0.8, sel ? PICKED : POINTED, null); ooze(c, v.id, v.x + v.size / 2 + 0.2, v.y + v.size / 2 + 0.2, v.size, v.open); }
+      else if (v.type === 'lair_pencase') { if (sel || hov) c.decals.pad(v.x + v.size / 2, v.y + v.size / 2, v.size * 0.8, sel ? PICKED : POINTED, null); blankSheet(c, v.id, v.x + v.size / 2 + 0.2, v.y + v.size / 2 + 0.2, v.size, v.open); }
       else this.pad(c, v, sel ? PICKED : hov ? POINTED : null);
       const building = v.progress < 1;
       const born = clamp01(v.open / 0.7), pop = born < 1 ? easeOutBack(born, 2.2) : 1;
@@ -158,13 +165,14 @@ export class Buildings {
       const spring = v.bounce < 1.2 ? wobble(v.bounce, 17, 4.6) * 0.2 : 0;
       // Chaque coup de marteau tasse un peu la façade.
       const tap = v.works >= 0 && !c.cam.steady ? Math.max(0, 1 - ((v.worksIn / KNOCK) % 1) * 5) * 0.022 : 0;
-      const shake = v.hit < 0.4 ? wobble(v.hit, 58, 9) : 0;
+      const shake = (v.hit < 0.4 ? wobble(v.hit, 58, 9) : 0) + (v.stir >= 0 ? rumble(c, v, v.stir) : 0), breathe = v.stir >= 0 ? breath(c, v, v.stir) : 0;
+      if (v.stir >= 0 && v.seen) stirring(c, v, v.stir);
       d.reset();
       d.x = v.ax + RIGHT.x * shake * 0.07; d.y = v.ay + RIGHT.y * shake * 0.07;
       d.bias = -v.size * FRONT * Math.SQRT2 + (v.id % 11) * 0.002;
       d.w = v.w; d.tall = v.tall;
       d.lean = (1 - pop) * 1.1 + (1 - up) * 0.62;
-      d.sy = (1 + spring - tap) * (0.86 + 0.14 * up) * (0.12 + 0.88 * pop); d.sx = 1 - spring * 0.45;
+      d.sy = (1 + spring - tap + breathe) * (0.86 + 0.14 * up) * (0.12 + 0.88 * pop); d.sx = 1 - spring * 0.45;
       if (building) d.dissolve = -Math.max(0.03, v.shown * v.ref.ay);
       d.roll = shake * 0.02;
       d.r = col[0]; d.g = col[1]; d.b = col[2];
@@ -262,7 +270,7 @@ export class Buildings {
 
   private bar(c: Ctx, v: BuildingView, focus: boolean, col: RGB): void {
     const hurt = v.hp < v.maxHp * v.progress - 1;
-    const works = v.works >= 0;
+    const job = Math.max(v.works, v.stir), works = job >= 0;
     if (v.progress >= 1 && !hurt && !focus && !works) return;
     if (v.def.role === 'lair' && !focus && !hurt) return;
     if (v.type === 'quest_altar') return;
@@ -271,9 +279,10 @@ export class Buildings {
     if (v.progress < 1) {
       c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, v.shown, BAR.build, col[0], col[1], col[2], 0);
       if (hurt) c.bars.put(this.p.x, this.p.y, this.p.h, -8 - h - 5, w, h, v.hp / v.maxHp / Math.max(0.02, v.progress), BAR.life, col[0], col[1], col[2], 0);
-    } else if (works && !hurt && !focus) c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, v.works, BAR.build, col[0], col[1], col[2], 0);
-    else c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, clamp01(v.hp / v.maxHp), v.def.role === 'quest' ? BAR.boss : BAR.life, col[0], col[1], col[2], focus && v.def.hp.length > 1 ? v.level : 0);
-    if (works && (hurt || focus)) c.bars.put(this.p.x, this.p.y, this.p.h, -8 - h - 5, w, h, v.works, BAR.build, col[0], col[1], col[2], 0);
+    } else if (works && !hurt && !focus) c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, job, BAR.build, col[0], col[1], col[2], 0);
+    else if (v.def.role === 'quest') c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, clamp01(v.hp / v.maxHp), BAR.boss, WAX[0], WAX[1], WAX[2], 0);
+    else c.bars.put(this.p.x, this.p.y, this.p.h, -8, w, h, clamp01(v.hp / v.maxHp), BAR.life, col[0], col[1], col[2], focus && v.def.hp.length > 1 ? v.level : 0);
+    if (works && (hurt || focus)) c.bars.put(this.p.x, this.p.y, this.p.h, -8 - h - 5, w, h, job, BAR.build, col[0], col[1], col[2], 0);
     if (v.def.role === 'quest') shares(c, v.id, this.p.x, this.p.y, this.p.h, 3, w * 0.9);
   }
 
@@ -316,7 +325,7 @@ export class Buildings {
     const v: BuildingView = {
       id: b.id, type: b.type, owner: b.owner, label: `building.${b.type}`, x: b.x, y: b.y, size: s, level: b.level, hp: b.hp, maxHp: def.hp[0]!, progress: b.progress, gold: b.gold, def,
       ref: this.scaffold, w: 1, tall: 1, top: 1, mid: 0, ax: b.x + s / 2 + k, ay: b.y + s / 2 + k, mark: 0, seen: true,
-      shown: b.progress, open: 0, bounce: 9, hit: 9, done: 9, works: -1, worksIn: 9, worksOut: 9, knock: 0, hurtAt: b.hurtAt, smoke: hash2(b.id, 1, 1), onScreen: false,
+      shown: b.progress, open: 0, bounce: 9, hit: 9, done: 9, works: -1, worksIn: 9, worksOut: 9, stir: -1, knock: 0, hurtAt: b.hurtAt, smoke: hash2(b.id, 1, 1), onScreen: false,
     };
     this.dress(c, v);
     return v;

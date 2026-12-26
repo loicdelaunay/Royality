@@ -32,7 +32,7 @@ export const common: Entries = {
   'title.resumeInfo': ['{race}, {min} min de règne', '{race}, {min} min into the reign'],
   'title.resumeMission': ['Mission {n}, {min} min de jeu', 'Mission {n}, {min} min played'],
   'title.campaign': ['Campagne', 'Campaign'],
-  'title.campaignNew': ['Douze missions, une histoire d\'encre', 'Twelve missions, one tale of ink'],
+  'title.campaignNew': ['Vingt missions en deux livres', 'Twenty missions in two books'],
   'title.campaignAt': ['Mission {n} sur {max}, {stars} étoiles', 'Mission {n} of {max}, {stars} stars'],
   'title.campaignAt1': ['Mission {n} sur {max}, une étoile', 'Mission {n} of {max}, one star'],
   'title.campaignDone': ['Terminée, {stars} étoiles sur {max}', 'Complete, {stars} of {max} stars'],

@@ -9,7 +9,7 @@ import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp, { type Sharp } from 'sharp';
 import { CATALOG, SPRITES, type AtlasFile, type SpriteSpec } from '../../src/assets/catalog.ts';
-import { isLegend } from '../../src/assets/placeholder/plan.ts';
+import { isBlank, isLegend } from '../../src/assets/placeholder/plan.ts';
 import { BIOMES, RACES } from '../../src/sim/types.ts';
 import { clean, load, toSharp, type CleanMeta } from './clean.ts';
 import { fileOf, isMain, OUT, parseArgs, RAW, ROOT, WORK } from './config.ts';
@@ -26,7 +26,8 @@ const GROUPS: { name: string; has: (s: SpriteSpec) => boolean }[] = [
   ...RACES.map((r) => ({ name: `race_${r}`, has: (s: SpriteSpec) => s.race === r && s.cutout && !isLegend(s) && (s.kind === 'building' || s.kind === 'unit' || s.id.startsWith('ui/emblem')) })),
   // Chargée seulement si la partie peut avoir des légendes (voir plan.ts).
   { name: 'legends', has: isLegend },
-  { name: 'neutral', has: (s) => !s.race && !s.biome && s.cutout && !isLegend(s) && (s.kind === 'building' || s.kind === 'unit' || s.kind === 'decor' || s.kind === 'icon') },
+  { name: 'blank', has: (s) => s.cutout && isBlank(s) },
+  { name: 'neutral', has: (s) => !s.race && !s.biome && s.cutout && !isLegend(s) && !isBlank(s) && (s.kind === 'building' || s.kind === 'unit' || s.kind === 'decor' || s.kind === 'icon') },
   ...BIOMES.map((b) => ({ name: `decor_${b}`, has: (s: SpriteSpec) => s.kind === 'decor' && s.biome === b })),
 ];
 /** Pixels par tuile (page 2048) : maximum utile, et coup de pouce par genre (un héros est petit mais très regardé). */

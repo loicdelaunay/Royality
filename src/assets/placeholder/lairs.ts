@@ -1,5 +1,6 @@
 /** Tanières neutres : aucune zone magenta. Repère 200 × 200, sol à y = 186. */
 import { BONE, DARKWOOD, FIRE, GOLD, IRON, MOSS, SEAL, WOOD, tone, type Tone } from './color.ts';
+import { pencase } from './blank.ts';
 import type { Pen } from './pen.ts';
 import { axe, barrel, bone, coins, crown, flame, ground, skull, smoke, stones, tuft } from './props.ts';
 
@@ -77,4 +78,4 @@ function dragon(p: Pen): void {
   for (const s of [-1, 1]) for (let i = 0; i < 2; i++) p.tube([100 + s * (62 + i * 18), 189, 100 + s * (72 + i * 17), 150 + i * 8, 100 + s * (56 + i * 18), 118 + i * 20], [11, 9, 2], BONE, { light: 0.8 });
   skull(p, 176, 178, 24); bone(p, 20, 184, 22, 1.3); for (const [x, y, r] of [[30, 126, -0.4], [164, 116, 0.4], [58, 62, -0.3], [132, 62, 0.4]] as const) p.at(x, y, 0.3, r, () => p.poly([-16, 24, 0, -36, 16, 24], R, { light: 1 }));
 }
-export const lairs: Record<string, (p: Pen) => void> = { burrow, goblin, nest, camp, crypt, cave, dragon };
+export const lairs: Record<string, (p: Pen) => void> = { burrow, goblin, nest, camp, crypt, cave, dragon, pencase };

@@ -1,6 +1,7 @@
 /** Petites découpes des effets : deux à quatre pièces de papier uni, jamais de contour. Cases de 100 unités. */
 import type { BiomeId } from '../../sim/types.ts';
 import { INK, TAU } from '../util.ts';
+import { BOOK_ART } from './bookArt.ts';
 import { LEGEND_ART } from './legendArt.ts';
 import type { Cutter } from './paper.ts';
 
@@ -190,6 +191,7 @@ const LIST = {
   runeCircle: { w: 2, h: 2, border: 0, paint: runeCircle },
   splat: { w: 2, h: 2, border: 0, paint: blob(7, 52, 24) },
   ...LEGEND_ART,
+  ...BOOK_ART,
 } satisfies Record<string, Art>;
 
 export type FxName = keyof typeof LIST;

@@ -6,9 +6,8 @@ import { isMine, type Ctx } from '../ctx.ts';
 import { clamp01, easeOutBack, easeOutBounce, lerp, TAU, type RGB } from '../util.ts';
 import { DECAL } from './decals.ts';
 import type { Effects } from './effects.ts';
-import { putItem } from './itemCard.ts';
-import { burst } from './kit.ts';
-import { shaft } from './legendFx.ts';
+import { LETTERS, putItem } from './itemCard.ts';
+import { burst, shaft } from './kit.ts';
 import { GOLD_COLOR } from './numbers.ts';
 
 interface DropView { item: ItemId; x: number; y: number; t: number; mark: number }
@@ -116,8 +115,15 @@ export class Relics {
   clear(): void { this.drops.clear(); this.flying.clear(); }
 }
 
-/** Ce qu'une unité porte à la vue de tous : son objet, ou la Plume qu'un voleur de mission rapporte. */
-export const heldBy = (c: Ctx, u: Unit): ItemId | null => (c.sim.state.scenario?.actors['thief'] === u.id ? 'quill' : u.hero?.item ?? null);
+/** Ce qu'une unité porte à la vue de tous : l'objet de mission qu'elle rapporte (la Plume, une lettre volée), sinon le sien. */
+export function heldBy(c: Ctx, u: Unit): ItemId | null {
+  const actors = c.sim.state.scenario?.actors;
+  if (actors) {
+    if (actors['thief'] === u.id) return 'quill';
+    for (const l of LETTERS) if (actors[`bearer.${l}`] === u.id) return l;
+  }
+  return u.hero?.item ?? null;
+}
 /** Pigeon en vol ; `dir` = sens du regard. */
 export function flap(c: Ctx, x: number, y: number, h: number, size: number, dir: number): void {
   c.over.put(c.atlas.get(Math.floor(c.time * 9) % 2 ? 'pigeon' : 'pigeon2'), x, y, h, size * dir, size, 0, 0, 1, 1, 1, 1);

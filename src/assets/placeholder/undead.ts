@@ -2,6 +2,7 @@
 import { BONE, DARKWOOD, IRON, SPECTRE, UNDEAD, WOOD, tone, type Tone } from './color.ts';
 import type { Pen } from './pen.ts';
 import { anvil, banner, barrel, bone, book, coin, coins, crown, crystal, flag, flame, gem, ground, hammer, moon, mug, ore, potion, scales, shield, skull, smoke, stones, sword, tombstone, wisp } from './props.ts';
+import { wonders } from './wonders.ts';
 
 const W = UNDEAD.wall, R = UNDEAD.roof, K = UNDEAD.dark, G = SPECTRE;
 const HOLE: Tone = { b: '#26302f', d: '#182020', l: '#45544f' };
@@ -192,4 +193,4 @@ function graveyard(p: Pen): void {
   const T = tone('#93a3a5'); tombstone(T)(p, 160, 158, 50, 0.1); tombstone(T)(p, 184, 170, 32, -0.08); tombstone(T)(p, 54, 170, 34, -0.1); wisp(p, 162, 122, 30, G, 1); for (const x of [6, 18, 30]) p.tube([x, 190, x, 168], [3.4, 2.4], IRON, { drop: 0 });
   p.s('M134 188 Q136 170 142 168 L144 160 L147 168 L150 161 L152 169 L156 163 L156 173 Q160 180 158 188 Z', G, { light: 0.8 });
 }
-export const undeadBuildings: Record<string, (p: Pen, lv: number) => void> = { palace, guild1, guild2, guild3, guild4, market, forge, inn, tower, sanctum, post, unique, house, graveyard };
+export const undeadBuildings: Record<string, (p: Pen, lv: number) => void> = { palace, guild1, guild2, guild3, guild4, market, forge, inn, tower, sanctum, post, unique, wonder: wonders.undead, house, graveyard };

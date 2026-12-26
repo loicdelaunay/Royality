@@ -1,5 +1,6 @@
 /** Légendes à l'écran : repères de mission, partage de l'autel, paliers du coffre, pouvoirs, place dans la page des effets. */
 import { describe, expect, it } from 'vitest';
+import { facesBlank } from '../../src/assets/book.ts';
 import type { Ctx } from '../../src/render/ctx.ts';
 import { detailArt, FX_ART } from '../../src/render/fx/art.ts';
 import { COLS, GLYPHS, ROWS } from '../../src/render/fx/atlas.ts';
@@ -8,10 +9,13 @@ import { Effects } from '../../src/render/fx/effects.ts';
 import { LEGEND_POWERS } from '../../src/render/fx/legendFx.ts';
 import { frameFor, toEdge, type EdgePoint } from '../../src/render/fx/markers.ts';
 import { holder } from '../../src/render/fx/quests.ts';
+import { heldBy } from '../../src/render/fx/relics.ts';
+import { CHIPS, TOPPLE } from '../../src/render/fx/titanFx.ts';
 import { WORDS, WORD_COUNT } from '../../src/render/fx/words.ts';
+import { isGrand, topple } from '../../src/render/units.ts';
 import { createSim } from '../../src/sim/sim.ts';
-import { ABILITIES, DOCTRINES, ITEMS, RULES, UNITS } from '../../src/sim/content/index.ts';
-import { BIOMES, type MatchConfig, type SimState } from '../../src/sim/types.ts';
+import { ABILITIES, DOCTRINES, ITEMS, RULES, TITANS, UNITS } from '../../src/sim/content/index.ts';
+import { BIOMES, RACES, type MatchConfig, type SimState, type Unit } from '../../src/sim/types.ts';
 import { LEGEND_SCENES, stage } from './stage.ts';
 
 const point = (): EdgePoint => ({ x: 0, y: 0, rot: 0, off: false });
@@ -65,9 +69,9 @@ describe('lieux', () => {
 });
 
 describe('pouvoirs', () => {
-  it('a un effet propre pour chaque capacité venue d’un objet, d’un édit, de l’encre ou d’une bête', () => {
+  it('a un effet propre pour chaque capacité venue d’un objet, d’un édit, de l’encre, du Blanc, d’une bête ou d’un colosse', () => {
     const granted = [...Object.values(ITEMS).flatMap((i) => i.ability ?? []), ...Object.values(DOCTRINES).flatMap((d) => d.mods.flatMap((m) => m.ability ?? []))];
-    const beasts = Object.values(UNITS).filter((u) => /^(ink|leg)_/.test(u.id)).flatMap((u) => u.abilities).filter((a) => a !== 'ground_slam');
+    const beasts = Object.values(UNITS).filter((u) => u.titan || /^(ink|leg|blank)_/.test(u.id)).flatMap((u) => u.abilities).filter((a) => a !== 'ground_slam');
     for (const a of [...granted, ...beasts]) expect(LEGEND_POWERS, a).toContain(a);
     for (const a of LEGEND_POWERS) expect(ABILITIES[a], a).toBeDefined();
   });
@@ -79,6 +83,22 @@ describe('pouvoirs', () => {
     expect(done).toBe(0);
     for (let i = 0; i < 3; i++) fx.draw(c);
     expect(done).toBe(1);
+  });
+});
+
+describe('colosses et livre II', () => {
+  it('un colosse vacille, puis tombe pour de bon', () => {
+    expect(topple(0)).toBeCloseTo(0); expect(topple(TOPPLE * 0.18)).toBeLessThan(0);
+    for (let t = TOPPLE * 0.8; t < 6; t += 0.05) { expect(topple(t)).toBeGreaterThan(0.94); expect(topple(t)).toBeLessThanOrEqual(1); }
+    for (const race of RACES) { expect(isGrand(TITANS[race])).toBe(true); expect(FX_ART[CHIPS[race]]).toBeDefined(); }
+    expect([isGrand('blank_boss'), isGrand('blank_eraser'), isGrand('human_knight')]).toEqual([true, false, false]);
+  });
+  it('montre au bras du héros la Plume ou la lettre qu’il rapporte, avant son propre objet', () => {
+    const c = (actors: Record<string, number>): Ctx => ({ sim: { state: { scenario: { actors } } } }) as unknown as Ctx, u = { id: 7, hero: { item: 'mirror_shield' } } as Unit;
+    expect([heldBy(c({}), u), heldBy(c({ 'bearer.letter_b': 7 }), u), heldBy(c({ 'bearer.letter_b': 8 }), u), heldBy(c({ thief: 7 }), u)]).toEqual(['mirror_shield', 'letter_b', 'mirror_shield', 'quill']);
+  });
+  it('ne reconnaît le Blanc que dans les missions du livre II', () => {
+    expect(['m01', 'm12', 'm13', 'm20', undefined, 'autre'].map(facesBlank)).toEqual([false, false, true, true, false, false]);
   });
 });
 

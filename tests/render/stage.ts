@@ -1,12 +1,12 @@
 /** Mises en scène pour le banc d'essai et les captures : retouche un instantané de vraie partie. */
-import { BUILDINGS, HEROES_BY_RACE, ITEM_IDS, RULES, UNITS, buildingId } from '../../src/sim/content/index.ts';
+import { BUILDINGS, HEROES_BY_RACE, ITEM_IDS, RULES, TITANS, UNITS, buildingId } from '../../src/sim/content/index.ts';
 import {
   NEUTRAL, Terrain, type Building, type BuildingRole, type HeroData, type ItemId, type MapData, type ObjectiveState, type QuestKind, type SimState, type Slot, type Unit, type UnitTypeId, type Zone, type ZoneKind,
 } from '../../src/sim/types.ts';
 
-export type SceneName = 'show' | 'fight' | 'build' | 'siege' | 'units' | 'zones' | 'relics' | 'altar' | 'chest' | 'beasts' | 'ink' | 'boss' | 'power' | 'empty';
+export type SceneName = 'show' | 'fight' | 'build' | 'siege' | 'units' | 'zones' | 'relics' | 'altar' | 'chest' | 'beasts' | 'ink' | 'boss' | 'power' | 'titans' | 'wonders' | 'blanc' | 'gomme' | 'empty';
 /** Scènes des légendes, posées autour du palais du premier joueur. */
-export const LEGEND_SCENES: readonly SceneName[] = ['relics', 'altar', 'chest', 'beasts', 'ink', 'boss', 'power'];
+export const LEGEND_SCENES: readonly SceneName[] = ['relics', 'altar', 'chest', 'beasts', 'ink', 'boss', 'power', 'titans', 'wonders', 'blanc', 'gomme'];
 const ROLES: BuildingRole[] = ['guild1', 'guild2', 'guild3', 'guild4', 'market', 'forge', 'sanctum', 'unique', 'inn', 'tower', 'house', 'graveyard'];
 
 export function stage(snapshot: string, map: MapData, scene: SceneName): string {
@@ -106,6 +106,33 @@ export function stage(snapshot: string, map: MapData, scene: SceneName): string 
     } else if (which === 'relics') {
       row(6, 1.9, 4.5).forEach((p, i) => s.drops.push({ id: s.nextId++, item: ITEM_IDS[i]!, ...p, at: s.tick - 60, last: 0 }));
       row(6, 1.9, 7).forEach((p, i) => { const u = unit(i < 4 ? 0 : 1, i < 4 ? mine[i]! : foes[i - 4]!, p.x, p.y, { face: i % 2 ? -1 : 1 }); u.hero!.item = ITEM_IDS[6 + i]!; });
+    } else if (which === 'titans') {
+      // Les colosses des races présentes, le premier au joueur ; le dernier est blessé.
+      const races = [...new Set(s.players.map((p) => p.race))];
+      row(races.length, 4.6, 8).forEach((p, i) => {
+        const slot = s.players.findIndex((o) => o.race === races[i]), u = unit(slot, TITANS[races[i]!], p.x, p.y, { face: i % 2 ? -1 : 1, hp: UNITS[TITANS[races[i]!]]!.hp * (1 - i * 0.25) });
+        u.hero!.name = 'Godefroy le Fondateur'; u.hero!.level = 1 + i;
+      });
+      row(3, 1.7, 12).forEach((p, i) => unit(0, mine[i]!, p.x, p.y));
+    } else if (which === 'wonders') {
+      // Un monument qui dort, un autre où son colosse est presque prêt.
+      row(Math.min(4, s.players.length), 7, 8).forEach((p, i) => {
+        const type = buildingId(s.players[i]!.race, 'wonder'), b = building(i, type, Math.round(p.x) - 2, Math.round(p.y) - 2);
+        b.queue.push({ kind: 'recruit', what: TITANS[s.players[i]!.race], ticksLeft: 600 * (0.75 - i * 0.22), ticksTotal: 600, paid: 2000 });
+      });
+    } else if (which === 'blanc') {
+      s.scenario = { id: 'm17', objectives: [], fired: [], vars: {}, actors: {}, banned: [] };
+      const at = near(palace(0).x + 7, palace(0).y + 7, 3) ?? { x: palace(0).x + 7, y: palace(0).y + 7 };
+      building(NEUTRAL, 'lair_pencase', at.x, at.y);
+      const cast = row(6, 1.9, 5);
+      ['blank_crumb', 'blank_crumb', 'blank_brush', 'blank_eraser', 'npc_rature'].forEach((t, i) => unit(t.startsWith('blank_') ? NEUTRAL : 0, t, cast[i]!.x, cast[i]!.y, { face: i % 2 ? -1 : 1 }));
+      s.scenario.actors['bearer.letter_c'] = unit(0, mine[0]!, cast[5]!.x, cast[5]!.y).id;
+      row(3, 2.6, 2.6).slice(0, 2).forEach((p, i) => s.drops.push({ id: s.nextId++, item: ['letter_a', 'letter_b'][i]!, ...p, at: s.tick - 60, last: 0 }));
+    } else if (which === 'gomme') {
+      s.scenario = { id: 'm20', objectives: [], fired: [], vars: {}, actors: {}, banned: [] };
+      const p = row(1, 0, 8.5)[0]!, u = unit(NEUTRAL, 'blank_boss', p.x, p.y, { hp: UNITS['blank_boss']!.hp * 0.7, face: -1 });
+      s.scenario.vars[`immune.${u.id}`] = 1; s.scenario.actors['boss'] = u.id; s.scenario.objectives = [goal('boss', { x: p.x, y: p.y, target: u.id })];
+      row(4, 1.8, 13).forEach((q, i) => unit(0, mine[i]!, q.x, q.y, { face: i % 2 ? -1 : 1 }));
     } else if (which === 'altar') {
       const [a, b] = row(2, 7, 6.5);
       quest('altar', 'crown_storm', a!.x, a!.y, [RULES.altarTicks * 0.66, RULES.altarTicks * 0.3]); quest('altar', 'dragon_egg', b!.x, b!.y, [RULES.altarTicks * 0.2, RULES.altarTicks * 0.45]);

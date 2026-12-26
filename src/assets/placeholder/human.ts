@@ -5,6 +5,7 @@ import {
   anvil, arrow, awning, banner, barrel, bell, bow, coin, coins, crate, crossed, crown, flag, ground, hammer, mug, ore, sack, scales, shield,
   smoke, star, stones, sun, sword, target, tombstone, tuft,
 } from './props.ts';
+import { wonders } from './wonders.ts';
 
 const W = HUMAN.wall, R = HUMAN.roof, PL = HUMAN.plaster;
 const PAVE = tone('#cdbb93'), DARK = '#3a2d22';
@@ -256,4 +257,4 @@ function graveyard(p: Pen): void {
   for (const x of [10, 24, 38, 52]) p.tube([x, 190, x, 166], [3.5, 3], IRON, { drop: 0 }); p.tube([6, 173, 56, 173], [3, 3], IRON, { drop: 0 });
   tuft(p, 128, 188, 9, MOSS); tuft(p, 60, 189, 8, MOSS);
 }
-export const humanBuildings: Record<string, (p: Pen, lv: number) => void> = { palace, guild1, guild2, guild3, guild4, market, forge, inn, tower, sanctum, post, unique, house, graveyard };
+export const humanBuildings: Record<string, (p: Pen, lv: number) => void> = { palace, guild1, guild2, guild3, guild4, market, forge, inn, tower, sanctum, post, unique, wonder: wonders.human, house, graveyard };

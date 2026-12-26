@@ -120,7 +120,8 @@ function completeItem(w: World, b: Building, q: QueueItem): void {
 /** Places d'une guilde, édits compris ; 0 pour tout autre bâtiment. */
 export function roomOf(w: World, b: Building): number {
   const d = bDef(b), n = d.capacity?.[b.level - 1] ?? 0;
-  return n > 0 && d.recruits ? n + Math.round(realmMod(w, b.owner, 'capacity', d.recruits)) : n;
+  // Jamais deux colosses, quels que soient les édits.
+  return n > 0 && d.recruits && !d.summit ? n + Math.round(realmMod(w, b.owner, 'capacity', d.recruits)) : n;
 }
 const places = (w: World, b: Building): number => roomOf(w, b) - (w.homeCount.get(b.id) ?? 0);
 /** Guilde d'attache d'un héros. La sienne est tombée, ou déborde alors qu'une autre a de la place : il déménage. */

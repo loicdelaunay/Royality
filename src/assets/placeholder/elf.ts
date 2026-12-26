@@ -2,6 +2,7 @@
 import { CREAM, DARKWOOD, ELF, GOLD, WOOD, tone, type Tone } from './color.ts';
 import type { Pen } from './pen.ts';
 import { arrow, banner, barrel, bow, coin, coins, crossed, crystal, flag, flame, gem, ground, hammer, leaf, lute, moon, mug, ore, sack, scales, star, sword, target, tombstone, tuft } from './props.ts';
+import { wonders } from './wonders.ts';
 
 const W = ELF.wall, L = ELF.roof, D = ELF.deep, G = ELF.glow;
 const BARK: Tone = { b: '#a57c51', d: '#785635', l: '#cba678' };
@@ -217,4 +218,4 @@ function graveyard(p: Pen): void {
   leaf(L)(p, 34, 156, 15); leaf(L)(p, 142, 154, 16); banner(p, 92, 122, 18, 40, (q, x, y, s) => moon(GOLD)(q, x, y, s)); tuft(p, 160, 188, 9, D);
   for (const [x, y] of [[24, 186], [50, 187], [152, 186]] as const) p.ell(x, y, 3.2, 3.2, '#f4e08a', { ink: 0.6, drop: 0 });
 }
-export const elfBuildings: Record<string, (p: Pen, lv: number) => void> = { palace, guild1, guild2, guild3, guild4, market, forge, inn, tower, sanctum, post, unique, house, graveyard };
+export const elfBuildings: Record<string, (p: Pen, lv: number) => void> = { palace, guild1, guild2, guild3, guild4, market, forge, inn, tower, sanctum, post, unique, wonder: wonders.elf, house, graveyard };

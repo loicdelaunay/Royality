@@ -1,5 +1,5 @@
 import type { BuildingDef, BuildingRole, BuildingTypeId, RaceId, UnitTypeId } from '../types.ts';
-import { HEROES_BY_RACE } from './units.ts';
+import { HEROES_BY_RACE, TITANS } from './units.ts';
 
 const S = 10;
 type Shape = Omit<BuildingDef, 'id' | 'race' | 'role'>;
@@ -37,6 +37,8 @@ const BASE: Record<Exclude<BuildingRole, 'lair' | 'quest' | 'unique'>, Shape> = 
     upgrades: [{ cost: 900, ticks: 40 * S, palace: 3 }] },
   post: { size: 2, cost: 350, buildTicks: 20 * S, hp: [480, 700], armor: 2, sight: 8, palace: 1, limit: 0, playerBuilt: true, income: [100, 170],
     upgrades: [{ cost: 350, ticks: 24 * S, palace: 2 }] },
+  // Monument : réveille le colosse du royaume. Un seul des deux debout à la fois.
+  wonder: { size: 4, cost: 1500, buildTicks: 60 * S, hp: [1900], armor: 5, sight: 9, palace: 3, limit: 1, playerBuilt: true, summit: true, capacity: [1], upgrades: [] },
   house: { size: 2, cost: 0, buildTicks: 14 * S, hp: [260], armor: 0, sight: 4, palace: 1, limit: 0, playerBuilt: false, income: [22], upgrades: [] },
   graveyard: { size: 2, cost: 0, buildTicks: 6 * S, hp: [420], armor: 2, sight: 5, palace: 1, limit: 1, playerBuilt: false, upgrades: [] },
 };
@@ -84,13 +86,14 @@ function build(race: RaceId, role: Exclude<BuildingRole, 'lair' | 'quest'>): Bui
     upgrades: s.upgrades.map((u) => ({ ...u, cost: r10(u.cost * m.cost) })),
   };
   if (recruits) def.recruits = recruits;
+  if (role === 'wonder') def.recruits = TITANS[race];
   if (s.attack && role !== 'unique') def.attack = s.attack.map((a) => ({ ...a, projectile: PROJ[race] }));
   // Les goules vont en meute.
   if (def.id === 'undead_guild2') def.capacity = [4, 6];
   return def;
 }
 
-const ROLES: Exclude<BuildingRole, 'lair' | 'quest'>[] = ['palace', 'guild1', 'guild2', 'guild3', 'guild4', 'market', 'forge', 'inn', 'tower', 'sanctum', 'post', 'unique', 'house', 'graveyard'];
+const ROLES: Exclude<BuildingRole, 'lair' | 'quest'>[] = ['palace', 'guild1', 'guild2', 'guild3', 'guild4', 'market', 'forge', 'inn', 'tower', 'sanctum', 'post', 'unique', 'wonder', 'house', 'graveyard'];
 const RACE_LIST: RaceId[] = ['human', 'elf', 'dwarf', 'undead'];
 
 const lair = (id: string, size: number, hp: number): BuildingDef => ({
@@ -108,17 +111,19 @@ export const LAIRS: Record<BuildingTypeId, LairInfo> = {
   lair_cave: { tier: 3, spawns: ['mon_troll', 'mon_golem'], max: 2, everyTicks: 70 * S, reward: 650 },
   /** Encrier : campagne seulement. */
   lair_inkwell: { tier: 3, spawns: ['ink_blot', 'ink_blot', 'ink_quill'], max: 5, everyTicks: 24 * S, reward: 500 },
+  /** Plumier : campagne, livre II. */
+  lair_pencase: { tier: 3, spawns: ['blank_crumb', 'blank_crumb', 'blank_brush', 'blank_eraser'], max: 6, everyTicks: 22 * S, reward: 500 },
   lair_dragon: { tier: 3, spawns: ['mon_dragon'], max: 1, everyTicks: 180 * S, reward: 1200 },
 };
 
 export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = Object.fromEntries([
   ...RACE_LIST.flatMap((r) => ROLES.map((role) => build(r, role))),
   lair('lair_burrow', 2, 420), lair('lair_goblin', 2, 520), lair('lair_nest', 2, 800), lair('lair_camp', 3, 900),
-  lair('lair_crypt', 3, 950), lair('lair_cave', 3, 1500), lair('lair_dragon', 3, 2200), lair('lair_inkwell', 3, 1600),
+  lair('lair_crypt', 3, 950), lair('lair_cave', 3, 1500), lair('lair_dragon', 3, 2200), lair('lair_inkwell', 3, 1600), lair('lair_pencase', 3, 1900),
   // Lieux d'objectif, neutres : l'autel ne se casse pas, le coffre se force.
   { ...lair('quest_altar', 2, 9999), role: 'quest' as const, armor: 99 }, { ...lair('quest_chest', 2, 1400), role: 'quest' as const, armor: 4 },
 ].map((b) => [b.id, b]));
 
 /** Ordre du menu de construction. */
-export const BUILD_MENU: Exclude<BuildingRole, 'lair' | 'quest'>[] = ['guild1', 'guild2', 'guild3', 'guild4', 'market', 'forge', 'inn', 'post', 'tower', 'sanctum', 'unique'];
+export const BUILD_MENU: Exclude<BuildingRole, 'lair' | 'quest'>[] = ['guild1', 'guild2', 'guild3', 'guild4', 'market', 'forge', 'inn', 'post', 'tower', 'sanctum', 'unique', 'wonder'];
 export const buildingId = (race: RaceId, role: BuildingRole): BuildingTypeId => `${race}_${role}`;

@@ -51,7 +51,7 @@ export function sanitizeProgress(raw: unknown): CampaignProgress {
   }
   if (Array.isArray(r.relics)) for (const i of r.relics) if (typeof i === 'string' && ITEMS[i]) relics.add(i);
   // Une mission réussie donne toujours son objet, même si le reliquaire a été abîmé.
-  for (const m of MISSIONS) if (missions[m.id]) relics.add(m.reward);
+  for (const m of MISSIONS) if (missions[m.id] && m.reward) relics.add(m.reward);
   const relic = typeof last.relic === 'string' && relics.has(last.relic) ? last.relic : null;
   const at = typeof last.at === 'number' && Number.isFinite(last.at) && last.at > 0 ? { at: last.at } : {};
   return { missions, relics: [...relics], last: { difficulty: DIFFICULTIES.find((d) => d === last.difficulty) ?? 'normal', relic, ...at } };
@@ -137,7 +137,7 @@ export function settle(p: CampaignProgress, state: Pick<SimState, 'config' | 'sc
   const done = new Set((state.scenario?.objectives ?? []).filter((o) => !o.main && o.status === 'done').map((o) => o.id));
   const secondary = m.objectives.filter((o) => !o.main).map((o) => o.id), bonus = secondary.filter((id) => done.has(id));
   const rec: MissionRecord = { best: Math.min(state.tick, old?.best ?? Infinity), bonus: secondary.filter((id) => done.has(id) || old?.bonus.includes(id)) };
-  const reward = p.relics.includes(m.reward) ? null : m.reward, next = nextMission(m.id);
+  const reward = m.reward && !p.relics.includes(m.reward) ? m.reward : null, next = nextMission(m.id);
   const after: CampaignProgress = { ...p, missions: { ...p.missions, [m.id]: { ...p.missions[m.id], [d]: rec } }, relics: reward ? [...p.relics, reward] : p.relics };
   return {
     progress: after,

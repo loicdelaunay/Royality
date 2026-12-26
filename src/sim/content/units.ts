@@ -53,6 +53,15 @@ const abilityList: AbilityDef[] = [
   { id: 'kings_call', minLevel: 1, cooldown: 15 * S, range: 6, trigger: 'enemyInRange', effect: { k: 'status', status: 'bless', mag: 0.35, ticks: 9 * S, radius: 6, on: 'ally' } },
   { id: 'fang_drain', minLevel: 1, cooldown: 10 * S, range: 1.8, trigger: 'enemyInRange', effect: { k: 'drain', amount: 42 } },
   { id: 'avalanche', minLevel: 1, cooldown: 24 * S, range: 5, trigger: 'enemyCluster', effect: { k: 'status', status: 'fear', mag: 1, ticks: 35, radius: 5, on: 'enemy' } },
+  // Colosses
+  { id: 'crown_verdict', minLevel: 1, cooldown: 14 * S, range: 3, trigger: 'enemyCluster', effect: { k: 'damage', amount: 95, radius: 3.2, type: 'blunt' }, also: [{ k: 'status', status: 'stun', mag: 1, ticks: 12, radius: 3.2, on: 'enemy' }] },
+  { id: 'antler_grove', minLevel: 1, cooldown: 15 * S, range: 4, trigger: 'enemyCluster', effect: { k: 'status', status: 'root', mag: 1, ticks: 25, radius: 4, on: 'enemy' }, also: [{ k: 'damage', amount: 60, radius: 4, type: 'magic' }, { k: 'status', status: 'regen', mag: 14, ticks: 6 * S, radius: 5, on: 'ally' }] },
+  { id: 'full_steam', minLevel: 1, cooldown: 12 * S, range: 2.6, trigger: 'enemyBuilding', effect: { k: 'damage', amount: 300, radius: 2.4, type: 'siege' }, also: [{ k: 'status', status: 'haste', mag: 0.3, ticks: 5 * S, radius: 0, on: 'self' }] },
+  { id: 'family_reunion', minLevel: 1, cooldown: 26 * S, range: 6, trigger: 'enemyInRange', effect: { k: 'summon', unit: 'sum_skeleton', count: 4, ticks: 35 * S }, also: [{ k: 'status', status: 'fear', mag: 1, ticks: 20, radius: 3, on: 'enemy' }] },
+  // Livre II : le Blanc
+  { id: 'white_out', minLevel: 1, cooldown: 13 * S, range: 5, trigger: 'enemyInRange', effect: { k: 'status', status: 'slow', mag: 0.45, ticks: 5 * S, radius: 1.8, on: 'enemy' }, also: [{ k: 'damage', amount: 16, radius: 1.8, type: 'magic' }] },
+  { id: 'rub_out', minLevel: 1, cooldown: 14 * S, range: 1.8, trigger: 'enemyBuilding', effect: { k: 'damage', amount: 90, radius: 0, type: 'siege' } },
+  { id: 'clean_sweep', minLevel: 1, cooldown: 13 * S, range: 3.4, trigger: 'enemyCluster', effect: { k: 'damage', amount: 64, radius: 3.8, type: 'blunt' }, also: [{ k: 'status', status: 'slow', mag: 0.5, ticks: 4 * S, radius: 3.8, on: 'enemy' }] },
   // Monstres d'encre et bêtes légendaires
   { id: 'ink_spit', minLevel: 1, cooldown: 11 * S, range: 5, trigger: 'enemyInRange', effect: { k: 'status', status: 'curse', mag: 0.25, ticks: 6 * S, radius: 1.5, on: 'enemy' } },
   { id: 'ink_wave', minLevel: 1, cooldown: 14 * S, range: 3, trigger: 'enemyCluster', effect: { k: 'damage', amount: 46, radius: 3.4, type: 'magic' } },
@@ -123,6 +132,20 @@ const heroes: UnitDef[] = [
     traits: { greed: 20, courage: 60, curiosity: 85, loyalty: 45 } }),
 ];
 
+/**
+ * Colosses : un par royaume, réveillé au monument. Héros à part entière (caractère, primes, niveaux), mais trop grands pour les
+ * boutiques, les objets et le cimetière : perdu, il faut en racheter un.
+ */
+const titan = (d: Omit<HeroSeed, 'cost' | 'recruitTicks' | 'sight' | 'traits'>): UnitDef =>
+  hero({ cost: 2000, recruitTicks: 60 * S, sight: 9, growth: 0.05, traits: { greed: 45, courage: 100, curiosity: 5, loyalty: 85 }, ...d, titan: true, radius: 1.1, xp: 420, bounty: 450 } as HeroSeed);
+export const TITANS: Record<RaceId, UnitTypeId> = { human: 'human_titan', elf: 'elf_titan', dwarf: 'dwarf_titan', undead: 'undead_titan' };
+heroes.push(
+  titan({ id: 'human_titan', race: 'human', hp: 2500, speed: 1.35, armor: 11, resist: 5, attack: { min: 44, max: 62, type: 'blade', range: 2.1, cooldown: 17, splash: 1.1, vsBuilding: 1.4 }, abilities: ['crown_verdict'] }),
+  titan({ id: 'elf_titan', race: 'elf', hp: 2200, speed: 1.75, armor: 6, resist: 9, attack: { min: 40, max: 56, type: 'blunt', range: 2.1, cooldown: 15, splash: 1.1, vsBuilding: 1.25 }, abilities: ['antler_grove'] }),
+  titan({ id: 'dwarf_titan', race: 'dwarf', hp: 2900, speed: 1.15, armor: 13, resist: 3, attack: { min: 46, max: 68, type: 'siege', range: 2.1, cooldown: 20, splash: 1.1, vsBuilding: 1.5 }, abilities: ['full_steam'] }),
+  titan({ id: 'undead_titan', race: 'undead', hp: 2350, speed: 1.35, armor: 7, resist: 7, attack: { min: 42, max: 60, type: 'blunt', range: 2.1, cooldown: 16, splash: 1.1, vsBuilding: 1.35 }, abilities: ['family_reunion'] }),
+);
+
 /** Civils et gardes, une variante par race (mêmes règles, visuels et légers écarts). */
 const civil = (race: RaceId, hpMul: number, speedMul: number): UnitDef[] => {
   const base = { race, armor: 1, resist: 1, radius: 0.28, abilities: [] as string[] };
@@ -159,11 +182,17 @@ const others: UnitDef[] = [
   monster({ id: 'ink_quill', hp: 78, attack: { min: 9, max: 14, type: 'pierce', range: 5.5, cooldown: 14, projectile: 'bolt' }, speed: 2.1, xp: 32, bounty: 26, resist: 3 }),
   monster({ id: 'ink_scribe', hp: 190, attack: { min: 14, max: 22, type: 'magic', range: 5, cooldown: 16, projectile: 'magic' }, speed: 1.7, xp: 70, bounty: 60, armor: 2, resist: 6, radius: 0.4, sight: 8, abilities: ['ink_spit'] }),
   monster({ id: 'ink_boss', hp: 6500, attack: { min: 40, max: 62, type: 'blunt', range: 2.4, cooldown: 20, splash: 1.8, vsBuilding: 1.2 }, speed: 0.9, xp: 900, bounty: 800, armor: 6, resist: 8, radius: 1.2, sight: 10, abilities: ['ink_wave', 'ink_spit'] }),
+  // Le Blanc : les ennemis du livre II. Ils effacent, surtout les murs.
+  monster({ id: 'blank_crumb', hp: 78, attack: { min: 8, max: 13, type: 'blunt', range: 1.1, cooldown: 10 }, speed: 2.3, xp: 22, bounty: 16, armor: 1, resist: 1 }),
+  monster({ id: 'blank_brush', hp: 110, attack: { min: 12, max: 18, type: 'magic', range: 5.5, cooldown: 14, projectile: 'magic' }, speed: 2.0, xp: 42, bounty: 34, armor: 1, resist: 5, abilities: ['white_out'] }),
+  monster({ id: 'blank_eraser', hp: 380, attack: { min: 20, max: 30, type: 'blunt', range: 1.4, cooldown: 17, vsBuilding: 1.8 }, speed: 1.4, xp: 95, bounty: 85, armor: 8, resist: 1, radius: 0.55, abilities: ['rub_out'] }),
+  monster({ id: 'blank_boss', hp: 9000, attack: { min: 50, max: 76, type: 'blunt', range: 2.6, cooldown: 20, splash: 1.9, vsBuilding: 1.5 }, speed: 0.95, xp: 1200, bounty: 1000, armor: 9, resist: 7, radius: 1.25, sight: 10, abilities: ['clean_sweep', 'white_out'] }),
   // Bêtes légendaires : objectifs disputés et missions
   monster({ id: 'leg_boar', hp: 1500, attack: { min: 24, max: 36, type: 'blunt', range: 1.7, cooldown: 15, vsBuilding: 1 }, speed: 2.2, xp: 220, bounty: 180, armor: 7, radius: 0.8, sight: 8, abilities: ['ground_slam'] }),
   monster({ id: 'leg_owl', hp: 1200, attack: { min: 20, max: 32, type: 'magic', range: 5.5, cooldown: 14, projectile: 'magic', splash: 0.8 }, speed: 2.4, xp: 220, bounty: 180, armor: 3, resist: 10, radius: 0.7, sight: 10, abilities: ['beast_roar'] }),
   monster({ id: 'leg_knight', hp: 1700, attack: { min: 26, max: 40, type: 'blade', range: 1.6, cooldown: 16, vsBuilding: 0.9 }, speed: 1.6, xp: 240, bounty: 200, armor: 10, resist: 4, radius: 0.6, sight: 8, abilities: ['beast_roar', 'ground_slam'] }),
-  // Personnage à escorter
+  // Personnages à escorter
+  { id: 'npc_rature', race: null, role: 'npc', hp: 420, attack: null, speed: 1.5, armor: 3, resist: 5, sight: 6, radius: 0.3, abilities: [], xp: 0, bounty: 0 },
   { id: 'npc_notary', race: null, role: 'npc', hp: 260, attack: null, speed: 1.35, armor: 2, resist: 2, sight: 5, radius: 0.3, abilities: [], xp: 0, bounty: 0 },
   // Invocations
   { id: 'sum_whelp', race: null, role: 'summon', hp: 260, attack: { min: 14, max: 22, type: 'magic', range: 3.5, cooldown: 14, projectile: 'fireball', splash: 0.7, vsBuilding: 0.7 }, speed: 2.3, armor: 3, resist: 6, sight: 7, radius: 0.5, abilities: [], xp: 30, bounty: 10 },

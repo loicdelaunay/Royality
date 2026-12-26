@@ -52,3 +52,11 @@ Cible : 2 à 4 objets par partie de 20 minutes à deux royaumes.
 - Réglages (`difficulty.ts`) : PV et dégâts ennemis ×0,75 / ×1 / ×1,3 ; IA adverses −1 / 0 / +1 ; or ×1,3 / ×1 / ×0,95 ; délais ×1,25 / ×1 / ×0,95 ; en Héroïque les bandes comptent un quart de monstres en moins. `might` épaissit l'encre des dernières missions.
 - La Plume de m09 est un objet de mission (`item: 'quill'`, absent du catalogue) : posée dans `drops`, mais ramassée, portée et rendue par `missions/quill.ts` seul.
 - Mesurer : `npx tsx tests/scenario/arena.ts` (options en tête de fichier). Résultats dans [EQUILIBRAGE.md](EQUILIBRAGE.md).
+
+## Colosses (0.4.0)
+Décision du propriétaire (26/12/2026) : un bâtiment de fin de partie par race, débloqué par **le palais 3 et un sommet de l'arbre**, où l'on achète une unité colossale.
+- Monument (`wonder`, un par royaume) → colosse (`TITANS`, `UnitDef.titan`). Un seul à la fois. Il suit les primes comme un héros et a son caractère, mais ne va pas en boutique, ne porte pas d'objet et ne ressuscite pas : perdu, on en rachète un.
+- Son réveil est annoncé à tous (`titanRisen`). L'abattre rapporte gros.
+
+## Livre II : la Page blanche (0.4.0)
+Huit missions (m13 à m20, actes V à VIII), plus dures que le livre I, ouvertes après le Grand Pâté. Fiches : `src/sim/scenario/meta.ts`. Ennemi : l'inspecteur Blanc, qui efface le monde avec une politesse parfaite, et ses créatures `blank_*` ; Rature est passée du bon côté. Pas d'objet à gagner (`reward: null`) : les douze viennent du livre I et se réemploient ici.

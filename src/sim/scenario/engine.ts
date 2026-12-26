@@ -8,10 +8,12 @@ import { m01, m02, m03 } from './missions/act1.ts';
 import { m04, m05, m06 } from './missions/act2.ts';
 import { m07, m08, m09 } from './missions/act3.ts';
 import { m10, m11, m12 } from './missions/act4.ts';
+import { m13, m14, m15, m16 } from './missions/act5.ts';
+import { m17, m18, m19, m20 } from './missions/act7.ts';
 import type { GoalSpec, Mission } from './mission.ts';
 import { ME, Stage } from './stage.ts';
 
-const LIST: Readonly<Record<ScenarioId, Mission>> = { m01, m02, m03, m04, m05, m06, m07, m08, m09, m10, m11, m12 };
+const LIST: Readonly<Record<ScenarioId, Mission>> = { m01, m02, m03, m04, m05, m06, m07, m08, m09, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20 };
 export function missionOf(id: ScenarioId): Mission {
   const m = Object.hasOwn(LIST, id) ? LIST[id] : undefined;
   if (!m) throw new Error(`mission inconnue : ${id}`);

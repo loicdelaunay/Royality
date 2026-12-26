@@ -13,7 +13,7 @@ export interface Stamped<T> { value: T; at: number }
 export interface Shared { campaign: CampaignProgress; name: Stamped<string>; ended: Record<string, Mark> }
 
 const LEVELS: readonly CampaignDifficulty[] = ['story', 'normal', 'heroic'];
-const RANK = new Map<ItemId, number>(MISSIONS.map((m, i) => [m.reward, i]));
+const RANK = new Map<ItemId, number>(MISSIONS.flatMap((m, i) => (m.reward ? [[m.reward, i] as const] : [])));
 const rank = (i: ItemId): number => RANK.get(i) ?? RANK.size;
 
 const both = (order: readonly string[], a: MissionRecord, b: MissionRecord): MissionRecord =>

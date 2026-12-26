@@ -116,6 +116,7 @@ export function purchaseAt(w: World, u: Unit, b: Building): { what: Purchase; pr
 }
 function shop(m: Mind): void {
   const { w, u } = m, h = u.hero!;
+  if (unitDef(u).titan) return;
   if (u.gold < shopPrice(w, u, SHOP.potion)) return;
   for (const b of w.ownBuildings(u.owner)) {
     const r = bDef(b).role;
@@ -232,6 +233,7 @@ function hunt(m: Mind): void {
 // ───────────── Légendes ─────────────
 /** Un objet légendaire traîne par terre : le ramasser fait battre les cœurs, surtout les plus cupides. */
 function loot(m: Mind): void {
+  if (unitDef(m.u).titan) return;
   const { w, u } = m, h = u.hero!, team = w.team(u.owner);
   for (const o of w.s.drops) {
     const d = dist(o.x, o.y, u.x, u.y);

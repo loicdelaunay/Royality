@@ -26,7 +26,7 @@ export type EntityId = number;
 export type BuildingRole =
   | 'palace' | 'guild1' | 'guild2' | 'guild3' | 'guild4'
   | 'market' | 'forge' | 'inn' | 'tower' | 'sanctum'
-  | 'post' | 'unique' | 'house' | 'graveyard' | 'lair'
+  | 'post' | 'unique' | 'wonder' | 'house' | 'graveyard' | 'lair'
   /** Lieu neutre d'un objectif légendaire ou de campagne (autel, coffre) : ni production, ni raid. */
   | 'quest';
 /** `${race}_${role}` pour les royaumes (ex. 'human_palace'), `lair_xxx` pour les tanières neutres. */
@@ -400,7 +400,7 @@ export type AlertKind =
   | 'palaceAttacked' | 'buildingAttacked' | 'heroDied' | 'collectorKilled' | 'flagDone'
   | 'buildDone' | 'upgradeDone' | 'recruitDone' | 'researchDone' | 'resurrectDone'
   | 'monsterRaid' | 'enemySighted' | 'allyAttacked' | 'gift' | 'notEnoughGold'
-  | 'edictDone' | 'itemGained' | 'itemDropped' | 'questStarted' | 'questLost';
+  | 'edictDone' | 'itemGained' | 'itemDropped' | 'questStarted' | 'questLost' | 'titanRisen';
 export type SpeechKind =
   | 'recruited' | 'flagAccept' | 'flagRefuse' | 'flee' | 'kill' | 'levelUp' | 'shop' | 'rest'
   | 'idle' | 'raid' | 'explore' | 'resurrected' | 'defend' | 'item';
@@ -475,6 +475,7 @@ export interface BuildingDef {
   palace: number;
   limit: number;                 // nombre max par joueur, 0 = illimité
   playerBuilt: boolean;          // false : palais, maison, cimetière, tanière
+  summit?: true;                 // exige un sommet de l'arbre de recherche
   attack?: AttackDef[];          // par niveau
   recruits?: UnitTypeId;         // guildes
   /** Nombre max de héros par guilde, par niveau. */
@@ -554,6 +555,7 @@ export interface UnitDef {
   sight: number;
   radius: number;                // encombrement (0.3 humain, 0.8 géant)
   abilities: AbilityId[];
+  titan?: true;                  // colosse : héros sans boutique, sans objet et sans résurrection
   // Héros
   cost?: number;
   recruitTicks?: number;

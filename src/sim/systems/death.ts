@@ -92,10 +92,11 @@ export function killUnit(w: World, u: Unit, slot: Slot, src: EntityId): void {
     if (u.hero) {
       p.stats.heroesLost++;
       spill(w, u);
-      p.dead.push({ id: u.id, type: u.type, hero: u.hero, gold: u.gold, diedAt: w.tick });
+      // Un colosse ne tient pas au cimetière.
+      if (!d.titan) p.dead.push({ id: u.id, type: u.type, hero: u.hero, gold: u.gold, diedAt: w.tick });
       if (p.dead.length > DEAD_MAX) forget(w, u.owner);
       w.alert(u.owner, 'heroDied', x, y, u.hero.name);
-      ensureGraveyard(w, u.owner);
+      if (!d.titan) ensureGraveyard(w, u.owner);
     } else if (d.role === 'collector' || d.role === 'caravan') w.alert(u.owner, 'collectorKilled', x, y, u.type, 50);
   }
   closeFlagsOn(w, u.id, x, y, true);

@@ -1,6 +1,6 @@
 /** Objets légendaires : trésor, porteurs, objets à terre, seconde vie, or de l'oie. */
 import type { Verdict } from '../api.ts';
-import { ITEMS, RULES } from '../content/index.ts';
+import { ITEMS, RULES, UNITS } from '../content/index.ts';
 import type { AbilityId, Drop, EntityId, HeroData, ItemId, Slot, Unit } from '../types.ts';
 import { halt } from './move.ts';
 import { sheetOf } from './mods.ts';
@@ -27,7 +27,7 @@ export function gainItem(w: World, slot: Slot, item: ItemId, x: number, y: numbe
 export function canGive(w: World, slot: Slot, item: ItemId, hero: EntityId): Verdict {
   const p = w.player(slot), u = w.units.get(hero);
   if (!p.alive || !p.relics.includes(item)) return no('invalid');
-  return u && u.owner === slot && u.hero && u.hp > 0 ? { ok: true } : no('target');
+  return u && u.owner === slot && u.hero && u.hp > 0 && !UNITS[u.type]!.titan ? { ok: true } : no('target');
 }
 /** Du trésor au héros ; ce qu'il portait revient au trésor. À n'appeler qu'après `canGive`. */
 export function giveItem(w: World, slot: Slot, item: ItemId, hero: EntityId): void {
@@ -90,6 +90,7 @@ function tickDrops(w: World): void {
     if (w.tick - d.at < FALL || !ITEMS[d.item]) { kept.push(d); continue; }
     let u: Unit | undefined, far = Infinity;
     for (const o of w.near(d.x, d.y, RULES.dropRadius, near)) {
+      if (UNITS[o.type]!.titan) continue;
       const e = o.hero ? dist(o.x, o.y, d.x, d.y) : Infinity;
       if (e < far || (e === far && u && o.id < u.id)) { far = e; u = o; }
     }

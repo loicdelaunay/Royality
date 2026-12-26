@@ -26,13 +26,14 @@ const CAST: Record<Speaker, { voice: string; tone: string }> = {
   dwarf: { voice: 'Algenib', tone: 'gruff, hearty, loud' },        // « Gravelly »
   undead: { voice: 'Enceladus', tone: 'deadpan, whispery, very dry' }, // « Breathy »
   rature: { voice: 'Kore', tone: 'sharp, precise, dry, offended' }, // « Firm »
+  inspector: { voice: 'Schedar', tone: 'over-polite, serene, soft, chilling' },
   notary: { voice: 'Puck', tone: 'timid, high-strung, fussy' },     // « Upbeat » : la plus légère des voix d'homme
 };
 const MOOD: Record<AdvisorKey, string> = {
   welcome: 'welcoming', victory: 'triumphant', defeat: 'crushed, sighing', palaceAttacked: 'panicked, urgent', buildingAttacked: 'indignant, urgent', heroDied: 'mournful',
   collectorKilled: 'outraged', flagDone: 'satisfied', buildDone: 'proud', upgradeDone: 'proud', recruitDone: 'cheerful', researchDone: 'excited', resurrectDone: 'amazed',
   monsterRaid: 'alarmed, urgent', enemySighted: 'wary', allyAttacked: 'worried', gift: 'delighted', notEnoughGold: 'embarrassed',
-  edictDone: 'solemn, pleased', itemGained: 'marvelling', itemDropped: 'alarmed', questStarted: 'excited, inviting', questLost: 'disappointed, sulking',
+  edictDone: 'solemn, pleased', itemGained: 'marvelling', itemDropped: 'alarmed', questStarted: 'excited, inviting', questLost: 'disappointed, sulking', titanRisen: 'awestruck, trembling',
 };
 export interface Line { id: string; who: Speaker; mood: string; text: string; /** Place dans l'index des conseillers ; null en campagne. */ slot: { race: RaceId; key: AdvisorKey; n: number } | null }
 const advice = RACES.flatMap((race) => (Object.keys(ADVISORS[race]) as AdvisorKey[]).flatMap((key) => ADVISORS[race][key].map((p, n): Line => ({ id: `${race}/${key}_${n}`, who: race, mood: MOOD[key], text: p[0], slot: { race, key, n } }))));

@@ -105,4 +105,8 @@ export const HERO_NAMES: Record<UnitTypeId, readonly string[]> = {
     'Aïe-Aïe-Aïe de Montcrypte', 'Éplorine Mouchoir', 'Criarde Avant-l’Aube', 'Mélancolie d’Outre-Tombe',
     'Funérelle Fausse-Note', 'Opaline Traverse-Murs', 'Larmoyante Sans-Raison', 'Sirène d’Alarme',
   ],
+  human_titan: ['Godefroy le Fondateur'],
+  elf_titan: ['Vieille-Ramure'],
+  dwarf_titan: ['Père Piston'],
+  undead_titan: ['Grand-Oncle Fémur'],
 };

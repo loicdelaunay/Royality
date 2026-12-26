@@ -18,6 +18,7 @@ const ALERT: Record<AlertKind, { sfx: SfxName | null; every: number }> = {
   heroDied: { sfx: 'alert.bad', every: 4000 }, collectorKilled: { sfx: 'alert.bad', every: 4000 },
   // Les événements du même nom ont leur propre son : l'alerte porte seulement la voix du conseiller.
   edictDone: { sfx: null, every: 0 }, itemGained: { sfx: null, every: 0 }, itemDropped: { sfx: 'alert.bad', every: 2000 },
+  titanRisen: { sfx: 'beast.roar', every: 0 },
   questStarted: { sfx: null, every: 0 }, questLost: { sfx: 'quest.lost', every: 0 },
   notEnoughGold: { sfx: 'ui.error', every: 800 }, enemySighted: { sfx: 'alert.info', every: 20000 },
   recruitDone: { sfx: 'alert.info', every: 2500 }, buildDone: { sfx: 'alert.good', every: 2500 }, upgradeDone: { sfx: 'alert.good', every: 2500 },

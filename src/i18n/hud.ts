@@ -313,6 +313,7 @@ const e: Entries = {
   'alert.itemGained': ['Un objet légendaire est à vous !', 'A legendary item is yours!'],
   'alert.itemDropped': ['Un objet légendaire est à terre !', 'A legendary item is on the ground!'],
   'alert.questStarted': ['Un trésor légendaire est à prendre.', 'A legendary prize is up for grabs.'],
+  'alert.titanRisen': ['Un colosse s\'éveille !', 'A colossus awakens!'],
   'alert.questLost': ['Le trésor nous a échappé.', 'The prize got away from us.'],
   'alert.welcome': ['Bienvenue, Majesté !', 'Welcome, Your Majesty!'],
   'alert.buildingLost': ['Un de vos bâtiments est tombé !', 'One of your buildings has fallen!'],

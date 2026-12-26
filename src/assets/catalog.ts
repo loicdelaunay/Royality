@@ -8,7 +8,7 @@
  * tirer vers le magenta, le rose vif ou le violet saturé.
  */
 import { BIOMES, RACES, type BiomeId, type RaceId } from '../sim/types.ts';
-import { BUILDINGS, DOCTRINES, HEROES_BY_RACE, ITEM_IDS, SPELLS, UNITS, RESEARCH } from '../sim/content/index.ts';
+import { BUILDINGS, DOCTRINES, HEROES_BY_RACE, ITEM_IDS, SPELLS, TITANS, UNITS, RESEARCH } from '../sim/content/index.ts';
 import { MISSIONS } from '../sim/scenario/meta.ts';
 
 export type SpriteKind = 'building' | 'unit' | 'decor' | 'icon' | 'portrait' | 'texture' | 'scene' | 'ui';
@@ -40,7 +40,7 @@ for (const b of Object.values(BUILDINGS)) {
 /** Unités : u/<type> au repos/en marche, et u/<type>_atk en attaque (si elle attaque). */
 for (const u of Object.values(UNITS)) {
   const w = u.role === 'hero' ? 1.25 : u.radius >= 0.6 ? 2.4 : u.role === 'caravan' ? 1.6 : 1.05;
-  const width = u.id === 'ink_boss' ? 4.6 : u.id === 'mon_dragon' ? 3.6 : u.id.startsWith('leg_') ? 2.9 : w;
+  const width = u.titan ? 3.7 : u.id === 'blank_boss' ? 4.8 : u.id === 'ink_boss' ? 4.6 : u.id === 'mon_dragon' ? 3.6 : u.id.startsWith('leg_') ? 2.9 : w;
   add({ id: `u/${u.id}`, kind: 'unit', width, aspect: 1, cutout: true, team: u.race !== null, ...(u.race ? { race: u.race } : {}) });
   if (u.attack) add({ id: `u/${u.id}_atk`, kind: 'unit', width, aspect: 1, cutout: true, team: u.race !== null, ...(u.race ? { race: u.race } : {}) });
 }
@@ -74,10 +74,11 @@ for (const e of Object.values(DOCTRINES)) add({ id: `i/edict_${e.id}`, kind: 'ic
  */
 add({ id: 's/campaign', kind: 'scene', width: 1, aspect: 16 / 9, cutout: false, team: false });
 for (const m of MISSIONS) add({ id: `s/${m.id}`, kind: 'scene', width: 1, aspect: 16 / 9, cutout: false, team: false, race: m.race });
-for (const p of ['rature', 'notary']) add({ id: `p/${p}`, kind: 'portrait', width: 1, aspect: 1, cutout: true, team: false });
+add({ id: 's/campaign2', kind: 'scene', width: 1, aspect: 16 / 9, cutout: false, team: false });
+for (const p of ['rature', 'notary', 'inspector']) add({ id: `p/${p}`, kind: 'portrait', width: 1, aspect: 1, cutout: true, team: false });
 /** Portraits : p/<héros> et p/<race>_advisor. */
 for (const r of RACES) {
-  for (const h of HEROES_BY_RACE[r]) add({ id: `p/${h}`, kind: 'portrait', width: 1, aspect: 1, cutout: false, team: false, race: r });
+  for (const h of [...HEROES_BY_RACE[r], TITANS[r]]) add({ id: `p/${h}`, kind: 'portrait', width: 1, aspect: 1, cutout: false, team: false, race: r });
   add({ id: `p/${r}_advisor`, kind: 'portrait', width: 1, aspect: 1, cutout: true, team: false, race: r });
   add({ id: `ui/emblem_${r}`, kind: 'ui', width: 1, aspect: 1, cutout: true, team: true, race: r });
   add({ id: `s/${r}`, kind: 'scene', width: 1, aspect: 16 / 9, cutout: false, team: false, race: r });
@@ -91,7 +92,7 @@ export const CATALOG: readonly SpriteSpec[] = out;
 export const SPRITES: Readonly<Record<string, SpriteSpec>> = Object.fromEntries(out.map((s) => [s.id, s]));
 
 /** Musiques : /assets/music/<id>.mp3 (absente = silence). */
-export const MUSIC = ['menu', 'lobby', 'human_calm', 'human_battle', 'elf_calm', 'elf_battle', 'dwarf_calm', 'dwarf_battle', 'undead_calm', 'undead_battle', 'victory', 'defeat', 'campaign', 'boss'] as const;
+export const MUSIC = ['menu', 'lobby', 'human_calm', 'human_battle', 'elf_calm', 'elf_battle', 'dwarf_calm', 'dwarf_battle', 'undead_calm', 'undead_battle', 'victory', 'defeat', 'campaign', 'boss', 'blank'] as const;
 export type MusicId = (typeof MUSIC)[number];
 
 /**

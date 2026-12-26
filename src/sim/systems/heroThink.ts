@@ -120,7 +120,7 @@ export function refuge(m: Mind, inn: boolean): Building | undefined {
   for (const b of w.ownBuildings(u.owner)) {
     if (!done(b)) continue;
     const r = bDef(b).role;
-    const guild = r.startsWith('guild');
+    const guild = r.startsWith('guild') || r === 'wonder';
     if (!(guild || r === 'palace' || (r === 'inn' && inn))) continue;
     if (guild && b.id !== u.home && bDef(b).recruits !== u.type) continue;
     let s = distToBuilding(u.x, u.y, b) + (r === 'palace' ? 4 : 0) - (r === 'inn' ? 5 : 0) - (b.id === u.home ? 4 : 0) - (b.id === u.target ? 3 : 0);

@@ -1,6 +1,6 @@
 /** Verdicts : mêmes fonctions pour l'interface, les bots et la validation des ordres. */
 import type { Verdict } from '../api.ts';
-import { BUILDINGS, RESEARCH, RULES, SPELLS, UNITS } from '../content/index.ts';
+import { BUILDINGS, DOCTRINES, RESEARCH, RULES, SPELLS, UNITS } from '../content/index.ts';
 import type { Building, BuildingTypeId, Command, DeadHero, EntityId, Flag, RejectReason, ResearchId, Slot, SpellId, Unit } from '../types.ts';
 import { buildingIncome, forestIncome, repairable, roomOf } from './kingdom.ts';
 import { realmMod, sheetOf } from './mods.ts';
@@ -44,6 +44,7 @@ export function canBuild(w: World, slot: Slot, type: BuildingTypeId): Verdict {
   if (!p.alive || !d || !d.playerBuilt || d.race !== p.race) return no('invalid');
   if (banned(w, slot, type, d.role)) return no('invalid', 'banned');
   if (palaceLevel(w, slot) < d.palace) return no('requirement', `palace${d.palace}`);
+  if (d.summit && !p.doctrines.some((id) => DOCTRINES[id]?.row === 3)) return no('requirement', 'summit');
   if (d.limit > 0) {
     let n = 0;
     for (const b of w.s.buildings) if (b.owner === slot && b.type === type && b.hp > 0) n++;

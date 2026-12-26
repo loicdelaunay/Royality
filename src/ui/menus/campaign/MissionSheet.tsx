@@ -102,7 +102,8 @@ export function LaunchButton({ m, loadout, big }: { m: MissionMeta; loadout: Loa
   );
 }
 
-const Reward = ({ m }: { m: MissionMeta }): JSX.Element => {
+const Reward = ({ m }: { m: MissionMeta }): JSX.Element | null => {
+  if (!m.reward) return null;
   const got = progress.value.relics.includes(m.reward);
   return <p class="msheet__reward"><RelicIcon id={m.reward} owned={got} /><span>{t(got ? 'camp.rewardGot' : 'camp.reward', { name: relicName(m.reward) })}</span></p>;
 };

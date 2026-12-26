@@ -14,7 +14,7 @@ const SPEECH: Record<SpeechKind, true> = {
 const ALERTS: Record<AlertKind, true> = {
   palaceAttacked: true, buildingAttacked: true, heroDied: true, collectorKilled: true, flagDone: true, buildDone: true, upgradeDone: true,
   recruitDone: true, researchDone: true, resurrectDone: true, monsterRaid: true, enemySighted: true, allyAttacked: true, gift: true, notEnoughGold: true,
-  edictDone: true, itemGained: true, itemDropped: true, questStarted: true, questLost: true,
+  edictDone: true, itemGained: true, itemDropped: true, questStarted: true, questLost: true, titanRisen: true,
 };
 const QUESTS: Record<QuestKind, true> = { altar: true, beast: true, chest: true };
 const ROYAL: Record<RoyalQuestKind, true> = { slay: true, raze: true, mentor: true, wealth: true, posts: true, bounties: true };

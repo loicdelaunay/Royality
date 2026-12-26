@@ -120,6 +120,11 @@ const human: AdvisorScript = {
     ['On signale une légende sur la carte ! Nos voisins ont sûrement lu la même affiche.', 'A legend has appeared on the map! Our neighbours surely read the same poster.'],
     ['Un défi, Majesté ! Le premier arrivé gagne. Le second écrit une lettre polie.', 'A challenge, Majesty! First come wins. Second writes a polite letter.'],
   ],
+  titanRisen: [
+    ['Un colosse s\'éveille, Majesté ! Le sol tremble, et ma perruque aussi.', 'A colossus awakens, Majesty! The ground trembles, and so does my wig.'],
+    ['Une statue marche ! Je lui ai demandé ses papiers. Elle a marché dessus.', 'A statue is walking! I asked for its papers. It stepped on them.'],
+    ['Majesté, quelque chose de très grand vient de se lever. Je propose de lui céder le passage.', 'Majesty, something very large has just stood up. I suggest we give way.'],
+  ],
   questLost: [
     ['La relique nous échappe, Majesté. J\'avais déjà fait graver l\'étiquette.', 'The relic has slipped away, Majesty. I had already engraved the label.'],
     ['Trop tard ! Je propose de dire que nous n\'en voulions pas.', 'Too late! I suggest we say that we never wanted it.'],
@@ -238,6 +243,11 @@ const elf: AdvisorScript = {
     ['Une légende s\'éveille au loin, Votre Splendeur. Envoyons quelqu\'un d\'élégant.', 'A legend stirs in the distance, Your Splendour. Let us send someone elegant.'],
     ['Une relique attend un vainqueur. Je n\'aime pas courir, mais les autres courent déjà.', 'A relic awaits a winner. I dislike running, but the others are running already.'],
     ['Le vent murmure le mot « trésor ». Une prime l\'aiderait à parler plus fort.', 'The wind is whispering “treasure”. A bounty would help it speak up.'],
+  ],
+  titanRisen: [
+    ['Un colosse s\'éveille. Les oiseaux se sont tus, et moi aussi, un instant.', 'A colossus awakens. The birds fell silent, and so did I, for a moment.'],
+    ['Voilà un géant, Votre Splendeur. Sans aucune grâce, mais quelle présence.', 'There goes a giant, Your Splendour. No grace whatsoever, but what presence.'],
+    ['La terre tremble, et mon thé aussi. Quelqu\'un a réveillé un colosse.', 'The earth shakes, and so does my tea. Someone has woken a colossus.'],
   ],
   questLost: [
     ['Trop tard, Votre Splendeur. Elle jurait avec nos rideaux, de toute façon.', 'Too late, Your Splendour. It clashed with our curtains anyway.'],
@@ -358,6 +368,11 @@ const dwarf: AdvisorScript = {
     ['Du légendaire en vue ! Et c\'est au premier qui cogne assez fort !', 'Legendary loot ahead! And it goes to whoever hits hardest!'],
     ['Ça brille là-bas, chef. Ça brille cher. Faut y aller.', 'Something\'s shining over there, chief. Shining expensively. We should go.'],
   ],
+  titanRisen: [
+    ['Ha ! Un colosse debout ! Ça, chef, c\'est du solide !', 'Ha! A colossus on its feet! Now that, chief, is solid work!'],
+    ['Le plafond de la mine a tremblé, chef ! Y a un géant qui se promène !', 'The mine ceiling shook, chief! There is a giant out for a stroll!'],
+    ['Un colosse, chef ! Si c\'est le nôtre, on trinque. Sinon, on trinque plus vite.', 'A colossus, chief! If it is ours, we drink. If not, we drink faster.'],
+  ],
   questLost: [
     ['Raté, chef. La relique est partie. Je vais compter autre chose.', 'Missed it, chief. The relic\'s gone. I\'ll go and count something else.'],
     ['Trop tard ! La prochaine fois, on part avant le deuxième tonneau.', 'Too late! Next time, we leave before the second barrel.'],
@@ -476,6 +491,11 @@ const undead: AdvisorScript = {
     ['Une relique est mise en jeu, Feue Majesté. Je vois déjà venir des héritiers.', 'A relic is at stake, Late Majesty. I can already see heirs approaching.'],
     ['On signale une légende. Je recommande une prime, et des volontaires déjà morts.', 'A legend has been reported. I advise a bounty, and volunteers who are already dead.'],
     ['Un objet cherche un propriétaire. Soyons les premiers sur l\'acte.', 'An object seeks an owner. Let us be first on the deed.'],
+  ],
+  titanRisen: [
+    ['Un colosse s\'est levé, Feue Majesté. Même les nôtres se sont redressés pour voir.', 'A colossus has risen, Late Majesty. Even our own sat up to look.'],
+    ['Quelque chose de colossal marche. Je préviens le cimetière : il faudra agrandir.', 'Something colossal is walking. I shall warn the graveyard: we must extend.'],
+    ['Un géant debout. J\'admire. Mourir couché est devenu si banal.', 'A giant on its feet. I admire it. Dying in bed has become so ordinary.'],
   ],
   questLost: [
     ['La relique nous échappe. Je classe l\'affaire. Au fond. Sous le caveau.', 'The relic has escaped us. Case closed. And buried. Under the vault.'],

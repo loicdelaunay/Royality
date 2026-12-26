@@ -47,6 +47,8 @@ const THEMES: Record<MusicId, Theme> = {
   campaign: { bpm: 98, meter: 4, root: 50, scale: MIXO, prog: [0, 6, 3, 0, 5, 3, 6, 0], lead: 'brass', second: 'recorder', arp: 'lute', bass: 'cello', pad: 'choir', leadOct: 1, bassOct: -1, perc: ['D..sD...', 'D..sD.ss'], arpShape: [0, 4, 2, 4, 7, 4, 2, 4], busy: 0.42, loud: 0.76 },
   // Un colosse approche : basse qui piétine, demi-ton menaçant, tambours sans repos.
   boss: { bpm: 140, meter: 4, root: 45, scale: HARM, prog: [0, 0, 5, 4, 0, 3, 4, 0], lead: 'cello', second: 'brass', arp: 'pizz', bass: 'bassoon', pad: 'choir', leadOct: 1, bassOct: -1, perc: ['D.DtD.tt', 'DDtDDtDt'], arpShape: [0, 0, 7, 0, 5, 0, 4, 2], busy: 0.5, loud: 0.9 },
+  // Le Blanc : trop propre, trop régulier, comme un robinet dans une pièce vide.
+  blank: { bpm: 126, meter: 4, root: 48, scale: LYDIAN, prog: [0, 1, 0, 1, 5, 1, 4, 0], lead: 'musicbox', second: 'cello', arp: 'pizz', bass: 'bassoon', pad: 'choir', leadOct: 2, bassOct: -1, perc: ['D.s.t.s.', 'D.s.tts.'], arpShape: [0, 0, 7, 0, 5, 0, 4, 2], busy: 0.5, loud: 0.9 },
 };
 
 const PERC: Record<string, Instrument> = { D: 'drum', t: 'tom', s: 'stick', x: 'shaker', a: 'anvil', b: 'bones' };

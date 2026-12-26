@@ -98,7 +98,8 @@ function completeItem(w: World, b: Building, q: QueueItem): void {
   const p = w.player(b.owner), x = bCx(b), y = bCy(b);
   if (q.kind === 'recruit') {
     const u = spawnHero(w, b);
-    w.alert(b.owner, 'recruitDone', u.x, u.y, u.type);
+    if (UNITS[u.type]!.titan) for (const o of w.s.players) { if (o.alive) w.alert(o.slot, 'titanRisen', u.x, u.y, u.type); }
+    else w.alert(b.owner, 'recruitDone', u.x, u.y, u.type);
   } else if (q.kind === 'upgrade') levelUp(w, b);
   else if (q.kind === 'research') {
     if (!p.research.includes(q.what)) p.research.push(q.what);

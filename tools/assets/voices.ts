@@ -48,9 +48,10 @@ const rawFile = (l: Line): string => path.join(WORK, 'voice', `${l.id}.wav`), ou
 const seconds = (l: Line): number => 0.6 + l.text.length / 13;
 export const estimate = (l: Line): number => (l.text.length / 3 * PRICE.voiceInPerM + seconds(l) * PRICE.voiceTokensPerSecond * PRICE.voiceOutPerM) / 1e6;
 
+/** La langue est imposée : laissé à lui-même, le modèle la devine, et lisait les répliques courtes comme de l'anglais. */
 export const requestBody = (l: Line): object => ({
   contents: [{ role: 'user', parts: [{ text: l.text, speechMetadata: { style: `${CAST[l.who].tone}, ${l.mood}` } }] }],
-  generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { voice: CAST[l.who].voice } } },
+  generationConfig: { responseModalities: ['AUDIO'], speechConfig: { languageCode: 'fr-FR', voiceConfig: { voice: CAST[l.who].voice } } },
 });
 async function generate(l: Line): Promise<void> {
   const ledger = reserve('voice', l.id, 1, estimate(l));

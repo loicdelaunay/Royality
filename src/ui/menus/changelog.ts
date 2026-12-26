@@ -6,6 +6,9 @@ import type { Pair } from '../../i18n/content/kit.ts';
 
 export interface Release { version: string; /** AAAA-MM-JJ */ date: string; notes: readonly Pair[] }
 export const CHANGELOG: readonly Release[] = [
+  { version: '0.3.4', date: '2026-12-26', notes: [
+    ['Onze répliques des conseillers étaient lues avec une prononciation anglaise : elles sont redites en français.', 'Eleven advisor lines in French were read with English pronunciation: they have been recorded again.'],
+  ] },
   { version: '0.3.3', date: '2026-12-25', notes: [
     ['Une application Android, à télécharger avec chaque version sur GitHub : plein écran, et toujours à jour.', 'An Android app, available with each version on GitHub: full screen and always up to date.'],
   ] },

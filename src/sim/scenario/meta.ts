@@ -14,6 +14,8 @@ export interface MissionObjective {
   id: string; main: boolean;
   /** Quand l'objectif est réussi, exactement (pour écrire son texte, jamais affiché). Les seuils se lisent dans ObjectiveState. */
   goal: string;
+  /** « Garder au moins `need` » : le vrai compte dépasse le seuil, l'interface le montre en entier. */
+  floor?: true;
 }
 export interface MissionDialog {
   /** Suffixe de l'événement 'dialog' : la clé complète est `${mission}.${id}`. */
@@ -37,6 +39,8 @@ export interface MissionMeta {
   brief: string;
 }
 const main = (id: string, goal: string): MissionObjective => ({ id, main: true, goal });
+/** Principal à préserver : garder au moins tant de choses debout. */
+const keep = (id: string, goal: string): MissionObjective => ({ ...main(id, goal), floor: true });
 const bonus = (id: string, goal: string): MissionObjective => ({ id, main: false, goal });
 const d = (id: string, who: readonly Speaker[], cue: string): MissionDialog => ({ id, who, cue });
 
@@ -146,7 +150,7 @@ export const MISSIONS: readonly MissionMeta[] = [
     brief: 'Final. Quatre royaumes alliés contre le Grand Pâté. Quatre minutes de préparation sous les vagues, puis le colosse marche sur les palais ; à 66 % et 33 % de ses PV il se répand en deux Encriers et reste intouchable tant qu’ils coulent.',
     objectives: [
       main('boss', 'Assécher le Grand Pâté (intouchable tant que ses Encriers coulent).'),
-      main('realms', 'Garder au moins deux royaumes debout, dont le sien (compteur : royaumes debout).'),
+      keep('realms', 'Garder au moins deux royaumes debout, dont le sien (compteur : royaumes debout).'),
       bonus('all_realms', 'Finir avec les quatre palais debout.'),
       bonus('legend', 'À la fin, un héros du joueur porte un objet légendaire.'),
     ],
@@ -159,7 +163,7 @@ export const MISSIONS: readonly MissionMeta[] = [
     brief: 'Deux fronts. Des Plumiers posés à l’est et à l’ouest crachent des Pelures et des Gommes qui visent les murs. Tenir le bourg déjà bâti ; chaque Plumier refermé fait cesser les vagues de son côté.',
     objectives: [
       main('cases', 'Raser les deux Plumiers (compteur 0/2).'),
-      main('town', 'Ne jamais tomber sous huit bâtiments debout (compteur : bâtiments achevés debout, palais compris, sans les maisons ni le cimetière).'),
+      keep('town', 'Ne jamais tomber sous huit bâtiments debout (compteur : bâtiments achevés debout, palais compris, sans les maisons ni le cimetière).'),
       bonus('intact', 'Ne perdre aucune guilde ni aucun marché.'),
       bonus('quick', 'Finir avant le délai affiché (`until`).'),
     ],
@@ -224,7 +228,7 @@ export const MISSIONS: readonly MissionMeta[] = [
     brief: 'Final. Quatre royaumes alliés, chacun avec son monument déjà debout, contre la Grande Gomme. Elle traverse la carte vers les Humains, puis, dès sa première retraite, se retourne contre le joueur. Chaque allié réveille son colosse à un moment du combat. À 70 % et 35 % de ses PV elle se retire derrière trois Plumiers et reste intouchable tant qu’ils tiennent ; à la fin, elle est plus rapide.',
     objectives: [
       main('boss', 'User la Grande Gomme jusqu’au bout (intouchable tant que ses Plumiers tiennent).'),
-      main('realms', 'Garder au moins deux royaumes debout, dont le sien (compteur : royaumes debout).'),
+      keep('realms', 'Garder au moins deux royaumes debout, dont le sien (compteur : royaumes debout).'),
       bonus('all_realms', 'Finir avec les quatre palais debout.'),
       bonus('titan', 'Finir avec son propre colosse debout.'),
     ],

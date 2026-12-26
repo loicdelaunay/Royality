@@ -1,8 +1,10 @@
 /** Sorts de souverain, recherches et capacités de héros. Toutes les valeurs {x} sont lues dans les données. */
+import { LESSON_LIST } from '../../sim/content/lessons.ts';
+import { MASTERY_LEVEL } from '../../sim/content/masteries.ts';
 import { ABILITIES } from '../../sim/content/units.ts';
 import { SHOP, SPELLS } from '../../sim/content/spells.ts';
 import { TICKS_PER_SECOND } from '../../sim/types.ts';
-import { cards, fill, merge, type Card, type Pair, type Vars } from './kit.ts';
+import { bundle, cards, fill, merge, type Card, type Entries, type Pair, type Vars } from './kit.ts';
 
 /** Aplatis les champs numériques d'un effet en variables de texte (durées en secondes, magnitudes en %). */
 export function effectVars(effect: object, radius: number): Vars {
@@ -145,6 +147,7 @@ const abilityCards: Record<string, Card> = {
   frost_nova: ['Nova de givre', 'Frost Nova', 'Ralentit de {pct} % les ennemis à {r} cases à la ronde pendant {s} s.', 'Slows enemies within {r} tiles by {pct}% for {s} s.'],
   whirl: ['Pirouette', 'Pirouette', '{amount} dégâts à tous les ennemis autour. Note artistique : 9,5.', '{amount} damage to all enemies around. Artistic score: 9.5.'],
   wind_step: ['Pas du vent', 'Wind Step', 'Court {pct} % plus vite pendant {s} s.', 'Runs {pct}% faster for {s} s.'],
+  autumn_rain: ['Pluie d\'automne', 'Autumn Rain', '{amount} dégâts à {r} cases à la ronde, et des ennemis ralentis de {pct2} % pendant {s2} s. Ça tombe, ça glisse.', '{amount} damage within {r} tiles, and enemies slowed by {pct2}% for {s2} s. It falls, they slip.'],
   volley: ['Volée', 'Volley', '{amount} dégâts à tous les ennemis dans un rayon de {r} cases.', '{amount} damage to all enemies within {r} tiles.'],
   regrowth: ['Repousse', 'Regrowth', 'Un allié récupère {mag} PV par seconde pendant {s} s. Sans effet sur les cheveux.', 'An ally regains {mag} HP per second for {s} s. No effect on hair.'],
   entangle: ['Racines', 'Entangling Roots', 'Immobilise les ennemis proches de la cible pendant {s} s.', 'Roots enemies around the target for {s} s.'],
@@ -152,12 +155,15 @@ const abilityCards: Record<string, Card> = {
   lullaby: ['Berceuse', 'Lullaby', 'Étourdit les ennemis du groupe visé pendant {s} s. Le public s\'endort, enfin exprès.', 'Stuns the targeted group for {s} s. The audience falls asleep, on purpose for once.'],
   sunder: ['Coup de masse', 'Sledgehammer', '{amount} dégâts de siège à un bâtiment. Frapper avant d\'entrer.', '{amount} siege damage to a building. Knock before entering.'],
   stomp: ['Grosse semelle', 'Big Boot', 'Étourdit les ennemis à {r} cases à la ronde pendant {s} s.', 'Stuns enemies within {r} tiles for {s} s.'],
+  triple_rivet: ['Triple rivet', 'Triple Rivet', '{amount} dégâts à {r} cases à la ronde, et des ennemis cloués au sol {s2} s. Travail soigné.', '{amount} damage within {r} tiles, and enemies nailed to the floor for {s2} s. Tidy work.'],
   heavy_bolt: ['Carreau lourd', 'Heavy Bolt', 'Un carreau à {amount} dégâts. Le récupérer après usage.', 'A bolt dealing {amount} damage. Please return after use.'],
   rune_shield: ['Rune de garde', 'Warding Rune', 'Un allié subit {pct} % de dégâts en moins pendant {s} s.', 'An ally takes {pct}% less damage for {s} s.'],
   mend: ['Rafistolage', 'Patch-Up', 'Rend {amount} PV à un allié. Deux clous et une prière.', 'Restores {amount} HP to an ally. Two nails and a prayer.'],
+  powder_keg: ['Baril de poudre', 'Powder Keg', '{amount} dégâts de siège à {r} cases à la ronde, contre un bâtiment. Ne pas fumer à côté. Ni dedans.', '{amount} siege damage within {r} tiles, against a building. No smoking nearby. Or inside.'],
   bomb: ['Bombe artisanale', 'Homemade Bomb', '{amount} dégâts de siège dans un rayon de {r} cases. Mèche fournie, délai inconnu.', '{amount} siege damage within {r} tiles. Fuse included, delay unknown.'],
   soul_drain: ['Ponction', 'Soul Siphon', 'Vole {amount} PV à l\'ennemi et se les garde.', 'Steals {amount} HP from the enemy and keeps them.'],
   dread: ['Effroi', 'Dread', 'Fait fuir les ennemis à {r} cases à la ronde pendant {s} s.', 'Sends enemies within {r} tiles running for {s} s.'],
+  second_helping: ['Deuxième service', 'Second Helping', 'Mord pour {amount} dégâts et récupère autant de PV. La cantine était fermée.', 'Bites for {amount} damage and regains as much HP. The canteen was closed.'],
   frenzy: ['Fringale', 'The Munchies', 'Entre en rage : +{pct} % de dégâts pendant {s} s.', 'Flies into a rage: +{pct}% damage for {s} s.'],
   raise_dead: ['Rappel au travail', 'Back to Work', 'Relève un cadavre en squelette pendant {s} s.', 'Raises a corpse as a skeleton for {s} s.'],
   bone_spear: ['Javelot d\'os', 'Bone Javelin', '{amount} dégâts magiques à un ennemi. Fémur de premier choix.', '{amount} magic damage to an enemy. Prime-cut femur.'],
@@ -234,8 +240,15 @@ export function abilityText(id: string): { name: Pair; desc: Pair } {
   const c = abilityCards[id], v = abilityVars(id);
   return c ? { name: [c[0], c[1]], desc: [fill(c[2], v, true), fill(c[3], v, false)] } : { name: [id, id], desc: ['', ''] };
 }
+/** Leçons de guilde : le nom et l'effet de la compétence, tels quels ; les maîtrises ont le leur. */
+const lessonTexts: Entries = Object.fromEntries(LESSON_LIST.flatMap((l): [string, Pair][] => {
+  const a = l.ability ? abilityText(l.ability) : null;
+  return [[`${l.id}.name`, a ? a.name : ['Leçon de maître', 'Master Class']],
+    [`${l.id}.desc`, a ? a.desc : [`Chaque héros de cette classe choisit une maîtrise en atteignant le niveau ${MASTERY_LEVEL}. Apporter son goûter.`, `Every hero of this class picks a mastery on reaching level ${MASTERY_LEVEL}. Bring your own snack.`]]];
+}));
 export const powers = merge(
   cards('spell', spellCards, spellVars),
   cards('research', researchCards),
+  bundle(lessonTexts, 'research.'),
   cards('ability', abilityCards, abilityVars),
 );

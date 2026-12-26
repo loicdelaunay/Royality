@@ -185,6 +185,14 @@ describe('objectifs', () => {
     expect(rows.find((r) => r.spot)).toBeDefined();
     expect(rows.find((r) => r.left !== null)!.left).toBeLessThanOrEqual(1500);
   });
+  it('« garder au moins N » montre le vrai compte ; les autres compteurs s’arrêtent au but', () => {
+    const sim = new MockSim();
+    dressMission(sim, 'm12');
+    const goals = sim.state.scenario!.objectives, realms = goals.find((o) => o.id === 'realms')!, boss = goals.find((o) => o.id === 'boss')!;
+    Object.assign(realms, { status: 'active', have: 4, need: 2 }); Object.assign(boss, { status: 'active', have: 9, need: 1 });
+    const row = (id: string): unknown => { const r = objectiveRows(sim).find((o) => o.id === id)!; return [r.have, r.need, r.floor]; };
+    expect([row('realms'), row('boss')]).toEqual([[4, 2, true], [1, 1, false]]);
+  });
   it('les conseils de passage viennent à leur heure', () => {
     const sim = new MockSim();
     expect(tipTimely('edict', sim, 0), 'pas de héros, pas de lois').toBe(false);

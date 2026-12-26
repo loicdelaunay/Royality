@@ -10,6 +10,9 @@ export const CHANGELOG: readonly Release[] = [
     ['Campagne, livre II : « La Page blanche », huit missions plus difficiles et un nouvel ennemi, à ouvrir en battant le Grand Pâté.', 'Campaign, Book II: “The Blank Page”, eight harder missions and a new enemy, unlocked by beating the Great Blot.'],
     ['Quatre monuments de fin de partie : palais au niveau 3 et un sommet de l\'arbre des édits suffisent à les bâtir.', 'Four late-game monuments: a level 3 palace and one summit of the edict tree are enough to build them.'],
     ['Chaque monument réveille un colosse, un seul à la fois : statue du Fondateur, Cerf-Forêt, Nain à vapeur ou Grand-Oncle Fémur.', 'Each monument wakes a colossus, one at a time: the Founder\'s statue, the Forest Stag, the Steam Dwarf or Great-Uncle Femur.'],
+    ['Les guildes enseignent les compétences : trois niveaux, une leçon plus forte et une place de héros de plus à chaque fois. Une leçon sert à toute la classe.', 'Guilds now teach skills: three levels, each with a stronger lesson and one more hero slot. A lesson benefits the whole class.'],
+    ['Quatre nouvelles compétences pour l\'archère elfe, l\'arbalétrier, le bombardier et la goule.', 'Four new skills for the elven archer, the crossbowman, the bombardier and the ghoul.'],
+    ['Les parties solo commencées avant cette version ne peuvent pas être reprises.', 'Solo games started before this version cannot be resumed.'],
   ] },
   { version: '0.3.4', date: '2026-12-26', notes: [
     ['Onze répliques des conseillers étaient lues avec une prononciation anglaise : elles sont redites en français.', 'Eleven advisor lines in French were read with English pronunciation: they have been recorded again.'],

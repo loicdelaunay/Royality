@@ -2,6 +2,7 @@
 import { t } from '../../i18n/index.ts';
 import type { ISim } from '../../sim/api.ts';
 import { RULES } from '../../sim/content/index.ts';
+import { MISSION } from '../../sim/scenario/meta.ts';
 import type { EntityId, FlagKind, ItemId, ObjectiveState, Quest, QuestKind, RoyalQuestKind, Slot } from '../../sim/types.ts';
 import { num, ratio } from './format.ts';
 import { teamHex } from './names.ts';
@@ -64,6 +65,8 @@ export function royalVM(sim: ISim, slot: Slot): RoyalVM | null {
 // ───────────────────────────── Campagne ─────────────────────────────
 export interface ObjectiveVM {
   id: string; main: boolean; status: ObjectiveState['status']; have: number; need: number;
+  /** « Garder au moins `need` » : `have` est alors le vrai compte, souvent au-dessus. */
+  floor: boolean;
   /** Ticks restants, null sans limite. */
   left: number | null;
   spot: { x: number; y: number } | null;
@@ -75,9 +78,10 @@ export function objectiveSpot(sim: ISim, o: ObjectiveState): { x: number; y: num
   return o.x >= 0 && o.y >= 0 ? { x: o.x, y: o.y } : null;
 }
 export function objectiveRows(sim: ISim): ObjectiveVM[] {
+  const sheet = MISSION[sim.state.scenario?.id ?? '']?.objectives;
   return (sim.state.scenario?.objectives ?? []).filter((o) => o.status !== 'hidden').map((o) => {
-    const at = o.status === 'active' ? objectiveSpot(sim, o) : null;
-    return { id: o.id, main: o.main, status: o.status, have: Math.min(o.need, Math.floor(o.have)), need: o.need, left: o.until > 0 && o.status === 'active' ? Math.max(0, Math.ceil((o.until - sim.state.tick) / 10) * 10) : null, spot: at && { x: Math.round(at.x), y: Math.round(at.y) } };
+    const at = o.status === 'active' ? objectiveSpot(sim, o) : null, floor = sheet?.find((m) => m.id === o.id)?.floor === true, have = Math.floor(o.have);
+    return { id: o.id, main: o.main, status: o.status, have: floor ? have : Math.min(o.need, have), need: o.need, floor, left: o.until > 0 && o.status === 'active' ? Math.max(0, Math.ceil((o.until - sim.state.tick) / 10) * 10) : null, spot: at && { x: Math.round(at.x), y: Math.round(at.y) } };
   }).sort((a, b) => Number(b.main) - Number(a.main));
 }
 /** Un objectif que d'autres visent aussi (concours de prestige) : la mission tient leur score dans `vars.<objectif><emplacement>`. */

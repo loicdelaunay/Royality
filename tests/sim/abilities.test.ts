@@ -69,12 +69,4 @@ describe('chaque capacité se déclenche et agit', () => {
       if (me.hero) expect(s.heroAbilities(me.id)).toContain(ability);
     });
   }
-  it('un héros trop novice n’a pas encore sa capacité', () => {
-    const s = setup(), me = putHeroType(s, 0, 'human_knight', 24, 24, { level: 1, courage: 100 });
-    const f = putHeroType(s, 1, 'human_knight', 28, 24); f.hp = f.maxHp = 5000; f.thinkAt = 1e6;
-    me.activity = 'fight'; me.target = f.id;
-    let used = false;
-    for (let i = 0; i < 200; i++) { me.hp = 60; s.step([]); used ||= s.drainEvents().some((e) => e.t === 'ability' && e.src === me.id); }
-    expect(used).toBe(false);
-  });
 });

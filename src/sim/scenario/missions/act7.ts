@@ -75,9 +75,9 @@ const HOLD = 900, WALLS = 6, EARLY = 600;
 type Pass = 'west' | 'east' | 'north';
 /** Seconde où chaque col s'ouvre : l'ouest, l'est, puis le nord cède à son tour. */
 const OPENS: Readonly<Record<Pass, number>> = { west: 70, east: 210, north: 420 };
-const TIDES = { every: 70 };
+const TIDES = { every: 75 };
 /** Une bande par col ouvert ; `n` = rang de la marée. La moitié vise la Forge, le reste ce qui se trouve en chemin. */
-const flood = (n: number, open: number): Pack => ({ blank_crumb: 5 + Math.ceil((n * 1.6) / open), blank_brush: 1 + Math.floor(n / 2.5), blank_eraser: Math.floor((n + 2) / 3) });
+const flood = (n: number, open: number): Pack => ({ blank_crumb: 5 + Math.ceil((n * 1.3) / open), blank_brush: 1 + Math.floor(n / 2.5), blank_eraser: Math.floor((n + 1) / 3) });
 const ramparts = (k: Stage): number => k.count('tower') + k.count('unique');
 export const m18: Mission = {
   gold: 1300, realms: [],
@@ -91,6 +91,8 @@ export const m18: Mission = {
     k.cast('forge', k.raise(ME, 'wonder', p.x, p.y).id);
     for (const n of ['passW', 'passE', 'passN']) { const q = k.spot(n), c = k.w.map.starts[ME]!; k.raise(ME, 'tower', q.x + (c.x - q.x) * 0.3 + (n === 'passN' ? 3 : 0), q.y + (c.y - q.y) * 0.3 + (n === 'passN' ? 0 : 3)); }
     k.enroll(ME, [['guild1', 2, 3], ['guild2', 2, 3], ['guild3', 1, 3]], 1);
+    // Les bandes héroïques, moins nombreuses, mordent un peu plus.
+    if (k.heroic) setMod(k.w, NEUTRAL, 'hp', 0.1, 'monster');
     // Même durée à tous les réglages : ici, plus de temps serait plus dur.
     k.goal('survive').until = HOLD * SEC;
     k.markActor('forge', 'forge'); k.markActor('titan', 'forge');
@@ -125,12 +127,12 @@ export const m19: Mission = {
   setup(k) {
     k.versed(ME, ['undead_war1', 'undead_wealth1', 'undead_war2b'], 'potions', 'weapon1', 'armor1', 'weapon2');
     k.settle(ME, 3, [['guild1', -7, -5, 2], ['guild1', 7, -5, 1], ['guild3', 7, 3, 1], ['guild2', -7, 3, 1], ['market', 0, 8, 2], ['forge', 0, -9, 2], ['tower', -4, -10, 1], ['tower', 5, -10, 1]]);
-    k.enroll(ME, [['guild1', 4, 5], ['guild3', 2, 5]], k.heroic ? 3 : 2);
+    k.enroll(ME, [['guild1', 4, 5], ['guild3', 2, 5]], k.heroic ? 3 : 1);
     for (const [slot, sx] of [[ELVES, 1], [HUMANS, -1]] as const) {
       k.versed(slot, [], 'potions', 'weapon1');
       k.settle(slot, 3, [['guild1', 6 * sx, 4, 1], ['guild2', -1, 7, 1], ['guild3', 7 * sx, -2, 1], ['market', -6 * sx, -4, 1], ['forge', -6 * sx, 2, 1], ['tower', 4 * sx, 9, 2], ['tower', 10 * sx, 2, 2]]);
       k.enroll(slot, [['guild1', k.heroic ? 1 : 2, 3], ['guild2', 2, 3]]);
-      k.w.player(slot).gold = k.heroic ? 700 : 1100;
+      k.w.player(slot).gold = k.heroic ? 400 : 600;
       setMod(k.w, slot, 'buildingHp', 0.6);
     }
     k.cast('foe1', k.w.player(ELVES).palace); k.cast('foe2', k.w.player(HUMANS).palace);
@@ -167,7 +169,7 @@ export const m19: Mission = {
 const REALMS: readonly Slot[] = [0, 1, 2, 3];
 const PREP = 240;
 const GOMME: Boss = {
-  type: 'blank_boss', leak: 'lair_pencase', around: [[-7, 2], [7, -2], [1, 8]], phases: [0.7, 0.35], crust: [0.86, 0.88, 0.9], ease: 0.12,
+  type: 'blank_boss', leak: 'lair_pencase', around: [[-7, 2], [7, -2], [1, 8]], phases: [0.7, 0.35], crust: [0.84, 0.86, 0.88], ease: 0.15,
   // Les Humains d'abord, à l'autre bout du coup de gomme ; vexée, elle revient ensuite sur le joueur.
   march: (p) => (p === 0 ? [1, 0, 2, 3] : [0, 1, 2, 3]),
   guard: (i) => ({ blank_crumb: 2 + i, blank_brush: 1 + i, blank_eraser: i }),
@@ -178,7 +180,7 @@ const GOMME: Boss = {
 /** Colosses alliés : chacun descend de son socle à un moment du combat. */
 const ALLIES: readonly (readonly [Slot, string])[] = [[1, 'boss'], [2, 'phase1'], [3, 'phase2']];
 export const m20: Mission = {
-  gold: 2600, might: 0.25,
+  gold: 2600, might: 0.18,
   realms: [
     { race: 'human', team: 0, color: 3, level: 1, mood: 'balanced' }, { race: 'elf', team: 0, color: 2, level: 1, mood: 'balanced' }, { race: 'dwarf', team: 0, color: 4, level: 1, mood: 'balanced' },
   ],
@@ -194,9 +196,9 @@ export const m20: Mission = {
       k.cast(`wonder${slot}`, k.w.s.buildings.find((b) => b.owner === slot && bDef(b).role === 'wonder')!.id);
     }
     setMod(k.w, NEUTRAL, 'buildingHp', 0.8, 'lair');
-    setMod(k.w, NEUTRAL, 'dmg', 0.3, 'blank_boss'); setMod(k.w, NEUTRAL, 'hp', 0.1, 'blank_boss');
+    setMod(k.w, NEUTRAL, 'dmg', 0.15, 'blank_boss'); setMod(k.w, NEUTRAL, 'hp', 0.05, 'blank_boss');
     // Les alliés font nombre ; c'est la troupe du joueur qui use la Gomme.
-    for (const slot of REALMS) if (slot !== ME) setMod(k.w, slot, 'dmg', -0.4, 'hero');
+    for (const slot of REALMS) if (slot !== ME) setMod(k.w, slot, 'dmg', k.heroic ? -0.4 : -0.55, 'hero');
     k.reveal(k.spot('wake'), 9);
     k.mark('realms', k.spot('human')); k.markActor('titan', 'wonder0');
   },

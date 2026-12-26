@@ -8,7 +8,7 @@ import { retune } from './systems/tune.ts';
 import { setupScenario } from './scenario/index.ts';
 import { updateSight } from './systems/sight.ts';
 
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 
 /** Objectifs disputés et quêtes personnelles : en escarmouche, sauf si le salon les a coupés. */
 const legends = (c: MatchConfig): boolean => c.options.legends !== false && !c.scenario;

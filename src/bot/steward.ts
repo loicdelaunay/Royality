@@ -1,5 +1,5 @@
 /** Intendance : une liste d'envies notées, qu'on satisfait dans l'ordre. Une envie trop chère mais importante fait épargner. */
-import { BUILDINGS, DOCTRINES, RESEARCH, RULES, TITANS, buildingId } from '../sim/content/index.ts';
+import { BUILDINGS, DOCTRINES, MASTERY_GUILD, MASTERY_LEVEL, RESEARCH, RULES, TITANS, buildingId } from '../sim/content/index.ts';
 import type { Building, BuildingRole, Command } from '../sim/types.ts';
 import { decrees, favourites } from './edicts.ts';
 import { errand } from './legends.ts';
@@ -142,6 +142,10 @@ function nextStep(r: Realm): Step | null {
       if (r.palace.level > 1 || r.palace.queue.some((q) => q.kind === 'upgrade') || r.prof.palace < 2) continue;
       return step;
     }
+    if (step === 'school') {
+      if (r.prof.palace < 2 || r.mine.some((b) => roleOf(b.type).startsWith('guild') && (b.level > 1 || b.queue.some((q) => q.kind === 'upgrade'))) || !classroom(r)) continue;
+      return step;
+    }
     if (isStudy(step)) {
       if (r.prof.science === 0 || r.me.research.includes(step) || r.mine.some((b) => b.queue.some((q) => q.what === step))) continue;
       if (!r.ready(RESEARCH[step]!.role)) continue;
@@ -158,11 +162,24 @@ function nextStep(r: Realm): Step | null {
   }
   return null;
 }
+/** La guilde la plus fréquentée parmi celles qu'on peut agrandir. */
+function classroom(r: Realm): Building | null {
+  let best: Building | null = null, most = 1;
+  for (const b of r.mine) {
+    if (!done(b) || !roleOf(b.type).startsWith('guild') || BUILDINGS[b.type]!.upgrades[b.level - 1]?.palace !== 1) continue;
+    const n = r.heroes.filter((u) => u.type === BUILDINGS[b.type]!.recruits).length;
+    if (n > most) { most = n; best = b; }
+  }
+  return best;
+}
+/** Première classe du livre de race qu'on n'emploie pas encore : soigneurs et mages comptent plus qu'une caserne de plus. */
+const missing = (r: Realm): BuildingRole | null => r.plan.guilds.find((g) => r.count(g) === 0 && BUILDINGS[buildingId(r.me.race, g)]!.palace <= r.palace.level && !forbidden(r, g)) ?? null;
 const forbidden = (r: Realm, role: string): boolean => r.state.scenario?.banned.includes(role) === true;
 const isStudy = (s: Step): s is 'potions' | 'weapon1' | 'armor1' => s === 'potions' || s === 'weapon1' || s === 'armor1';
 function opening(r: Realm, list: Wish[], step: Step): void {
   if (step === 'hero') return;
   if (isStudy(step)) { const b = r.ready(RESEARCH[step]!.role)!; list.push({ s: 82, cost: RESEARCH[step]!.cost, make: () => ({ t: 'research', id: b.id, what: step }) }); return; }
+  if (step === 'school') { const b = classroom(r)!; list.push({ s: 82, cost: r.sim.priceOf(r.slot, 'upgrade', b.type, b.level), make: () => ({ t: 'upgrade', id: b.id }) }); return; }
   if (step === 'palace') { list.push({ s: 82, cost: r.sim.priceOf(r.slot, 'upgrade', r.palace.type, 1), make: () => ({ t: 'upgrade', id: r.palace.id }) }); return; }
   raise(r, list, step, 82);
 }
@@ -173,10 +190,10 @@ function expansion(r: Realm, list: Wish[]): void {
   // Trésor plein et peu de places : c'est la caserne qui manque, pas l'or.
   const rich = r.gold > 900;
   // Une classe encore absente du royaume vaut une guilde même s'il reste des lits ailleurs.
-  const fresh = lv >= 2 && r.count('guild4') === 0 && guilds >= 3;
+  const fresh = lv >= 2 && guilds >= 2 && missing(r) !== null;
   if (guilds < prof.guilds && (m.room === 0 || fresh || (rich && m.room <= 2))) {
-    const role = nextGuild(r);
-    if (role) raise(r, list, role, (m.alive + m.queued < quota(r) + 2 || rich ? w.guildNeed : w.guildIdle) * (0.6 + 0.4 * prof.army));
+    const role = (lv >= 2 && guilds >= 2 && missing(r)) || nextGuild(r);
+    if (role) raise(r, list, role, (fresh ? w.guildFresh : m.alive + m.queued < quota(r) + 2 || rich ? w.guildNeed : w.guildIdle) * (0.6 + 0.4 * prof.army));
   }
   // Plus qu'un comptoir ou deux pour honorer la quête du royaume : on fait un effort.
   const posts = r.count('post'), vow = errand(r) === 'posts' ? 1 : 0;
@@ -241,7 +258,7 @@ function upgrades(r: Realm, list: Wish[]): void {
       case 'sanctum': s = prof.magic >= 2 ? w.upSanctum : 0; break;
       case 'unique': s = w.upUnique; break;
       case 'tower': s = (w.upTower + burning(r, b) * 9) * (0.5 + 0.5 * prof.walls); break;
-      default: s = role.startsWith('guild') ? (full ? w.upGuildFull : w.upGuild) : 0;
+      default: s = role.startsWith('guild') ? (full ? w.upGuildFull : w.upGuild) + syllabus(r, b) : 0;
     }
     if (prof.science === 0 && role !== 'palace') s -= 25;
     // Le bois elfe pousse tout seul : on ne paie que ce qui presse.
@@ -256,10 +273,13 @@ const burning = (r: Realm, b: Building): number => { let n = 0; for (const s of 
 type Study = 'potions' | 'trinkets' | 'weapon1' | 'armor1' | 'weapon2' | 'armor2' | 'weapon3' | 'armor3';
 const TIER: Record<string, number> = { potions: 1, weapon1: 1, armor1: 1, trinkets: 2, weapon2: 2, armor2: 2, weapon3: 3, armor3: 3 };
 function studies(r: Realm, list: Wish[]): void {
-  if (r.prof.science === 0) return;
+  // Deux guildes jumelles proposent la même leçon : une seule commande.
+  const asked = new Set<string>();
   for (const b of r.mine) {
     if (!done(b)) continue;
     for (const id of BUILDINGS[b.type]!.research ?? []) {
+      if (RESEARCH[id]!.unit) { if (!asked.has(id)) { asked.add(id); lesson(r, list, b, id); } continue; }
+      if (r.prof.science === 0) continue;
       if (TIER[id]! > r.prof.science) continue;
       const v = r.sim.canResearch(r.slot, b.id, id);
       if (!v.ok && v.reason !== 'gold') continue;
@@ -268,6 +288,22 @@ function studies(r: Realm, list: Wish[]): void {
       list.push({ s, cost: RESEARCH[id]!.cost, make: () => ({ t: 'research', id: b.id, what: id }) });
     }
   }
+}
+/** Une leçon vaut par le nombre de héros qui la suivront, et par leur métier : un soigneur qui ne soigne pas ne sert à rien. */
+function lesson(r: Realm, list: Wish[], b: Building, id: string): void {
+  const l = RESEARCH[id]!, v = r.sim.canResearch(r.slot, b.id, id);
+  if ((!v.ok && v.reason !== 'gold') || l.level > r.prof.science + 1) return;
+  const pupils = r.heroes.filter((u) => u.type === l.unit), ripe = pupils.filter((u) => u.hero!.level >= MASTERY_LEVEL - 1).length;
+  if (pupils.length === 0 || (l.level === MASTERY_GUILD && ripe === 0)) return;
+  const s = l.level === 1 ? r.w.lesson1 : l.level === MASTERY_GUILD ? r.w.lesson3 + ripe * 4 : r.w.lesson2 + pupils.length * 3;
+  list.push({ s: s - b.queue.length * 6, cost: l.cost, make: () => ({ t: 'research', id: b.id, what: id }) });
+}
+/** Ce que le niveau suivant d'une guilde ouvrirait de neuf à ceux qui y logent. */
+function syllabus(r: Realm, b: Building): number {
+  const next = (BUILDINGS[b.type]!.research ?? []).find((id) => RESEARCH[id]!.level === b.level + 1);
+  if (!next || r.me.research.includes(next) || r.mine.some((o) => o.type === b.type && (o.level > b.level || o.queue.some((q) => q.kind === 'upgrade')))) return 0;
+  const pupils = r.heroes.filter((u) => u.type === RESEARCH[next]!.unit && (b.level + 1 < MASTERY_GUILD || u.hero!.level >= MASTERY_LEVEL - 1)).length;
+  return pupils === 0 ? 0 : r.w.upLesson + Math.min(3, pupils) * 3;
 }
 /** Un comptoir connu tout près d'une tanière debout ? (utilisé par la chasse) */
 export const threatensVein = (r: Realm, x: number, y: number): boolean =>

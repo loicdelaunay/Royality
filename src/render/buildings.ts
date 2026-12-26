@@ -1,5 +1,5 @@
 /** Bâtiments en livre pop-up : dépliage, chantier, dégâts, écroulement, et mémoire des bâtiments ennemis déjà vus. */
-import { SPRITES } from '../assets/catalog.ts';
+import { buildingArt, SPRITES } from '../assets/catalog.ts';
 import type { SpriteRef } from '../assets/library.ts';
 import { BUILDINGS } from '../sim/content/index.ts';
 import type { BiomeId, Building, BuildingDef, BuildingTypeId, EntityId, Slot } from '../sim/types.ts';
@@ -61,6 +61,8 @@ interface Fallen {
   fold: boolean;
 }
 interface Rubble { x: number; y: number; size: number; t: number }
+
+const isAcademy = (v: { level: number; def: { role: string } }): boolean => v.level >= 3 && v.def.role.startsWith('guild');
 
 export class Buildings {
   readonly views = new Map<EntityId, BuildingView>();
@@ -180,6 +182,7 @@ export class Buildings {
       if (v.type === 'quest_chest') this.chest.draw(c, v, d); else L.put(v.ref);
       if (building || v.done < 0.5) this.scaffolding(c, v, v.open, building ? 0 : v.done);
       else if (v.works >= 0 || v.worksOut < 0.5) { this.scaffolding(c, v, v.worksIn, v.works >= 0 ? 0 : v.worksOut); if (v.works >= 0) this.builders(c, v); }
+      if (isAcademy(v) && !building) this.crest(c, v);
       if (v.seen) this.damage(c, v);
       if (v.gold >= 40 && isMine(c, v.owner) && !building) this.taxes(c, v);
       this.bar(c, v, sel || hov, col);
@@ -268,6 +271,12 @@ export class Buildings {
     c.parts.emit('puffWhite', 1);
   }
 
+  /** Étoile dorée au faîte d'une guilde de niveau 3 : on y enseigne les maîtrises. */
+  private crest(c: Ctx, v: BuildingView): void {
+    cardPoint(c, v.ax, v.ay, v.mid, v.top * 0.8, this.p);
+    const size = v.size * 0.24, sway = c.cam.steady ? 0 : Math.sin(c.time * 1.7 + v.id) * 0.07;
+    c.world.put(c.atlas.get('star'), this.p.x, this.p.y, this.p.h, size, size, sway, 0.25, 1, 1, 1, 1);
+  }
   private bar(c: Ctx, v: BuildingView, focus: boolean, col: RGB): void {
     const hurt = v.hp < v.maxHp * v.progress - 1;
     const job = Math.max(v.works, v.stir), works = job >= 0;
@@ -331,9 +340,9 @@ export class Buildings {
     return v;
   }
   private dress(c: Ctx, v: BuildingView): void {
-    const id = `b/${v.type}_${v.level}`;
+    const id = buildingArt(v.type, v.level);
     v.ref = c.lib.get(id);
-    v.w = SPRITES[id]?.width ?? v.size * 1.2;
+    v.w = (SPRITES[id]?.width ?? v.size * 1.2) * (isAcademy(v) ? 1.1 : 1);
     v.tall = v.w / v.ref.aspect;
     const b = c.shapes.bounds(v.ref);
     v.top = v.tall * (v.ref.ay - b.top); v.mid = v.w * ((b.left + b.right) / 2 - v.ref.ax);

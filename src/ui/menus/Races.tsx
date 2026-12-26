@@ -2,7 +2,7 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
-import { ABILITIES, BUILD_MENU, BUILDINGS, HEROES_BY_RACE, ITEM_IDS, MASTERIES, MASTERY_LEVEL, SPELLS, SPELLS_BY_RACE, TITANS, UNITS } from '../../sim/content/index.ts';
+import { BUILD_MENU, BUILDINGS, HEROES_BY_RACE, ITEM_IDS, LESSON_OF, MASTERIES, MASTERY_LEVEL, SPELLS, SPELLS_BY_RACE, TITANS, UNITS } from '../../sim/content/index.ts';
 import { RACES, TICKS_PER_SECOND, type RaceId } from '../../sim/types.ts';
 import { Button, Icon, Panel, SpriteImg, TabPanel, Tabs } from '../kit/index.ts';
 import { readStore, writeStore } from '../store.ts';
@@ -34,7 +34,7 @@ function HeroCard({ id }: { id: string }): JSX.Element {
         <dl class="temper" aria-label={t('races.temper')}>
           {TRAITS.map((k) => { const v = u.traits?.[k] ?? 0; return <div key={k}><dt>{t(`races.${k}`)}</dt><dd aria-label={`${v} / 100`}><i style={{ width: `${v}%` }} /></dd></div>; })}
         </dl>
-        <ul class="gcard__skills">{u.abilities.map((k) => <li key={k}><b>{t(`ability.${k}.name`)}</b>{ABILITIES[k]!.minLevel > 1 && <small> ({t('races.level', { n: ABILITIES[k]!.minLevel })})</small>}{t('menu.colon')}{t(`ability.${k}.desc`)}</li>)}
+        <ul class="gcard__skills">{u.abilities.map((k) => <li key={k}><b>{t(`ability.${k}.name`)}</b>{LESSON_OF.has(k) && <small> ({t('races.guild', { n: LESSON_OF.get(k)!.level })})</small>}{t('menu.colon')}{t(`ability.${k}.desc`)}</li>)}
           {MASTERIES[id] && <li><b>{t('races.mastery', { n: MASTERY_LEVEL })}</b><ul>{MASTERIES[id].map((k) => <li key={k}><b>{t(`ability.${k}.name`)}</b>{t('menu.colon')}{t(`ability.${k}.desc`)}</li>)}</ul></li>}</ul>
       </div>
     </li>

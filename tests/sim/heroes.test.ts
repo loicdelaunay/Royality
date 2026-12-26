@@ -5,7 +5,7 @@ import { RULES, UNITS } from '../../src/sim/content/index.ts';
 import { addEffect } from '../../src/sim/systems/effects.ts';
 import { damageUnit } from '../../src/sim/systems/combat.ts';
 import type { MatchConfig, RaceId } from '../../src/sim/types.ts';
-import { config, flatMap, putBuilding, putHero, putUnit, run, setup, steward, until, world } from './helpers.ts';
+import { config, flatMap, putBuilding, putHero, putHeroType, putUnit, run, setup, steward, until, world } from './helpers.ts';
 
 const RACES: RaceId[] = ['undead', 'human', 'dwarf', 'elf', 'human', 'undead'];
 
@@ -65,7 +65,7 @@ describe('décisions', () => {
 });
 
 describe('effets', () => {
-  const pair = (): { s: ISim; a: ReturnType<typeof putHero>; b: ReturnType<typeof putHero> } => { const s = setup(), a = putHero(s, 0, 0, 24, 24), b = putHero(s, 1, 0, 24.8, 24); a.thinkAt = b.thinkAt = 1e6; return { s, a, b }; };
+  const pair = (): { s: ISim; a: ReturnType<typeof putHero>; b: ReturnType<typeof putHero> } => { const s = setup(), a = putHeroType(s, 0, 'human_knight', 24, 24, {}, { schooled: false }), b = putHeroType(s, 1, 'human_knight', 24.8, 24, {}, { schooled: false }); a.thinkAt = b.thinkAt = 1e6; return { s, a, b }; };
   it('étourdi : rien ; enraciné : frappe mais ne bouge pas ; peur : s’éloigne', () => {
     const { s, a, b } = pair(), w = world(s);
     a.activity = 'fight'; a.target = b.id;

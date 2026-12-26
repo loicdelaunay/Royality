@@ -128,7 +128,7 @@ function Mission({ id, slip, open }: { id: ScenarioId; slip: SlipFn; open: boole
         <button type="button" disabled={!o.spot} onClick={() => { if (o.spot) hud.center(o.spot.x, o.spot.y); }} title={o.spot ? t('hud.alert.go') : undefined}>
           <span class="h-obj__box" aria-hidden="true">{MARK[o.status] ? <Glyph name={MARK[o.status]!} /> : !o.main && <Icon name="star" size={0.95} />}</span>
           <span class="h-obj__text">{objectiveText(id, o.id)}{o.status === 'done' && <span class="sr-only"> {t('hud.edict.done')}</span>}</span>
-          {(o.need > 1 || o.left !== null) && o.status === 'active' && <span class="h-obj__nums">{o.need > 1 && <b class="num">{`${num(o.have)}\u202f/\u202f${num(o.need)}`}</b>}
+          {(o.need > 1 || o.left !== null) && o.status === 'active' && <span class="h-obj__nums">{o.need > 1 && <b class={`num${o.floor && o.have <= o.need ? ' h-goal__time--late' : ''}`}>{`${num(o.have)}\u202f${o.floor ? '≥' : '/'}\u202f${num(o.need)}`}</b>}
             {o.left !== null && <b class={`h-goal__time num${o.left < HURRY ? ' h-goal__time--late' : ''}`} role="timer">{clock(o.left)}</b>}</span>}
         </button>
         {rivals.some((r) => r.goal === o.id) && <div class="h-scores h-obj__race"><ul>{rivals.filter((r) => r.goal === o.id).map((r) => (

@@ -15,7 +15,7 @@ const RAIDS: readonly Pack[] = [
   { mon_bandit: 3, mon_orc: 2 }, { ink_blot: 7, ink_quill: 3 }, { mon_orc: 4, mon_bandit: 3 }, { ink_blot: 8, ink_quill: 3, ink_scribe: 1 },
 ];
 export const m07: Mission = {
-  gold: 1600, realms: [],
+  gold: 2100, realms: [],
   goals: { gold: { need: SUM, limit: 1080 }, posts: { need: POSTS, limit: 1080 }, no_post_lost: { hold: true }, boar: { hidden: true } },
   setup(k) {
     k.settle(ME, 1, [['guild1', 6, -6, 1]]);

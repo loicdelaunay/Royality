@@ -1,5 +1,5 @@
 /** Capacités des héros, monstres et invocations. */
-import { ABILITIES, RULES, UNITS } from '../content/index.ts';
+import { ABILITIES, LESSON_OF, RULES, UNITS } from '../content/index.ts';
 import { NEUTRAL, type AbilityDef, type Building, type DamageType, type EffectKind, type ProjectileKind, type Slot, type Unit } from '../types.ts';
 import { attackTicks, shoot, splash, strike, targetable, vsWalls } from './combat.ts';
 import { heroGold, heroXp } from './death.ts';
@@ -26,9 +26,14 @@ const radiusOf = (a: AbilityDef): number => ('radius' in a.effect ? a.effect.rad
 /** Soigneurs : classes qui suivent les autres pour les aider. */
 export const isHealer = (u: Unit): boolean => unitDef(u).abilities.some((id) => ABILITIES[id]!.trigger === 'allyHurt');
 
+/** Sa guilde lui a-t-elle appris cette compétence de classe ? */
+export function taught(w: World, u: Unit, id: AbilityDef['id']): boolean {
+  const l = LESSON_OF.get(id);
+  return l === undefined || u.owner < 0 || w.player(u.owner).research.includes(l.id);
+}
 function ready(w: World, u: Unit, m: Sheet, i: number, a: AbilityDef): boolean {
   const h = u.hero;
-  if (h) return h.level >= a.minLevel && (i < m.own ? (h.abilityCd[i] ?? 0) <= 0 : !h.extraCd.some((c) => c[0] === a.id && c[1] > 0));
+  if (h) return h.level >= a.minLevel && (i < m.own ? (h.abilityCd[i] ?? 0) <= 0 && taught(w, u, a.id) : !h.extraCd.some((c) => c[0] === a.id && c[1] > 0));
   // Les autres unités n'ont pas de compteur : une fenêtre par période, décalée selon l'id, au rythme des attaques.
   return u.cooldown <= 0 && (w.tick + u.id * 37) % a.cooldown < (unitDef(u).attack?.cooldown ?? 10);
 }
@@ -68,7 +73,8 @@ export function useAbility(w: World, u: Unit, tu: Unit | undefined, tb: Building
       case 'enemyBuilding': ok = tb !== undefined && d <= range; break;
       case 'corpseNear': case 'allyHurt': break;
     }
-    if (ok && a.effect.k === 'charge' && !(tu && w.grid.lineClear(u.x, u.y, tu.x, tu.y))) ok = false;
+    // Cloué au sol, on ne charge pas.
+    if (ok && a.effect.k === 'charge' && (has(u, 'root', w.tick) || !(tu && w.grid.lineClear(u.x, u.y, tu.x, tu.y)))) ok = false;
     if (ok) { cast(w, u, m, i, a, target, tb); return true; }
     target = undefined;
   }

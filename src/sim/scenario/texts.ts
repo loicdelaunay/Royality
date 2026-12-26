@@ -31,13 +31,13 @@ const CARGO: readonly (readonly [id: string, fr: readonly [string, string, strin
     ['Plume qui n’a jamais raturé', 'À rapporter au palais. Son porteur court plus vite et encaisse mieux, mais ne pense plus qu’à rentrer.', 'Exposée depuis six cents ans. Personne n’a jamais osé écrire avec.'],
     ['Quill That Never Erred', 'Bring it back to the palace. Its bearer runs faster and shrugs off blows, but thinks only of getting home.', 'On display for six hundred years. Nobody ever dared write with it.']],
   ['letter_a',
-    ['Lettre A', 'À rapporter au palais. Son porteur court plus vite et encaisse mieux ; s’il tombe, elle reste à terre.', 'Première de sa classe depuis toujours, et elle le fait savoir.'],
+    ['Lettre A', 'À rapporter au palais. Son porteur court plus vite et encaisse mieux ; s’il tombe, elle reste à terre.', 'Première de sa classe depuis toujours, et elle le fait savoir.'],
     ['Letter A', 'Bring it back to the palace. Its bearer runs faster and shrugs off blows; if he falls, it stays on the ground.', 'Top of the class since forever, and never lets you forget it.']],
   ['letter_b',
-    ['Lettre B', 'À rapporter au palais. Son porteur court plus vite et encaisse mieux ; s’il tombe, elle reste à terre.', 'Sans elle, plus de bière au menu : les Nains ont décrété l’état d’urgence.'],
+    ['Lettre B', 'À rapporter au palais. Son porteur court plus vite et encaisse mieux ; s’il tombe, elle reste à terre.', 'Sans elle, plus de bière au menu : les Nains ont décrété l’état d’urgence.'],
     ['Letter B', 'Bring it back to the palace. Its bearer runs faster and shrugs off blows; if he falls, it stays on the ground.', 'Without it there is no beer on the menu: the Dwarves declared an emergency.']],
   ['letter_c',
-    ['Lettre C', 'À rapporter au palais. Son porteur court plus vite et encaisse mieux ; s’il tombe, elle reste à terre.', 'Ouverte d’un côté. On y perd régulièrement des virgules.'],
+    ['Lettre C', 'À rapporter au palais. Son porteur court plus vite et encaisse mieux ; s’il tombe, elle reste à terre.', 'Ouverte d’un côté. On y perd régulièrement des virgules.'],
     ['Letter C', 'Bring it back to the palace. Its bearer runs faster and shrugs off blows; if he falls, it stays on the ground.', 'Open on one side. Commas keep going missing in there.']],
 ];
 const cargo = (i: 1 | 2): Record<string, string> => Object.fromEntries(CARGO.flatMap((c) => (['name', 'desc', 'lore'] as const).map((k, n) => [`item.${c[0]}.${k}`, c[i][n]!])));

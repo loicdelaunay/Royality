@@ -24,8 +24,8 @@ export const BOOK2_TEXTS: Record<string, Text> = {
     } },
   m15: {
     name: ['La forêt sans contour', 'The Forest Without Outlines'],
-    brief: ['Quatre lieux de la forêt ont disparu, avec leurs oiseaux. Rature marche de l\'un à l\'autre et les redessine de mémoire, une minute à chaque fois. Elle déteste qu\'on lui pousse le coude, et l\'ennemi ne fait que cela.',
-      'Four places in the forest have vanished, birds included. Rature walks from one to the next and redraws them from memory, one minute at a time. She hates having her elbow jogged, and the enemy does little else.'],
+    brief: ['Quatre lieux de la forêt ont disparu, avec leurs oiseaux. Rature marche de l\'un à l\'autre et les redessine de mémoire, une bonne minute à chaque fois. Elle déteste qu\'on lui pousse le coude, et l\'ennemi ne fait que cela.',
+      'Four places in the forest have vanished, birds included. Rature walks from one to the next and redraws them from memory, a good minute at a time. She hates having her elbow jogged, and the enemy does little else.'],
     goals: {
       redraw: ['Laisser Rature retracer les quatre lieux', 'Let Rature redraw all four places'],
       rature: ['Garder Rature en vie', 'Keep Rature alive'],

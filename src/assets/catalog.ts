@@ -30,9 +30,12 @@ export interface SpriteSpec {
 const out: SpriteSpec[] = [];
 const add = (s: SpriteSpec): void => { out.push(s); };
 
+/** Niveaux dessinés : le troisième d'une guilde est son deuxième, plus haut et décoré d'une étoile (render/buildings.ts), pour ne pas alourdir la page de sa race. */
+const drawn = (b: { role: string; hp: readonly number[] }): number => (b.role.startsWith('guild') ? 2 : b.hp.length);
+export const buildingArt = (type: string, level: number): string => `b/${type}_${Math.min(level, BUILDINGS[type] ? drawn(BUILDINGS[type]!) : level)}`;
 /** Bâtiments : b/<type>_<niveau>. Les tanières n'ont qu'un niveau. */
 for (const b of Object.values(BUILDINGS)) {
-  const levels = b.hp.length;
+  const levels = drawn(b);
   for (let l = 1; l <= levels; l++) {
     add({ id: `b/${b.id}_${l}`, kind: 'building', width: b.size * (b.role === 'palace' ? 1.25 : 1.2), aspect: b.role === 'tower' ? 0.62 : b.role === 'palace' ? 1 : 1, cutout: true, team: b.race !== null, ...(b.race ? { race: b.race } : {}) });
   }
@@ -61,7 +64,8 @@ add({ id: 't/paper', kind: 'texture', width: 8, aspect: 1, cutout: false, team: 
 add({ id: 't/parchment', kind: 'texture', width: 8, aspect: 1, cutout: false, team: false });
 /** Icônes rondes : i/... */
 for (const s of Object.keys(SPELLS)) add({ id: `i/spell_${s}`, kind: 'icon', width: 1, aspect: 1, cutout: false, team: false });
-for (const r of Object.keys(RESEARCH)) add({ id: `i/research_${r}`, kind: 'icon', width: 1, aspect: 1, cutout: false, team: false });
+// Les leçons de guilde se montrent avec la pose d'attaque de leur classe : pas d'image à elles.
+for (const r of Object.keys(RESEARCH)) if (!RESEARCH[r]!.unit) add({ id: `i/research_${r}`, kind: 'icon', width: 1, aspect: 1, cutout: false, team: false });
 for (const n of ['gold', 'attack', 'explore', 'defend', 'build', 'spells', 'heroes', 'gift', 'settings', 'star', 'potion', 'weapon', 'armor', 'trinket', 'skull', 'clock']) {
   add({ id: `i/${n}`, kind: 'icon', width: 1, aspect: 1, cutout: true, team: false });
 }

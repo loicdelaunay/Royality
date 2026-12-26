@@ -13,7 +13,7 @@ const SPENT = 170 * SEC;
 const ASSAULTS: readonly (readonly [number, readonly (readonly ['west' | 'south' | 'north', Pack])[]])[] = [
   [300, [['west', { ink_blot: 10, ink_quill: 3, ink_scribe: 1 }]]],
   [600, [['south', { ink_blot: 10, ink_quill: 4, ink_scribe: 2 }], ['west', { ink_blot: 6, ink_quill: 2, ink_scribe: 1 }]]],
-  [900, [['north', { ink_blot: 9, ink_quill: 4, ink_scribe: 2 }], ['south', { ink_blot: 9, ink_quill: 3, ink_scribe: 1 }], ['west', { ink_blot: 7, ink_quill: 2, ink_scribe: 1 }]]],
+  [900, [['north', { ink_blot: 9, ink_quill: 3, ink_scribe: 2 }], ['south', { ink_blot: 7, ink_quill: 3, ink_scribe: 1 }], ['west', { ink_blot: 5, ink_quill: 2 }]]],
 ];
 function assault(k: Stage, i: number): void {
   const first = k.w.s.nextId;
@@ -22,7 +22,7 @@ function assault(k: Stage, i: number): void {
   k.note(`assault${i}`);
 }
 export const m10: Mission = {
-  gold: 1900,
+  gold: 2300,
   realms: [{ race: 'elf', team: 1, color: 6, level: 2, mood: 'balanced' }],
   goals: { raised: { need: RAISED }, assaults: { need: ASSAULTS.length }, scribes: { need: SCRIBES }, raze: {} },
   setup(k) {
@@ -69,9 +69,9 @@ export const m11: Mission = {
     k.settle(ME, 2, [['guild2', 6, -5, 1], ['guild1', -6, -5, 1], ['market', -7, 3, 1]]);
     k.settle(ALLY, 2, [['guild1', 6, 5, 1], ['guild2', 6, -5, 1], ['market', -7, 1, 1], ['tower', 9, 0, 1]]);
     k.settle(INK, 2, [['guild1', -6, 5, 1], ['guild2', -7, -4, 1], ['market', 6, 1, 1]]);
-    k.enroll(ME, [['guild2', 3, 3], ['guild1', 1, 3]]);
+    k.enroll(ME, k.heroic ? [['guild2', 4, 4], ['guild1', 1, 4]] : [['guild2', 3, 3], ['guild1', 1, 3]]);
     k.enroll(ALLY, [['guild1', 2, 3], ['guild2', 1, 3]]);
-    k.enroll(INK, [['guild1', 3, 3], ['guild2', 2, 3]]);
+    k.enroll(INK, k.heroic ? [['guild1', 2, 3], ['guild2', 2, 3]] : [['guild1', 3, 3], ['guild2', 2, 3]]);
     // Trois Encriers épais comme des donjons, chacun mieux gardé que le précédent.
     setMod(k.w, -1, 'buildingHp', 3.5, 'lair');
     WELLS.forEach((n, i) => { k.mapped(n); k.post(n, GUARD[i]!); k.reveal(k.spot(n), 4); });
@@ -119,7 +119,7 @@ const PATE: Boss = {
   price: [200, 250],
 };
 export const m12: Mission = {
-  gold: 2400, might: 0.27,
+  gold: 2400, might: 0.3,
   realms: [
     { race: 'human', team: 0, color: 3, level: 1, mood: 'balanced' }, { race: 'elf', team: 0, color: 2, level: 1, mood: 'balanced' }, { race: 'dwarf', team: 0, color: 4, level: 1, mood: 'balanced' },
   ],

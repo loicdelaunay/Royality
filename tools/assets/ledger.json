@@ -3969,6 +3969,780 @@
       "units": 1,
       "estimated": 0.00205,
       "actual": 0.002
+    },
+    {
+      "id": "voice-my4efko3-uid1",
+      "at": "2026-12-26T12:31:55.491Z",
+      "kind": "voice",
+      "what": "campaign/m13.intro.0",
+      "units": 1,
+      "estimated": 0.00548,
+      "actual": 0.0056
+    },
+    {
+      "id": "voice-my4efko6-9987",
+      "at": "2026-12-26T12:31:55.494Z",
+      "kind": "voice",
+      "what": "campaign/m13.inspector.0",
+      "units": 1,
+      "estimated": 0.00516,
+      "actual": 0.00514
+    },
+    {
+      "id": "voice-my4efkob-us3i",
+      "at": "2026-12-26T12:31:55.499Z",
+      "kind": "voice",
+      "what": "campaign/m13.half.0",
+      "units": 1,
+      "estimated": 0.0046,
+      "actual": 0.00438
+    },
+    {
+      "id": "voice-my4efn8y-izgo",
+      "at": "2026-12-26T12:31:58.834Z",
+      "kind": "voice",
+      "what": "campaign/m13.low.0",
+      "units": 1,
+      "estimated": 0.00534,
+      "actual": 0.00454
+    },
+    {
+      "id": "voice-my4efndt-mznm",
+      "at": "2026-12-26T12:31:59.009Z",
+      "kind": "voice",
+      "what": "campaign/m13.outro.0",
+      "units": 1,
+      "estimated": 0.00534,
+      "actual": 0.00575
+    },
+    {
+      "id": "voice-my4efnwr-l20p",
+      "at": "2026-12-26T12:31:59.691Z",
+      "kind": "voice",
+      "what": "campaign/m13.outro.1",
+      "units": 1,
+      "estimated": 0.00488,
+      "actual": 0.00457
+    },
+    {
+      "id": "voice-my4efpt8-8p74",
+      "at": "2026-12-26T12:32:02.156Z",
+      "kind": "voice",
+      "what": "campaign/m14.intro.0",
+      "units": 1,
+      "estimated": 0.00586,
+      "actual": 0.00581
+    },
+    {
+      "id": "voice-my4efqbt-ir67",
+      "at": "2026-12-26T12:32:02.825Z",
+      "kind": "voice",
+      "what": "campaign/m14.summit.0",
+      "units": 1,
+      "estimated": 0.00537,
+      "actual": 0.00455
+    },
+    {
+      "id": "voice-my4efqi0-qtqw",
+      "at": "2026-12-26T12:32:03.048Z",
+      "kind": "voice",
+      "what": "campaign/m14.risen.0",
+      "units": 1,
+      "estimated": 0.00478,
+      "actual": 0.00501
+    },
+    {
+      "id": "voice-my4efsn8-arbc",
+      "at": "2026-12-26T12:32:05.828Z",
+      "kind": "voice",
+      "what": "campaign/m14.counter.0",
+      "units": 1,
+      "estimated": 0.00544,
+      "actual": 0.00544
+    },
+    {
+      "id": "voice-my4eft0m-8exl",
+      "at": "2026-12-26T12:32:06.310Z",
+      "kind": "voice",
+      "what": "campaign/m14.outro.0",
+      "units": 1,
+      "estimated": 0.00464,
+      "actual": 0.00529
+    },
+    {
+      "id": "voice-my4eft9u-vkmv",
+      "at": "2026-12-26T12:32:06.642Z",
+      "kind": "voice",
+      "what": "campaign/m14.outro.1",
+      "units": 1,
+      "estimated": 0.00394,
+      "actual": 0.0049
+    },
+    {
+      "id": "voice-my4efvkr-nu6q",
+      "at": "2026-12-26T12:32:09.627Z",
+      "kind": "voice",
+      "what": "campaign/m15.intro.0",
+      "units": 1,
+      "estimated": 0.00579,
+      "actual": 0.00578
+    },
+    {
+      "id": "voice-my4efvtf-lf6q",
+      "at": "2026-12-26T12:32:09.940Z",
+      "kind": "voice",
+      "what": "campaign/m15.intro.1",
+      "units": 1,
+      "estimated": 0.00534,
+      "actual": 0.00413
+    },
+    {
+      "id": "voice-my4efvyx-l3i7",
+      "at": "2026-12-26T12:32:10.137Z",
+      "kind": "voice",
+      "what": "campaign/m15.first.0",
+      "units": 1,
+      "estimated": 0.00516,
+      "actual": 0.00448
+    },
+    {
+      "id": "voice-my4efy62-ecc4",
+      "at": "2026-12-26T12:32:12.986Z",
+      "kind": "voice",
+      "what": "campaign/m15.third.0",
+      "units": 1,
+      "estimated": 0.00544,
+      "actual": 0.00491
+    },
+    {
+      "id": "voice-my4efym0-rwmd",
+      "at": "2026-12-26T12:32:13.560Z",
+      "kind": "voice",
+      "what": "campaign/m15.inspector.0",
+      "units": 1,
+      "estimated": 0.00464,
+      "actual": 0.00624
+    },
+    {
+      "id": "voice-my4efyu4-purj",
+      "at": "2026-12-26T12:32:13.852Z",
+      "kind": "voice",
+      "what": "campaign/m15.outro.0",
+      "units": 1,
+      "estimated": 0.00513,
+      "actual": 0.00545
+    },
+    {
+      "id": "voice-my4eg0si-jhwz",
+      "at": "2026-12-26T12:32:16.386Z",
+      "kind": "voice",
+      "what": "campaign/m15.outro.1",
+      "units": 1,
+      "estimated": 0.00478,
+      "actual": 0.00404
+    },
+    {
+      "id": "voice-my4eg1sl-d62h",
+      "at": "2026-12-26T12:32:17.685Z",
+      "kind": "voice",
+      "what": "campaign/m16.intro.0",
+      "units": 1,
+      "estimated": 0.00544,
+      "actual": 0.00599
+    },
+    {
+      "id": "voice-my4eg1uc-d898",
+      "at": "2026-12-26T12:32:17.748Z",
+      "kind": "voice",
+      "what": "campaign/m16.warn1.0",
+      "units": 1,
+      "estimated": 0.00492,
+      "actual": 0.00509
+    },
+    {
+      "id": "voice-my4eg39j-3mdr",
+      "at": "2026-12-26T12:32:19.591Z",
+      "kind": "voice",
+      "what": "campaign/m16.risen1.0",
+      "units": 1,
+      "estimated": 0.00478,
+      "actual": 0.00513
+    },
+    {
+      "id": "voice-my4eg4ov-mea5",
+      "at": "2026-12-26T12:32:21.439Z",
+      "kind": "voice",
+      "what": "campaign/m16.risen2.0",
+      "units": 1,
+      "estimated": 0.00548,
+      "actual": 0.00585
+    },
+    {
+      "id": "voice-my4eg4zz-opzz",
+      "at": "2026-12-26T12:32:21.839Z",
+      "kind": "voice",
+      "what": "campaign/m16.outro.0",
+      "units": 1,
+      "estimated": 0.00436,
+      "actual": 0.00523
+    },
+    {
+      "id": "voice-my4eg5vj-ccru",
+      "at": "2026-12-26T12:32:22.975Z",
+      "kind": "voice",
+      "what": "campaign/m16.outro.1",
+      "units": 1,
+      "estimated": 0.00425,
+      "actual": 0.00602
+    },
+    {
+      "id": "voice-my4eg7qy-2bkt",
+      "at": "2026-12-26T12:32:25.402Z",
+      "kind": "voice",
+      "what": "campaign/m17.intro.0",
+      "units": 1,
+      "estimated": 0.00583,
+      "actual": 0.0045
+    },
+    {
+      "id": "voice-my4eg7tl-xa6s",
+      "at": "2026-12-26T12:32:25.497Z",
+      "kind": "voice",
+      "what": "campaign/m17.first.0",
+      "units": 1,
+      "estimated": 0.00499,
+      "actual": 0.00473
+    },
+    {
+      "id": "voice-my4eg8zi-9n3i",
+      "at": "2026-12-26T12:32:27.006Z",
+      "kind": "voice",
+      "what": "campaign/m17.dropped.0",
+      "units": 1,
+      "estimated": 0.00471,
+      "actual": 0.00366
+    },
+    {
+      "id": "voice-my4egad7-s43o",
+      "at": "2026-12-26T12:32:28.795Z",
+      "kind": "voice",
+      "what": "campaign/m17.second.0",
+      "units": 1,
+      "estimated": 0.00516,
+      "actual": 0.00576
+    },
+    {
+      "id": "voice-my4egagn-nvbc",
+      "at": "2026-12-26T12:32:28.919Z",
+      "kind": "voice",
+      "what": "campaign/m17.outro.0",
+      "units": 1,
+      "estimated": 0.00485,
+      "actual": 0.00402
+    },
+    {
+      "id": "voice-my4egay2-wf81",
+      "at": "2026-12-26T12:32:29.546Z",
+      "kind": "voice",
+      "what": "campaign/m17.outro.1",
+      "units": 1,
+      "estimated": 0.0052,
+      "actual": 0.00561
+    },
+    {
+      "id": "voice-my4egcv4-cbz8",
+      "at": "2026-12-26T12:32:32.032Z",
+      "kind": "voice",
+      "what": "campaign/m18.intro.0",
+      "units": 1,
+      "estimated": 0.00576,
+      "actual": 0.0045
+    },
+    {
+      "id": "voice-my4egd4t-qw1p",
+      "at": "2026-12-26T12:32:32.381Z",
+      "kind": "voice",
+      "what": "campaign/m18.north.0",
+      "units": 1,
+      "estimated": 0.00471,
+      "actual": 0.00435
+    },
+    {
+      "id": "voice-my4egdxd-uaqj",
+      "at": "2026-12-26T12:32:33.409Z",
+      "kind": "voice",
+      "what": "campaign/m18.siege.0",
+      "units": 1,
+      "estimated": 0.00509,
+      "actual": 0.00741
+    },
+    {
+      "id": "voice-my4egfn1-fvas",
+      "at": "2026-12-26T12:32:35.629Z",
+      "kind": "voice",
+      "what": "campaign/m18.last.0",
+      "units": 1,
+      "estimated": 0.00478,
+      "actual": 0.00384
+    },
+    {
+      "id": "voice-my4egfp2-6wx2",
+      "at": "2026-12-26T12:32:35.702Z",
+      "kind": "voice",
+      "what": "campaign/m18.outro.0",
+      "units": 1,
+      "estimated": 0.00478,
+      "actual": 0.00414
+    },
+    {
+      "id": "voice-my4egh9y-mbdf",
+      "at": "2026-12-26T12:32:37.750Z",
+      "kind": "voice",
+      "what": "campaign/m18.outro.1",
+      "units": 1,
+      "estimated": 0.0053,
+      "actual": 0.00509
+    },
+    {
+      "id": "voice-my4eghow-oolf",
+      "at": "2026-12-26T12:32:38.288Z",
+      "kind": "voice",
+      "what": "campaign/m19.intro.0",
+      "units": 1,
+      "estimated": 0.006,
+      "actual": 0.0071
+    },
+    {
+      "id": "voice-my4egi5f-diq7",
+      "at": "2026-12-26T12:32:38.883Z",
+      "kind": "voice",
+      "what": "campaign/m19.five.0",
+      "units": 1,
+      "estimated": 0.00509,
+      "actual": 0.00562
+    },
+    {
+      "id": "voice-my4egk3f-gl2h",
+      "at": "2026-12-26T12:32:41.403Z",
+      "kind": "voice",
+      "what": "campaign/m19.one.0",
+      "units": 1,
+      "estimated": 0.00446,
+      "actual": 0.00513
+    },
+    {
+      "id": "voice-my4egl2r-2i6l",
+      "at": "2026-12-26T12:32:42.675Z",
+      "kind": "voice",
+      "what": "campaign/m19.inspector.0",
+      "units": 1,
+      "estimated": 0.0052,
+      "actual": 0.00688
+    },
+    {
+      "id": "voice-my4egl8l-hns5",
+      "at": "2026-12-26T12:32:42.885Z",
+      "kind": "voice",
+      "what": "campaign/m19.outro.0",
+      "units": 1,
+      "estimated": 0.00499,
+      "actual": 0.00669
+    },
+    {
+      "id": "voice-my4egmxf-tn6f",
+      "at": "2026-12-26T12:32:45.075Z",
+      "kind": "voice",
+      "what": "campaign/m19.outro.1",
+      "units": 1,
+      "estimated": 0.00457,
+      "actual": 0.00524
+    },
+    {
+      "id": "voice-my4egodc-p2f0",
+      "at": "2026-12-26T12:32:46.944Z",
+      "kind": "voice",
+      "what": "campaign/m20.intro.0",
+      "units": 1,
+      "estimated": 0.00509,
+      "actual": 0.00579
+    },
+    {
+      "id": "voice-my4egoov-2eiq",
+      "at": "2026-12-26T12:32:47.359Z",
+      "kind": "voice",
+      "what": "campaign/m20.intro.1",
+      "units": 1,
+      "estimated": 0.00467,
+      "actual": 0.00438
+    },
+    {
+      "id": "voice-my4egpr5-xdqm",
+      "at": "2026-12-26T12:32:48.737Z",
+      "kind": "voice",
+      "what": "campaign/m20.intro.2",
+      "units": 1,
+      "estimated": 0.00509,
+      "actual": 0.00493
+    },
+    {
+      "id": "voice-my4egr5d-86ox",
+      "at": "2026-12-26T12:32:50.545Z",
+      "kind": "voice",
+      "what": "campaign/m20.intro.3",
+      "units": 1,
+      "estimated": 0.00499,
+      "actual": 0.0059
+    },
+    {
+      "id": "voice-my4egr6p-uvz3",
+      "at": "2026-12-26T12:32:50.593Z",
+      "kind": "voice",
+      "what": "campaign/m20.boss.0",
+      "units": 1,
+      "estimated": 0.00516,
+      "actual": 0.00626
+    },
+    {
+      "id": "voice-my4egsd4-bam5",
+      "at": "2026-12-26T12:32:52.120Z",
+      "kind": "voice",
+      "what": "campaign/m20.phase2.0",
+      "units": 1,
+      "estimated": 0.0053,
+      "actual": 0.00374
+    },
+    {
+      "id": "voice-my4egu6f-u7xy",
+      "at": "2026-12-26T12:32:54.471Z",
+      "kind": "voice",
+      "what": "campaign/m20.phase3.0",
+      "units": 1,
+      "estimated": 0.00404,
+      "actual": 0.00435
+    },
+    {
+      "id": "voice-my4egu8v-5qpe",
+      "at": "2026-12-26T12:32:54.559Z",
+      "kind": "voice",
+      "what": "campaign/m20.phase3.1",
+      "units": 1,
+      "estimated": 0.00474,
+      "actual": 0.00417
+    },
+    {
+      "id": "voice-my4egumk-btbz",
+      "at": "2026-12-26T12:32:55.052Z",
+      "kind": "voice",
+      "what": "campaign/m20.outro.0",
+      "units": 1,
+      "estimated": 0.00502,
+      "actual": 0.00692
+    },
+    {
+      "id": "voice-my4egwhj-5qsq",
+      "at": "2026-12-26T12:32:57.463Z",
+      "kind": "voice",
+      "what": "campaign/m20.outro.1",
+      "units": 1,
+      "estimated": 0.00467,
+      "actual": 0.00498
+    },
+    {
+      "id": "voice-my4egwsb-un4f",
+      "at": "2026-12-26T12:32:57.851Z",
+      "kind": "voice",
+      "what": "campaign/m20.epilogue.0",
+      "units": 1,
+      "estimated": 0.00513,
+      "actual": 0.00518
+    },
+    {
+      "id": "voice-my4egy0q-zzkj",
+      "at": "2026-12-26T12:32:59.450Z",
+      "kind": "voice",
+      "what": "campaign/m20.epilogue.1",
+      "units": 1,
+      "estimated": 0.00492,
+      "actual": 0.00441
+    },
+    {
+      "id": "voice-my4egzav-upuq",
+      "at": "2026-12-26T12:33:01.111Z",
+      "kind": "voice",
+      "what": "campaign/m20.epilogue.2",
+      "units": 1,
+      "estimated": 0.00478,
+      "actual": 0.00457
+    },
+    {
+      "id": "voice-my4egzn1-9cgn",
+      "at": "2026-12-26T12:33:01.549Z",
+      "kind": "voice",
+      "what": "campaign/m20.epilogue.3",
+      "units": 1,
+      "estimated": 0.0053,
+      "actual": 0.00828
+    },
+    {
+      "id": "music-my4ek7ne-n799",
+      "at": "2026-12-26T12:35:31.898Z",
+      "kind": "music",
+      "what": "blank",
+      "units": 1,
+      "estimated": 0.08,
+      "actual": 0.08
+    },
+    {
+      "id": "image-my4ek7y2-eim5",
+      "at": "2026-12-26T12:35:32.282Z",
+      "kind": "image",
+      "what": "u/human_titan_atk (direct)",
+      "units": 1,
+      "estimated": 0.04455,
+      "actual": 0.0604
+    },
+    {
+      "id": "image-my4ekpjc-j992",
+      "at": "2026-12-26T12:35:55.080Z",
+      "kind": "image",
+      "what": "u/elf_titan_atk (direct)",
+      "units": 1,
+      "estimated": 0.04456,
+      "actual": 0.0535
+    },
+    {
+      "id": "image-my4el4nn-ztg1",
+      "at": "2026-12-26T12:36:14.675Z",
+      "kind": "image",
+      "what": "u/dwarf_titan_atk (direct)",
+      "units": 1,
+      "estimated": 0.04458,
+      "actual": 0
+    },
+    {
+      "id": "image-my4elc4w-6m1u",
+      "at": "2026-12-26T12:36:24.368Z",
+      "kind": "image",
+      "what": "u/undead_titan_atk (direct)",
+      "units": 1,
+      "estimated": 0.04458,
+      "actual": 0.05222
+    },
+    {
+      "id": "image-my4eltnp-j4zu",
+      "at": "2026-12-26T12:36:47.077Z",
+      "kind": "image",
+      "what": "u/blank_crumb_atk (direct)",
+      "units": 1,
+      "estimated": 0.04443,
+      "actual": 0
+    },
+    {
+      "id": "image-my4em13r-evcl",
+      "at": "2026-12-26T12:36:56.727Z",
+      "kind": "image",
+      "what": "u/blank_brush_atk (direct)",
+      "units": 1,
+      "estimated": 0.04446,
+      "actual": 0
+    },
+    {
+      "id": "image-my4em8gg-x1d3",
+      "at": "2026-12-26T12:37:06.256Z",
+      "kind": "image",
+      "what": "u/blank_eraser_atk (direct)",
+      "units": 1,
+      "estimated": 0.04447,
+      "actual": 0
+    },
+    {
+      "id": "image-my4emfv4-ne9c",
+      "at": "2026-12-26T12:37:15.856Z",
+      "kind": "image",
+      "what": "u/blank_boss_atk (direct)",
+      "units": 1,
+      "estimated": 0.04452,
+      "actual": 0
+    },
+    {
+      "id": "image-my4emn79-0a4u",
+      "at": "2026-12-26T12:37:25.365Z",
+      "kind": "image",
+      "what": "p/inspector (direct)",
+      "units": 1,
+      "estimated": 0.04267,
+      "actual": 0.05266
+    },
+    {
+      "id": "image-my4enbyb-5omk",
+      "at": "2026-12-26T12:37:57.443Z",
+      "kind": "image",
+      "what": "p/human_titan (direct)",
+      "units": 1,
+      "estimated": 0.04436,
+      "actual": 0
+    },
+    {
+      "id": "image-my4enjc5-ko70",
+      "at": "2026-12-26T12:38:07.013Z",
+      "kind": "image",
+      "what": "p/elf_titan (direct)",
+      "units": 1,
+      "estimated": 0.04436,
+      "actual": 0
+    },
+    {
+      "id": "image-my4enqq2-kpcc",
+      "at": "2026-12-26T12:38:16.586Z",
+      "kind": "image",
+      "what": "p/dwarf_titan (direct)",
+      "units": 1,
+      "estimated": 0.04439,
+      "actual": 0
+    },
+    {
+      "id": "image-my4eny1w-1v5k",
+      "at": "2026-12-26T12:38:26.084Z",
+      "kind": "image",
+      "what": "p/undead_titan (direct)",
+      "units": 1,
+      "estimated": 0.04439,
+      "actual": 0.05177
+    },
+    {
+      "id": "image-my4eok2f-d1bm",
+      "at": "2026-12-26T12:38:54.615Z",
+      "kind": "image",
+      "what": "u/dwarf_titan_atk (direct)",
+      "units": 1,
+      "estimated": 0.04458,
+      "actual": 0
+    },
+    {
+      "id": "image-my4ep1pb-8cnh",
+      "at": "2026-12-26T12:39:17.471Z",
+      "kind": "image",
+      "what": "u/blank_crumb_atk (direct)",
+      "units": 1,
+      "estimated": 0.04443,
+      "actual": 0
+    },
+    {
+      "id": "image-my4epiy8-j2ek",
+      "at": "2026-12-26T12:39:39.824Z",
+      "kind": "image",
+      "what": "u/blank_brush_atk (direct)",
+      "units": 1,
+      "estimated": 0.04446,
+      "actual": 0.05061
+    },
+    {
+      "id": "image-my4eq3kk-dess",
+      "at": "2026-12-26T12:40:06.548Z",
+      "kind": "image",
+      "what": "u/blank_eraser_atk (direct)",
+      "units": 1,
+      "estimated": 0.04447,
+      "actual": 0
+    },
+    {
+      "id": "image-my4eqkt1-39yo",
+      "at": "2026-12-26T12:40:28.885Z",
+      "kind": "image",
+      "what": "u/blank_boss_atk (direct)",
+      "units": 1,
+      "estimated": 0.04452,
+      "actual": 0.05565
+    },
+    {
+      "id": "image-my4erh4w-l0id",
+      "at": "2026-12-26T12:41:10.784Z",
+      "kind": "image",
+      "what": "p/human_titan (direct)",
+      "units": 1,
+      "estimated": 0.04436,
+      "actual": 0
+    },
+    {
+      "id": "image-my4erydx-2rqg",
+      "at": "2026-12-26T12:41:33.141Z",
+      "kind": "image",
+      "what": "p/elf_titan (direct)",
+      "units": 1,
+      "estimated": 0.04436,
+      "actual": 0.04668
+    },
+    {
+      "id": "image-my4eshla-bkfl",
+      "at": "2026-12-26T12:41:58.030Z",
+      "kind": "image",
+      "what": "p/dwarf_titan (direct)",
+      "units": 1,
+      "estimated": 0.04439,
+      "actual": 0
+    },
+    {
+      "id": "image-my4ettqe-9cmo",
+      "at": "2026-12-26T12:43:00.422Z",
+      "kind": "image",
+      "what": "u/dwarf_titan_atk (direct)",
+      "units": 1,
+      "estimated": 0.04458,
+      "actual": 0.05368
+    },
+    {
+      "id": "image-my4eul3a-pi1n",
+      "at": "2026-12-26T12:43:35.878Z",
+      "kind": "image",
+      "what": "u/blank_crumb_atk (direct)",
+      "units": 1,
+      "estimated": 0.04443,
+      "actual": 0.05367
+    },
+    {
+      "id": "image-my4evacr-l4ob",
+      "at": "2026-12-26T12:44:08.619Z",
+      "kind": "image",
+      "what": "u/blank_eraser_atk (direct)",
+      "units": 1,
+      "estimated": 0.04447,
+      "actual": 0
+    },
+    {
+      "id": "image-my4evrr9-iekl",
+      "at": "2026-12-26T12:44:31.173Z",
+      "kind": "image",
+      "what": "p/human_titan (direct)",
+      "units": 1,
+      "estimated": 0.04436,
+      "actual": 0.04971
+    },
+    {
+      "id": "image-my4ewe1r-mexo",
+      "at": "2026-12-26T12:45:00.063Z",
+      "kind": "image",
+      "what": "p/dwarf_titan (direct)",
+      "units": 1,
+      "estimated": 0.04439,
+      "actual": 0
+    },
+    {
+      "id": "image-my4exqdq-0iwa",
+      "at": "2026-12-26T12:46:02.702Z",
+      "kind": "image",
+      "what": "u/blank_eraser_atk (direct)",
+      "units": 1,
+      "estimated": 0.04447,
+      "actual": 0.05479
+    },
+    {
+      "id": "image-my4eygyu-kxhe",
+      "at": "2026-12-26T12:46:37.158Z",
+      "kind": "image",
+      "what": "p/dwarf_titan (direct)",
+      "units": 1,
+      "estimated": 0.04439,
+      "actual": 0.05269
     }
   ]
 }

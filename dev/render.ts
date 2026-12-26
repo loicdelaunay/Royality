@@ -60,7 +60,7 @@ async function main(): Promise<void> {
   box.addEventListener('pointerup', (e) => { pts.delete(e.pointerId); const h = view.pick(e.offsetX, e.offsetY, e.pointerType !== 'mouse'); view.setSelection(h.k === 'ground' ? null : h.id); });
   box.addEventListener('wheel', (e) => { e.preventDefault(); view.camera.zoomAt(Math.exp(-e.deltaY * 0.0016), e.offsetX, e.offsetY); }, { passive: false });
 
-  let last = performance.now(), run = q.get('pause') !== '1';
+  let last = performance.now(), run = q.get('pause') !== '1' && scene !== 'blanc' && scene !== 'gomme'; // ces deux tableaux n'ont pas de vraie mission à faire tourner
   const step = (dt: number): void => view.frame(dt, run ? session.advance(dt) : 1);
   const loop = (now: number): void => {
     if (!bench.manual) { step(now - last); if (q.has('info')) { const s = (view as GameView & { stats: RenderStats }).stats; info.textContent = `${view.fps} i/s  js ${s.cpuMs.toFixed(2)} ms  appels ${s.calls}\ndécor ${s.decor}  cartes ${s.cards}  bouts ${s.particles}  palier ${s.step}`; } }

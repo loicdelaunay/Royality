@@ -2,7 +2,7 @@
  * Régisseur d'une mission : tout ce que ses règles peuvent lire et faire. Il n'a aucune mémoire à lui, tout est dans
  * `ScenarioState` (compteurs, acteurs, objectifs) : on peut le recréer à chaque tick et reprendre une sauvegarde.
  */
-import { BUILDINGS, UNITS, XP_TABLE } from '../content/index.ts';
+import { BUILDINGS, LESSONS, MASTERY_LEVEL, UNITS, XP_TABLE } from '../content/index.ts';
 import type { Vec } from '../map/geom.ts';
 import { addZone } from '../systems/effects.ts';
 import { refreshMaxHp, spawnHero } from '../systems/kingdom.ts';
@@ -111,6 +111,7 @@ export class Stage {
     const vein = role === 'post' ? this.vein(x, y) : -1, at = vein >= 0 ? this.w.map.deposits[vein]! : this.site(BUILDINGS[type]!.size, x, y);
     const b = this.w.addBuilding(type, slot, at.x, at.y, true, vein);
     if (level > 1) { b.level = level; b.hp = bMaxHp(b); this.w.touchBuildings(slot); }
+    this.school(slot, BUILDINGS[type]!.summit ? undefined : BUILDINGS[type]!.recruits, level);
     return b;
   }
   /** Établit un royaume : niveau du palais, et bâtiments achevés autour de lui. */
@@ -168,12 +169,19 @@ export class Stage {
         const u = spawnHero(this.w, halls[i % halls.length]!), h = u.hero!;
         h.level = level; h.xp = XP_TABLE[level - 1]!; h.weapon = gear; h.armor = gear; h.potions = 1;
         refreshMaxHp(u); u.hp = u.maxHp;
+        // Un ancien n'arrive pas ignorant : il sait ce que son niveau suppose.
+        this.school(slot, u.type, level >= MASTERY_LEVEL ? 3 : level >= 4 ? 2 : 1);
         out.push(u);
       }
     }
     return out;
   }
 
+  /** Leçons déjà suivies par une classe, jusqu'à ce palier. */
+  private school(slot: Slot, unit: UnitTypeId | undefined, tier: number): void {
+    const known = this.w.player(slot).research;
+    for (const l of (unit && LESSONS[unit]) || []) if (l.level <= tier && !known.includes(l.id)) known.push(l.id);
+  }
   /** Édits déjà proclamés et recherches déjà faites à l'ouverture. À appeler avant d'enrôler. */
   versed(slot: Slot, edicts: readonly string[], ...studies: readonly string[]): void { this.w.player(slot).doctrines.push(...edicts); this.w.player(slot).research.push(...studies); }
   /** Colosse debout d'un royaume. */

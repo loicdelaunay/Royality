@@ -1,5 +1,5 @@
 /** Outils de test : cartes nues, configurations, et un intendant scripté qui bâtit un royaume sans module de bots. */
-import { BUILDINGS, DOCTRINES_BY_RACE, HEROES_BY_RACE, buildingId } from '../../src/sim/content/index.ts';
+import { BUILDINGS, DOCTRINES_BY_RACE, HEROES_BY_RACE, LESSONS, buildingId } from '../../src/sim/content/index.ts';
 import type { ISim } from '../../src/sim/api.ts';
 import { createSimOn } from '../../src/sim/sim.ts';
 import type { World } from '../../src/sim/systems/world.ts';
@@ -48,8 +48,10 @@ export function putHero(s: ISim, slot: number, index: number, x: number, y: numb
   const type = HEROES_BY_RACE[s.player(slot).race][index]!;
   return putHeroType(s, slot, type, x, y, over);
 }
-export function putHeroType(s: ISim, slot: number, type: string, x: number, y: number, over: Partial<HeroData> = {}): Unit {
+export function putHeroType(s: ISim, slot: number, type: string, x: number, y: number, over: Partial<HeroData> = {}, o: { schooled?: boolean } = {}): Unit {
   const hero: HeroData = { name: 'Testard', level: 1, xp: 0, weapon: 0, armor: 0, potions: 0, trinket: 0, kills: 0, greed: 50, courage: 70, curiosity: 30, loyalty: 60, abilityCd: [0, 0], untaxed: 0, item: null, extraCd: [], mastery: null, masteryBy: 0, ...over };
+  // Ici, chaque héros sort d'une école complète ; les leçons elles-mêmes sont essayées dans lessons.test.ts.
+  if (o.schooled !== false) for (const l of LESSONS[type] ?? []) if (!s.player(slot).research.includes(l.id)) world(s).player(slot).research.push(l.id);
   return world(s).addUnit(type, slot, x, y, 0, hero);
 }
 export const putUnit = (s: ISim, slot: number, type: string, x: number, y: number, home = 0): Unit => world(s).addUnit(type, slot, x, y, home);

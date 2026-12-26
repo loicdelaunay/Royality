@@ -2,7 +2,7 @@
 import { t } from '../../i18n/index.ts';
 import type { ISim, Verdict } from '../../sim/api.ts';
 import { armorOf, levelMul } from '../../sim/systems/stats.ts';
-import { ABILITIES, BUILD_MENU, BUILDINGS, ITEMS, RESEARCH, RULES, SHOP, SPELLS, SPELLS_BY_RACE, UNITS, XP_TABLE, buildingId } from '../../sim/content/index.ts';
+import { BUILD_MENU, BUILDINGS, ITEMS, LESSON_OF, RESEARCH, RULES, SHOP, SPELLS, SPELLS_BY_RACE, UNITS, XP_TABLE, buildingId } from '../../sim/content/index.ts';
 import type { AbilityId, Activity, Building, BuildingRole, Drop, EntityId, Flag, FlagKind, ItemId, QueueItem, RaceId, RejectReason, Slot, Unit } from '../../sim/types.ts';
 import { num, percent, ratio } from './format.ts';
 import { incomeOf, upgradeGains } from './gains.ts';
@@ -164,7 +164,7 @@ export interface UnitVM {
   activity: string; gold: number; bounty: number; flag: { id: EntityId; gold: number } | null; damage: string | null; armor: number; quest: QuestVM | null;
   hero: null | {
     level: number; xp: number; weapon: number; gear: number; potions: number; trinket: boolean; kills: number;
-    greed: number; courage: number; curiosity: number; loyalty: number; abilities: { id: AbilityId; ready: boolean; minLevel: number }[]; home: EntityId;
+    greed: number; courage: number; curiosity: number; loyalty: number; abilities: { id: AbilityId; ready: boolean; /** Niveau de guilde qui l'enseigne, tant qu'elle ne l'est pas ; 0 = apprise. */ guild: number }[]; home: EntityId;
     item: ItemId | null; power: PowerVM | null; offer: readonly [AbilityId, AbilityId] | null; offerLeft: number;
   };
 }
@@ -216,7 +216,7 @@ function buildingVM(sim: ISim, me: Slot, b: Building, stale: boolean): BuildingV
       done: sim.player(me).research.includes(id), active: b.queue.some((q) => q.kind === 'research' && q.what === id),
     })) : [],
     fallen: owner.mine && def.role === 'palace' ? sim.player(me).dead.length : 0,
-    noStock: owner.mine && done && (def.research?.length ?? 0) > 0 && !def.research!.some((r) => sim.player(me).research.includes(r)),
+    noStock: owner.mine && done && (def.research?.length ?? 0) > 0 && !def.research!.some((r) => sim.player(me).research.includes(r)) && !b.queue.some((q) => q.kind === 'research'),
     refund: owner.mine && def.playerBuilt ? sim.demolishRefund(b.id) : 0, demolish: owner.mine && def.playerBuilt,
     repairing: owner.mine && done && b.hp < maxHp - 1, flag: flagOn(sim, me, b.id), stale, quest: def.role === 'quest' ? questOf(sim, me, b.id) : null,
   };
@@ -244,8 +244,8 @@ function unitVM(sim: ISim, me: Slot, u: Unit, all: boolean): UnitVM {
       level: h.level, xp: next === undefined ? 100 : percent(h.xp - from, next - from), weapon: h.weapon, gear: h.armor, potions: h.potions, trinket: h.trinket > 0, kills: h.kills,
       greed: h.greed, courage: h.courage, curiosity: h.curiosity, loyalty: h.loyalty, home: owner.mine ? u.home : 0,
       abilities: sim.heroAbilities(u.id).filter((id) => id !== ITEMS[h.item ?? '']?.ability).map((id) => {
-        const own = def.abilities.indexOf(id), least = ABILITIES[id]?.minLevel ?? 1;
-        return { id, minLevel: least, ready: h.level >= least && (own >= 0 ? h.abilityCd[own] ?? 0 : h.extraCd.find(([a]) => a === id)?.[1] ?? 0) <= 0 };
+        const own = def.abilities.indexOf(id), lesson = own >= 0 && owner.mine ? LESSON_OF.get(id) : undefined, untaught = lesson && !sim.player(me).research.includes(lesson.id);
+        return { id, guild: untaught ? lesson!.level : 0, ready: !untaught && (own >= 0 ? h.abilityCd[own] ?? 0 : h.extraCd.find(([a]) => a === id)?.[1] ?? 0) <= 0 };
       }),
       offer: owner.mine ? sim.masteryOffer(u.id) : null, offerLeft: h.masteryBy ? Math.max(0, h.masteryBy - sim.state.tick) : 0,
       item: h.item, power: owner.mine || owner.ally || all ? powerOf(u) : null,

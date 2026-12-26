@@ -1,4 +1,5 @@
 import type { BuildingDef, BuildingRole, BuildingTypeId, RaceId, UnitTypeId } from '../types.ts';
+import { LESSONS } from './lessons.ts';
 import { HEROES_BY_RACE, TITANS } from './units.ts';
 
 const S = 10;
@@ -14,14 +15,14 @@ const BASE: Record<Exclude<BuildingRole, 'lair' | 'quest' | 'unique'>, Shape> = 
       { min: 14, max: 22, type: 'pierce', range: 7, cooldown: 11, projectile: 'arrow' },
       { min: 20, max: 30, type: 'pierce', range: 7.5, cooldown: 10, projectile: 'arrow' },
     ] },
-  guild1: { size: 3, cost: 450, buildTicks: 26 * S, hp: [750, 1000], armor: 3, sight: 7, palace: 1, limit: 3, playerBuilt: true, capacity: [3, 4],
-    upgrades: [{ cost: 400, ticks: 28 * S, palace: 2 }] },
-  guild2: { size: 3, cost: 420, buildTicks: 24 * S, hp: [650, 900], armor: 2, sight: 8, palace: 1, limit: 3, playerBuilt: true, capacity: [3, 4],
-    upgrades: [{ cost: 380, ticks: 28 * S, palace: 2 }] },
-  guild3: { size: 3, cost: 520, buildTicks: 32 * S, hp: [700, 950], armor: 2, sight: 7, palace: 1, limit: 2, playerBuilt: true, capacity: [3, 4],
-    upgrades: [{ cost: 450, ticks: 32 * S, palace: 2 }] },
-  guild4: { size: 3, cost: 580, buildTicks: 38 * S, hp: [650, 900], armor: 2, sight: 8, palace: 2, limit: 2, playerBuilt: true, capacity: [3, 4],
-    upgrades: [{ cost: 550, ticks: 36 * S, palace: 3 }] },
+  guild1: { size: 3, cost: 450, buildTicks: 26 * S, hp: [750, 1000, 1250], armor: 3, sight: 7, palace: 1, limit: 3, playerBuilt: true, capacity: [3, 4, 5],
+    upgrades: [{ cost: 300, ticks: 24 * S, palace: 1 }, { cost: 500, ticks: 34 * S, palace: 2 }] },
+  guild2: { size: 3, cost: 420, buildTicks: 24 * S, hp: [650, 900, 1150], armor: 2, sight: 8, palace: 1, limit: 3, playerBuilt: true, capacity: [3, 4, 5],
+    upgrades: [{ cost: 280, ticks: 24 * S, palace: 1 }, { cost: 480, ticks: 34 * S, palace: 2 }] },
+  guild3: { size: 3, cost: 520, buildTicks: 32 * S, hp: [700, 950, 1200], armor: 2, sight: 7, palace: 1, limit: 2, playerBuilt: true, capacity: [3, 4, 5],
+    upgrades: [{ cost: 320, ticks: 26 * S, palace: 1 }, { cost: 540, ticks: 36 * S, palace: 2 }] },
+  guild4: { size: 3, cost: 580, buildTicks: 38 * S, hp: [650, 900, 1150], armor: 2, sight: 8, palace: 2, limit: 2, playerBuilt: true, capacity: [3, 4, 5],
+    upgrades: [{ cost: 400, ticks: 30 * S, palace: 2 }, { cost: 620, ticks: 40 * S, palace: 3 }] },
   market: { size: 3, cost: 500, buildTicks: 26 * S, hp: [600, 800], armor: 1, sight: 6, palace: 1, limit: 2, playerBuilt: true, income: [70, 120],
     upgrades: [{ cost: 450, ticks: 28 * S, palace: 2 }], research: ['potions', 'trinkets'] },
   forge: { size: 3, cost: 450, buildTicks: 26 * S, hp: [700, 950], armor: 3, sight: 6, palace: 1, limit: 1, playerBuilt: true, income: [10, 20],
@@ -85,11 +86,11 @@ function build(race: RaceId, role: Exclude<BuildingRole, 'lair' | 'quest'>): Bui
     hp: s.hp.map((h) => r10(h * m.hp)),
     upgrades: s.upgrades.map((u) => ({ ...u, cost: r10(u.cost * m.cost) })),
   };
-  if (recruits) def.recruits = recruits;
+  if (recruits) { def.recruits = recruits; def.research = LESSONS[recruits]!.map((l) => l.id); }
   if (role === 'wonder') def.recruits = TITANS[race];
   if (s.attack && role !== 'unique') def.attack = s.attack.map((a) => ({ ...a, projectile: PROJ[race] }));
   // Les goules vont en meute.
-  if (def.id === 'undead_guild2') def.capacity = [4, 6];
+  if (def.id === 'undead_guild2') def.capacity = [4, 5, 6];
   return def;
 }
 

@@ -33,6 +33,8 @@ const GROUPS: { name: string; has: (s: SpriteSpec) => boolean }[] = [
 /** Pixels par tuile (page 2048) : maximum utile, et coup de pouce par genre (un héros est petit mais très regardé). */
 const PPT_MAX = 118, PPT_MIN = 14;
 const BOOST: Partial<Record<SpriteSpec['kind'], number>> = { building: 1, unit: 1.6, decor: 1.15 };
+/** Un colosse est déjà grand comme une maison : à la même finesse qu'un héros, il prendrait la place de toute sa race. */
+const boost = (s: SpriteSpec): number => (/_titan(_atk)?$/.test(s.id) ? 0.95 : BOOST[s.kind] ?? 1);
 const FIXED = (s: SpriteSpec): number | null => (s.id.startsWith('i/item_') ? 144 : s.kind === 'icon' ? 72 : s.kind === 'ui' ? 144 : null);
 const PAGES: readonly (readonly [number, number])[] = [[1024, 1024], [2048, 1024], [2048, 2048]];
 
@@ -95,7 +97,7 @@ async function buildPages(b: Built): Promise<void> {
     const list = await framed(CATALOG.filter(g.has));
     if (!list.length) continue;
     const size = (k: number): Rect[] => list.map((f) => {
-      const s = SPRITES[f.id]!, w = Math.max(8, Math.round(Math.min(FIXED(s) ?? s.width * k * (BOOST[s.kind] ?? 1), f.img.w / 2)));
+      const s = SPRITES[f.id]!, w = Math.max(8, Math.round(Math.min(FIXED(s) ?? s.width * k * boost(s), f.img.w / 2)));
       return { id: f.id, w, h: Math.max(8, Math.round((w * f.img.h) / f.img.w)) };
     });
     let page: readonly [number, number] = PAGES[2]!, laid = null;

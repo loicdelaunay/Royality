@@ -6,6 +6,7 @@ import type { ISim } from '../../src/sim/api.ts';
 import { scenarioMatch } from '../../src/sim/scenario/index.ts';
 import { createSim } from '../../src/sim/sim.ts';
 import { strength } from '../../src/sim/systems/stats.ts';
+import { DOCTRINES_BY_RACE } from '../../src/sim/content/index.ts';
 import type { BotLevel, CampaignDifficulty, Command, FlagKind, ItemId, ObjectiveState, PlayerCommand, ScenarioId } from '../../src/sim/types.ts';
 
 /** Vivacité du conseiller par niveau : cadence en ticks, part du trésor, prime maximale. */
@@ -22,8 +23,6 @@ const PLAN: Record<ScenarioId, Readonly<Record<string, FlagKind>>> = {
 const FOCUS: ReadonlySet<ScenarioId> = new Set(['m02', 'm09', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20']);
 /** Courses : les héros d'abord, l'économie ensuite. */
 const RUSH: ReadonlySet<ScenarioId> = new Set(['m05', 'm06']);
-/** Guerres contre un royaume plus riche : le joueur vif garde ses guildes pleines. */
-const LEVY: ReadonlySet<ScenarioId> = new Set(['m14', 'm16']);
 /** Missions où l'on tient des lieux successifs. */
 const HOLDS: ReadonlySet<ScenarioId> = new Set(['m05', 'm09', 'm17']);
 export interface Report {
@@ -50,10 +49,10 @@ export function advise(sim: ISim, level: BotLevel): Command[] {
   const spots = sc.objectives.filter((o) => o.status === 'active' && o.x >= 0);
   for (const f of sim.state.flags) if (f.owner === 0 && f.kind === 'defend' && f.target === 0 && HOLDS.has(sc.id) && !spots.some((o) => Math.abs(o.x - f.x) + Math.abs(o.y - f.y) < 5)) out.push({ t: 'flagRemove', id: f.id });
   if (RUSH.has(sc.id) && level > 1 && sim.state.tick < 6000) enlist(sim, out, 6);
-  if (LEVY.has(sc.id) && level > 2) enlist(sim, out, 10);
   if (sc.id === 'm06') chase(sim, k, out);
   if (sc.id === 'm07') claim(sim, level, out);
   if (sc.id === 'm18') rampart(sim, level, out);
+  if (sc.id === 'm19' && level > 2) spare(sim, out);
   for (const o of sc.objectives) {
     const kind = PLAN[sc.id]![o.id];
     // Payer une garde à un notaire qui n'est pas encore parti, c'est jeter l'or par la fenêtre.
@@ -92,6 +91,10 @@ function claim(sim: ISim, level: BotLevel, out: Command[]): void {
   if (d) out.push({ t: 'build', type: 'dwarf_post', x: d.x, y: d.y });
 }
 const statusOf = (sim: ISim, goal: string): string | undefined => sim.state.scenario!.objectives.find((o) => o.id === goal)?.status;
+/** Personne ne revient : le joueur vif n'envoie pas de recrue fragile mourir pour de bon. */
+function spare(sim: ISim, out: Command[]): void {
+  for (const b of sim.state.buildings) if (b.owner === 0) b.queue.forEach((q, index) => { if (q.kind === 'recruit' && (q.what === 'undead_banshee' || q.what === 'undead_ghoul')) out.push({ t: 'cancel', id: b.id, index }); });
+}
 /** Rature est-elle arrivée au lieu qu'elle doit retracer ? */
 function drawing(sim: ISim, o: ObjectiveState): boolean {
   const u = sim.unit(sim.state.scenario!.actors['rature']!);
@@ -138,14 +141,26 @@ function bid(sim: ISim, o: ObjectiveState, kind: FlagKind, k: { share: number; t
   const old = sim.state.flags.find((f) => f.owner === 0 && f.kind === kind && (target ? f.target === target : Math.abs(f.x - x) + Math.abs(f.y - y) < 4));
   if (old) {
     const fans = sim.state.units.filter((h) => h.owner === 0 && h.target === old.id).length;
-    if (fans === 0 && sim.state.tick - old.bornAt > 150 && old.gold < top * 1.7) out.push({ t: 'flagAdd', id: old.id, gold: 50 });
+    // Une garde fond goutte à goutte : on la recharge avant que Rature se retrouve seule.
+    if (sim.state.scenario!.id === 'm15' && old.gold < k.top / 3) out.push({ t: 'flagAdd', id: old.id, gold: Math.min(100, gold) });
+    else if (fans === 0 && sim.state.tick - old.bornAt > 150 && old.gold < top * 1.7) out.push({ t: 'flagAdd', id: old.id, gold: 50 });
     return;
   }
   const order: Extract<Command, { t: 'flag' }> = { t: 'flag', kind, x, y, target, gold };
   if (sim.canFlag(0, order).ok) out.push(order);
 }
+/** m16 : son propre colosse gagne le bal. Le joueur vif met de côté le prix du sommet, sauf quand sa ville brûle. */
+function aspire(sim: ISim, level: BotLevel): Command[] {
+  const p = sim.player(0), { tick } = sim.state;
+  if (!p.alive || tick % 20 !== 0) return [];
+  const crown = DOCTRINES_BY_RACE[p.race].filter((d) => d.row === 3), top = crown.find((d) => sim.canEdict(0, d.id).ok), had = crown.some((d) => p.doctrines.includes(d.id) || p.edict?.id === d.id);
+  if (top) return [{ t: 'edict', id: top.id }];
+  const calm = !sim.state.buildings.some((b) => b.owner === 0 && tick - b.hurtAt < 150), save = !had && calm && tick >= 2700 && p.edict === null;
+  return save === (p.bot !== null) ? [{ t: 'setBot', bot: save ? null : { level, temperament: 'balanced' } }] : [];
+}
 /** m07 : passé la mi-temps, un joueur qui veut 5 000 or cesse de dépenser. */
 function thrift(sim: ISim, level: BotLevel): Command[] {
+  if (sim.state.scenario!.id === 'm16') return level > 2 ? aspire(sim, level) : [];
   if (sim.state.scenario!.id !== 'm07' || sim.state.tick % 50 !== 0) return [];
   const posts = sim.state.scenario!.objectives.find((o) => o.id === 'posts')!.have, save = posts >= 3 && sim.state.tick >= [99999, 7200, 5400, 4800, 4800][level]!;
   const on = sim.player(0).bot !== null;

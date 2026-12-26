@@ -100,7 +100,7 @@ test('compte : du PC au téléphone, sans fuite, et le code de secours', async (
     await pc.press('[data-testid=account-tag]');
     await pc.press('[data-testid=row-out]');
     await expect(tag(pc)).toHaveAttribute('data-state', 'local');
-    await expect(campaign(pc)).toContainText('Douze missions');
+    await expect(campaign(pc)).toContainText('Vingt missions en deux livres');
     await expect(pc.page.locator('.title .bill', { hasText: 'Reprendre' })).toHaveCount(0);
     expect(await pc.page.evaluate(() => Object.keys(localStorage).filter((k) => /\.u\.|campaign|save/.test(k)))).toEqual([]);
     await pc.page.reload();
@@ -138,7 +138,7 @@ test('compte : du PC au téléphone, sans fuite, et le code de secours', async (
     await type(phone, { password: NEXT });
     await phone.press('[data-testid=submit]');
     await expect(tag(phone)).toHaveAttribute('data-state', 'local');
-    await expect(campaign(phone)).toContainText('Douze missions');
+    await expect(campaign(phone)).toContainText('Vingt missions en deux livres');
   });
   expect([failures(pc), failures(phone)]).toEqual([[], []]);
   await pc.ctx.close(); await phone.ctx.close();
@@ -165,6 +165,8 @@ test('compte : sans compte, l’avertissement, et l’appareil ne se mélange pa
   });
   await test.step('le clavier du téléphone ne cache ni le champ ni le bouton', async () => {
     await p.press('[data-testid=go-create]');
+    // La page s'ouvre et place elle-même le focus : on touche le champ ensuite, comme quelqu'un.
+    await p.page.waitForTimeout(600);
     await p.page.locator('.aform [name=next]').focus();
     await p.page.evaluate(() => {
       Object.defineProperty(visualViewport, 'height', { configurable: true, value: 190 });
@@ -188,7 +190,7 @@ test('compte : sans compte, l’avertissement, et l’appareil ne se mélange pa
     const back = async () => { await p.press('[data-testid=account-tag]'); await p.press('[data-testid=go-login]'); await login(p, name, PASS); await p.page.getByTestId('offer').waitFor(); };
     await back();
     await p.press('[data-testid=offer-leave]');
-    await expect(campaign(p)).toContainText('Douze missions');
+    await expect(campaign(p)).toContainText('Vingt missions en deux livres');
     expect(await stored(p, 'royality.campaign.v1')).toContain('m01');
     await p.press('[data-testid=account-tag]');
     await p.press('[data-testid=row-out]');

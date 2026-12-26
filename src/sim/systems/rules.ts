@@ -106,7 +106,7 @@ export function canRecruit(w: World, slot: Slot, id: EntityId): Verdict {
 
 export function canResearch(w: World, slot: Slot, id: EntityId, what: ResearchId): Verdict {
   const b = mine(w, slot, id), r = own(RESEARCH, what);
-  if (!b || !r || bDef(b).role !== r.role) return no('invalid');
+  if (!b || !r || !bDef(b).research?.includes(what)) return no('invalid');
   const p = w.player(slot);
   if (!done(b)) return no('requirement', 'unfinished');
   if (p.research.includes(what)) return no('limit');

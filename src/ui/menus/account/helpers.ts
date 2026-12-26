@@ -54,10 +54,14 @@ export function useKeyboard(box: RefObject<HTMLElement | null>): void {
       // Jamais au point de pousser le champ hors de l'écran, ni d'en laisser un au-dessus du bord.
       el.scrollTop += Math.min(down, own.top - zone.top - 6);
     };
-    const soon = (): void => { requestAnimationFrame(fit); };
+    // La page glisse encore en place, ou le clavier monte : on mesure tout de suite, puis de nouveau quand tout est posé.
+    let late = 0;
+    const soon = (): void => { requestAnimationFrame(fit); clearTimeout(late); late = window.setTimeout(fit, 450); };
     vv.addEventListener('resize', soon);
+    // Le clavier était peut-être déjà ouvert, sur la page d'avant.
+    soon();
     const el = box.current;
     el?.addEventListener('focusin', soon);
-    return () => { vv.removeEventListener('resize', soon); el?.removeEventListener('focusin', soon); };
+    return () => { clearTimeout(late); vv.removeEventListener('resize', soon); el?.removeEventListener('focusin', soon); };
   }, []);
 }

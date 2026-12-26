@@ -111,7 +111,7 @@ export class Stage {
   private async warmImages(): Promise<void> {
     const { sim, slot } = this.hud;
     const race = sim.player(slot).race, hex = teamHex(sim, slot);
-    const ids = [...BUILD_MENU.map((role) => `b/${buildingId(race, role)}_1`), ...[...HEROES_BY_RACE[race], TITANS[race]].map((u) => `p/${u}`), ...Object.keys(RESEARCH).map((r) => `i/research_${r}`)];
+    const ids = [...BUILD_MENU.map((role) => `b/${buildingId(race, role)}_1`), ...[...HEROES_BY_RACE[race], TITANS[race]].map((u) => `p/${u}`), ...Object.keys(RESEARCH).filter((r) => !RESEARCH[r]!.unit).map((r) => `i/research_${r}`)];
     await new Promise((r) => { setTimeout(r, 1200); });
     for (const id of ids) {
       if (this.stopped) return;

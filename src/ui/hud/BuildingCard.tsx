@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
+import { RESEARCH } from '../../sim/content/index.ts';
 import { Button, Glyph, Icon, SpriteImg, Tooltip } from '../kit/index.ts';
 import { Bar, Cost, HudGlyph, OrderButton, Portrait } from './bits.tsx';
 import type { BuildingVM, Lock, QueueVM } from './derive.ts';
@@ -58,7 +59,7 @@ export function BuildingBody({ b }: { b: BuildingVM }): JSX.Element {
   return (
     <>
       {compact ? <>{recruit}{queue}{roster}</> : <>{queue}{recruit}{roster}</>}
-      {orders && b.noStock && <p class="h-note h-note--warn" data-testid="nostock"><Glyph name="warn" /><span>{t('hud.sel.noStock')}</span></p>}
+      {orders && b.noStock && <p class="h-note h-note--warn" data-testid="nostock"><Glyph name="warn" /><span>{t(b.role.startsWith('guild') ? 'hud.sel.noLesson' : 'hud.sel.noStock')}</span></p>}
       {b.noStock ? <>{research}{upgrade}</> : <>{upgrade}{research}</>}
       {orders && b.role === 'palace' && <PalaceEdict />}
       {/* Au palais, la liste des morts cacherait l'amélioration : une ligne suffit, elle mène au tiroir des héros. */}
@@ -92,8 +93,13 @@ function Roster({ r, hex }: { r: NonNullable<BuildingVM['roster']>; hex: string 
   );
 }
 
+/** Une leçon montre sa classe à l'œuvre, une recherche son icône. */
+const StudyIcon = ({ id, size, hex }: { id: string; size: number; hex?: string }): JSX.Element => {
+  const unit = RESEARCH[id]?.unit;
+  return unit ? <SpriteImg id={`u/${unit}_atk`} size={size} {...(hex ? { team: hex } : {})} /> : <SpriteImg id={`i/research_${id}`} size={size} />;
+};
 const queueIcon = (q: QueueVM): JSX.Element =>
-  (q.kind === 'recruit' ? <SpriteImg id={`p/${q.what}`} size={2.1} /> : q.kind === 'research' ? <SpriteImg id={`i/research_${q.what}`} size={2.1} /> : q.kind === 'upgrade' ? <HudGlyph name="up" /> : <Icon name="skull" size={1.8} />);
+  (q.kind === 'recruit' ? <SpriteImg id={`p/${q.what}`} size={2.1} /> : q.kind === 'research' ? <StudyIcon id={q.what} size={2.1} /> : q.kind === 'upgrade' ? <HudGlyph name="up" /> : <Icon name="skull" size={1.8} />);
 
 function Queue({ b }: { b: BuildingVM }): JSX.Element {
   const hud = useHud();
@@ -115,13 +121,13 @@ function Research({ b, tryOrder }: { b: BuildingVM; tryOrder: (l: Lock | null, r
   const hud = useHud();
   const compact = hud.compact.value;
   return (
-    <section class="h-research"><h3>{t('hud.sel.research')}</h3>
+    <section class="h-research"><h3>{t(b.role.startsWith('guild') ? 'hud.sel.lessons' : 'hud.sel.research')}</h3>
       <ul>{b.research.map((r) => (
         <li key={r.id}>
           <Tooltip tip={<div class="h-tipcard"><strong>{researchName(r.id)}</strong><p>{researchDesc(r.id)}</p>{!r.done && r.lock && <p class="h-lack">{r.lock.text}</p>}</div>}>
             <button type="button" class={`h-tech${r.done ? ' h-tech--done' : r.active ? ' h-tech--active' : r.lock ? ' h-tech--locked' : ''}`} aria-disabled={r.done || r.active || r.lock ? 'true' : undefined} data-testid={`research-${r.id}`}
               onClick={() => { if (!r.done && !r.active) tryOrder(r.lock, () => hud.send({ t: 'research', id: b.id, what: r.id })); }}>
-              <SpriteImg id={`i/research_${r.id}`} size={2.2} />
+              <StudyIcon id={r.id} size={2.2} hex={b.owner.hex} />
               <span class="h-tech__name">{researchName(r.id)}</span>
               {/* Au doigt, rien ne survole : l'effet s'écrit dans la fiche. */}
               {compact && <span class="h-tech__desc">{researchDesc(r.id)}</span>}

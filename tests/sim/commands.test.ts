@@ -112,13 +112,15 @@ describe('files', () => {
   });
   it('améliore selon le niveau du palais', () => {
     const s = setup({ gold: 9000 }), g = putBuilding(s, 0, 'guild1', 13, 8), palace = s.building(s.player(0).palace)!;
+    accepted(s, 0, { t: 'upgrade', id: g.id });
+    until(s, 300, () => g.level === 2);
     refused(s, 0, { t: 'upgrade', id: g.id }, 'requirement');
     accepted(s, 0, { t: 'upgrade', id: palace.id });
     refused(s, 0, { t: 'upgrade', id: palace.id }, 'limit');
     until(s, 510, () => palace.level === 2);
     expect(palace.hp).toBe(3300);
     accepted(s, 0, { t: 'upgrade', id: g.id });
-    until(s, 300, () => g.level === 2);
+    until(s, 400, () => g.level === 3);
     refused(s, 0, { t: 'upgrade', id: g.id }, 'limit');
     // Le palais agrandi gagne un collecteur, un bâtisseur et un garde.
     run(s, 700);

@@ -153,7 +153,7 @@ describe('fiches', () => {
   });
   it('explique chaque verrou de construction', () => {
     const cards = buildCards(sim, 0);
-    expect(cards).toHaveLength(11);
+    expect(cards).toHaveLength(12);
     expect(cards.find((c) => c.type === 'human_guild4')!.lock).toEqual({ reason: 'requirement', text: 'Palais niveau 2 requis' });
     expect(cards.find((c) => c.type === 'human_forge')!.lock).toMatchObject({ reason: 'limit' });
   });

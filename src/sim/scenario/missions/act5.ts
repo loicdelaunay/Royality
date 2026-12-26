@@ -19,8 +19,8 @@ export function markTitan(k: Stage, goal: string): void {
 // ───────────── m13 : le grand ménage ─────────────
 const CASES = ['west', 'east'] as const, TOWN = 8;
 /** Tant qu'un Plumier est ouvert, il balaie à son tour : gommes, pelures et copeaux, un peu plus à chaque passage. */
-const SWEEP = { from: 60 * SEC, every: 75 * SEC };
-const sweep = (n: number): Pack => ({ blank_crumb: 4 + n, blank_brush: 1 + Math.floor((n + 1) / 2), blank_eraser: Math.floor((n + 2) / 2) });
+const SWEEP = { from: 60 * SEC, every: 85 * SEC };
+const sweep = (n: number): Pack => ({ blank_crumb: 3 + n, blank_brush: 1 + Math.floor(n / 2), blank_eraser: Math.floor((n + 1) / 2) });
 /** Achevés de ces rôles : un chantier annulé n'est pas une perte. */
 const halls = (k: Stage): number => (['guild1', 'guild2', 'guild3', 'guild4', 'market'] as const).reduce((n, r) => n + k.count(r), 0);
 export const m13: Mission = {
@@ -31,7 +31,7 @@ export const m13: Mission = {
     k.versed(ME, [], 'potions', 'weapon1');
     k.enroll(ME, [['guild1', 2, 3], ['guild2', 2, 3], ['guild3', 1, 2]]);
     setMod(k.w, -1, 'buildingHp', 0.6, 'lair');
-    for (const n of CASES) { k.mapped(n); k.post(n, { blank_crumb: 5, blank_brush: 3, blank_eraser: 2 }); k.reveal(k.spot(n), 4); }
+    for (const n of CASES) { k.mapped(n); k.post(n, { blank_crumb: 4, blank_brush: 2, blank_eraser: 1 }); k.reveal(k.spot(n), 4); }
     k.markActor('cases', 'west');
     k.set('halls', halls(k));
   },
@@ -72,8 +72,8 @@ export const m14: Mission = {
     k.settle(ME, 3, [['guild1', 6, -6, 2], ['guild2', -6, -6, 1], ['market', -7, 4, 1], ['forge', 0, 8, 1], ['tower', 9, -1, 1]]);
     k.settle(FOE, 3, [['guild1', -7, 0, 2], ['guild1', 9, -3, 1], ['guild2', 0, 7, 1], ['guild3', 7, 1, 1], ['market', 6, -5, 1], ['forge', -1, -7, 1], ['tower', -9, 7, 2], ['tower', -5, 11, 1], ['tower', -11, 4, 1]]);
     k.enroll(ME, [['guild1', 3, 4], ['guild2', 2, 4]], 1);
-    k.enroll(FOE, k.heroic ? [['guild1', 4, 5], ['guild2', 2, 5], ['guild3', 2, 4]] : [['guild1', 4, 5], ['guild2', 3, 4], ['guild3', 2, 4]], 1);
-    k.w.player(FOE).gold += k.heroic ? 400 : 800;
+    k.enroll(FOE, k.heroic ? [['guild1', 4, 5], ['guild2', 2, 5], ['guild3', 2, 4]] : [['guild1', 4, 5], ['guild2', 2, 4], ['guild3', 2, 4]], 1);
+    k.w.player(FOE).gold += k.heroic ? 400 : 500;
     // Des murs blanchis à la chaux, deux fois plus épais : seul un colosse en vient vite à bout.
     setMod(k.w, FOE, 'buildingHp', 1);
     setMod(k.w, ME, 'vsBuilding', 0.6, 'human_titan');
@@ -131,7 +131,8 @@ export const m15: Mission = {
     k.settle(ME, 2, [['guild1', -7, -5, 1], ['guild2', 7, -5, 1], ['market', -7, 4, 1], ['forge', 0, 8, 1]]);
     k.enroll(ME, [['guild1', 3, 3], ['guild2', 2, 3]]);
     const u = spawnNpc(k.w, 'npc_rature', c.x - 2, c.y - 6);
-    u.maxHp = u.hp = 1300;
+    u.maxHp = u.hp = k.heroic ? 1000 : 1500;
+    if (k.heroic) setMod(k.w, -1, 'dmg', 0.3, 'monster');
     k.cast('rature', u.id);
     k.mark('redraw', k.spot(LEAVES[0])); k.markActor('rature', 'rature');
     for (const n of LEAVES) k.reveal(k.spot(n), 3.5);
@@ -180,8 +181,8 @@ export const m16: Mission = {
       k.settle(d.slot, 2, [[g, 6 * sx, 4, 2], ['guild3', 0, 7, 1], ['market', -6 * sx, 3, 1], ['forge', 7 * sx, 0, 1], ['tower', 8 * sx, 7, 2], ['tower', 9 * sx, -3, 1]]);
       k.cast(d.stage, k.raise(d.slot, 'wonder', h.x - 2 * sx, h.y - 8).id);
       k.versed(d.slot, [], 'potions', 'weapon1');
-      k.enroll(d.slot, k.heroic ? [[g, 2, 3], ['guild3', 1, 3]] : [[g, 3, 4], ['guild3', 2, 3]]);
-      k.w.player(d.slot).gold = k.heroic ? 1000 : 2400;
+      k.enroll(d.slot, k.heroic ? [[g, 2, 3], ['guild3', 1, 3]] : [[g, 3, 4], ['guild3', 2, 4]]);
+      k.w.player(d.slot).gold = k.heroic ? 1000 : 2600;
     }
     k.mark('titans', k.spot('floor')); markTitan(k, 'own');
     k.cast('foe', k.w.player(1).palace); k.markActor('raze', 'foe');

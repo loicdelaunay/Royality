@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
+import { buildingArt } from '../../assets/catalog.ts';
 import { RULES } from '../../sim/content/index.ts';
 import { readStore, writeStore } from '../store.ts';
 import { Button, Glyph, Icon, SpriteImg, Tooltip } from '../kit/index.ts';
@@ -54,7 +55,7 @@ const ownerText = (o: OwnerVM, quest: boolean): string =>
 function Thumb({ vm }: { vm: SelectionVM }): JSX.Element {
   if (vm.k === 'drop') return <span class="h-sel__thumb"><SpriteImg id={`i/item_${vm.item}`} /></span>;
   if (vm.k === 'flag') return <span class="h-sel__thumb"><Icon name={vm.kind} size={2.8} /></span>;
-  if (vm.k === 'building') return <span class="h-sel__thumb"><SpriteImg id={`b/${vm.type}_${vm.level}`} team={vm.owner.hex} /></span>;
+  if (vm.k === 'building') return <span class="h-sel__thumb"><SpriteImg id={buildingArt(vm.type, vm.level)} team={vm.owner.hex} /></span>;
   if (vm.hero) return <Portrait type={vm.type} hex={vm.owner.hex} size={3.5} level={vm.hero.level} />;
   return <span class="h-sel__thumb"><SpriteImg id={`u/${vm.type}`} team={vm.owner.hex} /></span>;
 }
@@ -119,8 +120,8 @@ function HeroBody({ u, h }: { u: UnitVM; h: NonNullable<UnitVM['hero']> }): JSX.
       )}
       <section class="h-abilities"><h3>{t('hud.hero.abilities')}</h3>
         <ul>{h.abilities.map((a) => {
-          const locked = h.level < a.minLevel;
-          return <li key={a.id}><Tooltip tip={t(`ability.${a.id}.desc`)}><span tabIndex={0} class={locked ? 'h-off' : ''}>{t(`ability.${a.id}.name`)}{locked && <small> {t('hud.hero.abilityAt', { n: a.minLevel })}</small>}</span></Tooltip></li>;
+          const locked = a.guild > 0;
+          return <li key={a.id}><Tooltip tip={t(`ability.${a.id}.desc`)}><span tabIndex={0} class={locked ? 'h-off' : ''}>{t(`ability.${a.id}.name`)}{locked && <small> {t('hud.hero.abilityAt', { n: a.guild })}</small>}</span></Tooltip></li>;
         })}</ul>
       </section>
     </>

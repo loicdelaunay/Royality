@@ -121,7 +121,7 @@ export function stage(snapshot: string, map: MapData, scene: SceneName): string 
         b.queue.push({ kind: 'recruit', what: TITANS[s.players[i]!.race], ticksLeft: 600 * (0.75 - i * 0.22), ticksTotal: 600, paid: 2000 });
       });
     } else if (which === 'blanc') {
-      s.scenario = { id: 'm17', objectives: [], fired: [], vars: {}, actors: {}, banned: [] };
+      s.scenario = { id: 'm13', objectives: [], fired: [], vars: {}, actors: {}, banned: [] };
       const at = near(palace(0).x + 7, palace(0).y + 7, 3) ?? { x: palace(0).x + 7, y: palace(0).y + 7 };
       building(NEUTRAL, 'lair_pencase', at.x, at.y);
       const cast = row(6, 1.9, 5);
@@ -129,7 +129,7 @@ export function stage(snapshot: string, map: MapData, scene: SceneName): string 
       s.scenario.actors['bearer.letter_c'] = unit(0, mine[0]!, cast[5]!.x, cast[5]!.y).id;
       row(3, 2.6, 2.6).slice(0, 2).forEach((p, i) => s.drops.push({ id: s.nextId++, item: ['letter_a', 'letter_b'][i]!, ...p, at: s.tick - 60, last: 0 }));
     } else if (which === 'gomme') {
-      s.scenario = { id: 'm20', objectives: [], fired: [], vars: {}, actors: {}, banned: [] };
+      s.scenario = { id: 'm13', objectives: [], fired: [], vars: {}, actors: {}, banned: [] };
       const p = row(1, 0, 8.5)[0]!, u = unit(NEUTRAL, 'blank_boss', p.x, p.y, { hp: UNITS['blank_boss']!.hp * 0.7, face: -1 });
       s.scenario.vars[`immune.${u.id}`] = 1; s.scenario.actors['boss'] = u.id; s.scenario.objectives = [goal('boss', { x: p.x, y: p.y, target: u.id })];
       row(4, 1.8, 13).forEach((q, i) => unit(0, mine[i]!, q.x, q.y, { face: i % 2 ? -1 : 1 }));

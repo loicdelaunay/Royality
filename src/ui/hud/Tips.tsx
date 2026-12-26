@@ -4,7 +4,7 @@ import type { CSSProperties, JSX, Ref } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
 import type { ISim } from '../../sim/api.ts';
-import { buildingId } from '../../sim/content/index.ts';
+import { buildingId, RESEARCH } from '../../sim/content/index.ts';
 import type { Slot } from '../../sim/types.ts';
 import { readStore, writeStore } from '../store.ts';
 import { Button, SpriteImg, placeNear } from '../kit/index.ts';
@@ -16,7 +16,7 @@ import { useHud, useSim } from './state.ts';
 const KEY = 'royality.tips';
 export const TIPS = ['build', 'recruit', 'flag', 'market', 'research', 'goal'] as const;
 /** Conseils de passage : une seule fois, quand leur moment vient, sans attendre leur tour derrière les autres. */
-export const LATE_TIPS = ['quest', 'edict'] as const;
+export const LATE_TIPS = ['lesson', 'quest', 'edict'] as const;
 type LateTip = (typeof LATE_TIPS)[number];
 export type TipId = (typeof TIPS)[number] | LateTip;
 
@@ -35,6 +35,12 @@ export function resetTips(): void { step.value = 0; seen.value = []; folded.valu
 const owns = (sim: ISim, slot: Slot, test: (role: string, done: boolean) => boolean): boolean =>
   sim.state.buildings.some((b) => b.owner === slot && test(sim.buildingDef(b).role, b.progress >= 1));
 
+/** Une recherche faite ou en cours : leçon de guilde, ou article d'échoppe. */
+const studied = (sim: ISim, slot: Slot, lesson: boolean): boolean => {
+  const ok = (id: string): boolean => (RESEARCH[id]?.unit !== undefined) === lesson;
+  return sim.player(slot).research.some(ok) || sim.state.buildings.some((b) => b.owner === slot && b.queue.some((q) => q.kind === 'research' && ok(q.what)));
+};
+
 /** Une bulle est « faite » quand l'état du royaume montre que le joueur a compris. */
 export function tipDone(id: TipId, sim: ISim, slot: Slot): boolean {
   switch (id) {
@@ -42,7 +48,8 @@ export function tipDone(id: TipId, sim: ISim, slot: Slot): boolean {
     case 'recruit': return sim.state.units.some((u) => u.owner === slot && u.hero !== null) || sim.state.buildings.some((b) => b.owner === slot && b.queue.some((q) => q.kind === 'recruit'));
     case 'flag': return sim.state.flags.some((f) => f.owner === slot) || sim.player(slot).stats.flagsPaid > 0;
     case 'market': return owns(sim, slot, (r) => r === 'market' || r === 'forge');
-    case 'research': return sim.player(slot).research.length > 0 || sim.state.buildings.some((b) => b.owner === slot && b.queue.some((q) => q.kind === 'research'));
+    case 'research': return studied(sim, slot, false);
+    case 'lesson': return studied(sim, slot, true);
     case 'goal': return false;
     case 'edict': return sim.player(slot).edict !== null || sim.player(slot).doctrines.length > 0;
     case 'quest': return sim.state.quests.some((q) => q.score[slot]! > 0 || questVM(sim, slot, q).placed !== null);
@@ -57,14 +64,14 @@ export function tipTimely(id: TipId, sim: ISim, slot: Slot): boolean {
   if (id === 'edict') return edictsOpen(sim, slot) && edictsReady(sim, slot) > 0 && sim.state.units.some((u) => u.owner === slot && u.hero !== null);
   if (id === 'quest') return sim.state.quests.length > 0 && !sim.state.scenario;
   if (id === 'market') { const v = sim.canBuild(slot, buildingId(sim.player(slot).race, 'market')); if (!v.ok && v.detail === 'banned') return false; }
-  if (id === 'flag' || id === 'market') return sim.state.units.some((u) => u.owner === slot && u.hero !== null);
+  if (id === 'flag' || id === 'market' || id === 'lesson') return sim.state.units.some((u) => u.owner === slot && u.hero !== null);
   return true;
 }
 /** Ce que chaque bulle désigne, par ordre de préférence : la fiche de la guilde si elle est ouverte, sinon le bouton. */
 const ANCHOR: Record<TipId, readonly string[]> = {
   build: ['[data-tip="build"]'], recruit: ['[data-tip="guild"]', '[data-tip="heroes"]'], flag: ['[data-tip="flags"]'], market: ['[data-tip="build"]'],
   research: ['.h-sel:has(.h-research)', '[data-tip="build"]'], goal: ['[data-tip="gold"]'],
-  edict: ['[data-tip="edicts"]'], quest: ['[data-testid="goal-quest"]'],
+  edict: ['[data-tip="edicts"]'], lesson: ['.h-sel:has(.h-research)', '[data-tip="heroes"]'], quest: ['[data-testid="goal-quest"]'],
 };
 const anchorOf = (id: TipId): Element | null => { for (const q of ANCHOR[id]) { const el = document.querySelector(q); if (el) return el; } return null; };
 /** Temps de lecture avant que la bulle se replie. Le téléphone a moins de place à lui prêter. */
@@ -72,7 +79,7 @@ const FOLD_MS = { compact: 20_000, wide: 45_000 };
 
 /** Bâtiment dont parle la bulle, pour ouvrir sa fiche d'un geste. */
 function subjectOf(id: TipId, sim: ISim, slot: Slot): number {
-  const test = id === 'recruit' ? (r: string): boolean => r.startsWith('guild') : id === 'research' ? (r: string): boolean => r === 'market' || r === 'forge' : null;
+  const test = id === 'recruit' || id === 'lesson' ? (r: string): boolean => r.startsWith('guild') : id === 'research' ? (r: string): boolean => r === 'market' || r === 'forge' : null;
   return test ? sim.state.buildings.find((b) => b.owner === slot && b.progress >= 1 && test(sim.buildingDef(b).role))?.id ?? 0 : 0;
 }
 
@@ -83,7 +90,7 @@ export function Tips(): JSX.Element | null {
   // Le conseil du moment passe devant celui de la liste s'il est replié ou n'a pas encore de sens.
   const late = useSim((sim, h) => LATE_TIPS.find((k) => !seen.value.includes(k) && tipTimely(k, sim, h.slot) && !tipDone(k, sim, h.slot)) ?? null, [seen.value]);
   const idle = useSim((sim, h) => !turn || !tipTimely(turn, sim, h.slot), [turn]);
-  const id: TipId | undefined = late && (idle || folded.value === turn) ? late : turn;
+  const id: TipId | undefined = late && (late === 'lesson' || idle || folded.value === turn) ? late : turn;
   const me = useSim((sim, h) => ({ race: sim.player(h.slot).race, hex: teamHex(sim, h.slot) }));
   const st = useSim((sim, h) => (id ? { done: tipDone(id, sim, h.slot), timely: tipTimely(id, sim, h.slot) } : { done: false, timely: false }), [id]);
   useEffect(() => { if (id && id === turn && st.done) step.value = i + 1; }, [id, st.done]);

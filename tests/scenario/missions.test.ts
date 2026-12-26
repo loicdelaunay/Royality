@@ -18,6 +18,8 @@ describe('fiches et règles', () => {
   it.each(IDS)('%s : mêmes objectifs dans la fiche et dans la logique, noms de royaumes traduits', (id) => {
     const m = missionOf(id), meta = MISSION[id]!;
     expect(Object.keys(m.goals)).toEqual(meta.objectives.map((o) => o.id));
+    // « Garder au moins N » : un compteur à préserver, sauf ceux qu'il ne faut pas dépasser.
+    for (const o of meta.objectives) { const g = m.goals[o.id]!; expect(o.floor === true, o.id).toBe(g.hold === true && (g.need ?? 1) > 1 && !g.cap); }
     expect(meta.objectives.filter((o) => !o.main).length).toBeGreaterThanOrEqual(2);
     const names = scenarioMatch({ id, difficulty: 'normal', relic: null }, 'Moi', 1).players.slice(1).map((p) => p.name);
     for (const n of names) { expect(realmTexts.fr[n], n).toBeTruthy(); expect(realmTexts.en[n], n).toBeTruthy(); }

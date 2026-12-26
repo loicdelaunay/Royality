@@ -1,3 +1,4 @@
+import { LESSON_LIST } from './lessons.ts';
 import type { RaceId, ResearchDef, SpellDef, SpellId } from '../types.ts';
 
 const S = 10;
@@ -51,7 +52,7 @@ const research: ResearchDef[] = [
   { id: 'weapon3', role: 'forge', level: 2, cost: 900, ticks: 52 * S, requires: 'weapon2' },
   { id: 'armor3', role: 'forge', level: 2, cost: 900, ticks: 52 * S, requires: 'armor2' },
 ];
-export const RESEARCH: Record<string, ResearchDef> = Object.fromEntries(research.map((r) => [r.id, r]));
+export const RESEARCH: Record<string, ResearchDef> = Object.fromEntries([...research, ...LESSON_LIST].map((r) => [r.id, r]));
 
 /** Prix payés par les héros. */
 export const SHOP = {

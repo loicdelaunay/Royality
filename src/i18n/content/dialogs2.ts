@@ -9,8 +9,8 @@ export const BOOK2: Record<string, readonly Pair[]> = {
     ['Bonjour. Inspecteur Blanc, Inspection générale de la Propreté. Votre royaume présente des traces de vie. Rassurez-vous, cela part très bien.',
       'Good day. Inspector White, General Inspectorate of Cleanliness. Your realm shows traces of life. Rest assured, they come off very easily.']],
   'm13.half': [
-    ['Un Plumier refermé, Majesté ! Le quartier ouest a retrouvé ses contours. Le boulanger aussi, à une oreille près. Au suivant !',
-      'One Pencil Case shut, Majesty! The west side has its outlines back. So does the baker, bar one ear. On to the next!']],
+    ['Un Plumier refermé, Majesté ! Tout un quartier a retrouvé ses contours. Le boulanger aussi, à une oreille près. Au suivant !',
+      'One Pencil Case shut, Majesty! A whole district has its outlines back. So does the baker, bar one ear. On to the next!']],
   'm13.low': [
     ['Majesté, le bourg s\'efface ! J\'ai voulu fermer une porte, il n\'y avait plus que la poignée. Il faut réparer, et vite, tant qu\'il reste des murs !',
       'Majesty, the town is fading! I tried to shut a door, and only the handle was left. We must repair, quickly, while there are walls to repair!']],
@@ -39,8 +39,8 @@ export const BOOK2: Record<string, readonly Pair[]> = {
   'm15.intro': [
     ['Votre Splendeur, la moitié de la forêt est devenue une nappe. Madame Rature propose de la redessiner. Je n\'ai rien dit sur son trait. C\'est un effort immense.',
       'Your Splendour, half the forest has become a tablecloth. Madam Rature offers to redraw it. I said nothing about her line work. The effort is immense.'],
-    ['Quatre lieux, une minute chacun, et que personne ne me pousse le coude. Je dessine de mémoire. Vous avez de la chance, elle est excellente.',
-      'Four places, one minute each, and nobody jogs my elbow. I draw from memory. You are fortunate, it is excellent.']],
+    ['Quatre lieux, une bonne minute chacun, et que personne ne me pousse le coude. Je dessine de mémoire. Vous avez de la chance, elle est excellente.',
+      'Four places, a good minute each, and nobody jogs my elbow. I draw from memory. You are fortunate, it is excellent.']],
   'm15.first': [
     ['Et voilà. Le tronc penche un peu, je sais. Les vrais troncs penchent. Au suivant, et surveillez ma droite, j\'ai de l\'encre sur les lunettes.',
       'There. The trunk leans a little, I know. Real trunks lean. Next one, and watch my right side, there is ink on my glasses.']],

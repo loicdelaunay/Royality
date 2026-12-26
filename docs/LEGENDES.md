@@ -29,10 +29,17 @@ Non réussi à temps : il disparaît, le suivant viendra. Le joueur y envoie ses
 
 Cible : 2 à 4 objets par partie de 20 minutes à deux royaumes.
 
+## Leçons de guilde (0.4.0)
+Demande du propriétaire (26/12/2026) : les compétences se débloquent dans les guildes, de plus en plus fortes avec leur niveau, et chaque niveau ajoute une place.
+- Chaque guilde a **trois niveaux** : 3, 4 puis 5 places (goules : 4, 5, 6), et une leçon par niveau, payée par le royaume et suivie dans la file de la guilde (`src/sim/content/lessons.ts`) : première compétence, deuxième compétence, leçon de maître.
+- Une leçon vaut pour toute la classe, héros à venir compris, et reste acquise si la guilde tombe. Le niveau d'un héros ne débloque plus de compétence.
+- Missions : les guildes déjà bâties et les anciens déjà enrôlés arrivent avec les leçons de leur rang (`Stage.school`).
+- Au niveau 3, la guilde garde son image, un peu plus grande, avec une étoile dorée (`buildingArt`).
+
 ## Maîtrises
-- Au **niveau 5**, un héros apprend une maîtrise, à choisir entre deux propres à sa classe (`src/sim/content/masteries.ts`) : l'une attaque, l'autre protège, soigne ou ruse. Choix définitif.
+- Il faut la **leçon de maître** (guilde de niveau 3). Au **niveau 5**, un héros apprend alors une maîtrise, à choisir entre deux propres à sa classe (`src/sim/content/masteries.ts`) : l'une attaque, l'autre protège, soigne ou ruse. Choix définitif.
 - Le joueur choisit dans la fiche du héros (pastille sur « Héros »). Sans réponse en une minute, le héros choisit : plus courageux que la moyenne de sa classe, il prend l'attaque. Les IA laissent leurs héros choisir ainsi.
-- Niveau 5 et non 7 : mesuré entre IA, le niveau 7 n'était atteint que par un ou deux héros, vers la 15e minute ; au niveau 5, 3 à 7 maîtrises par partie, dès la 6e.
+- Mesuré entre IA de niveau Normal depuis les leçons : une à deux maîtrises par partie, vers la 17e minute (3 à 7 avant, dès la 6e) : elles sont devenues une récompense de fin de partie.
 - Aider un allié (soin, protection) donne de l'expérience, `RULES.healXp` et `RULES.aidXp`.
 - Une maîtrise peut avoir plusieurs effets (`also`). « Voler » prend l'or du royaume adverse, jamais plus qu'il n'en a.
 

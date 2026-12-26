@@ -594,5 +594,5 @@ export interface ResearchDef {
   level: number;                 // niveau minimum de ce bâtiment
   cost: number;
   ticks: number;
-  requires?: ResearchId;
+  requires?: ResearchId; unit?: UnitTypeId; ability?: AbilityId; // leçon de guilde : classe, compétence apprise
 }

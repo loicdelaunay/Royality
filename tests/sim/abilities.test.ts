@@ -30,7 +30,7 @@ describe('chaque capacité se déclenche et agit', () => {
       const me = spawn(s, unit, 24, 24, item, mastery), mine = UNITS[unit]!.abilities.indexOf(ability);
       const far = a.trigger === 'engage' ? 4.5 : Math.min(range, a.range) > 2 ? Math.min(range, a.range) - 0.6 : 1.1;
       // Deux cibles solides, sans attaque capable de tuer le porteur avant qu'il n'agisse.
-      const foes = [0, 1].map((i) => { const u = putHeroType(s, 1, 'human_knight', 24 + far, 24 + i * 0.6, { level: 10 }); u.hp = u.maxHp = 5000; u.thinkAt = 1e6; return u; });
+      const foes = [0, 1].map((i) => { const u = putHeroType(s, 1, 'human_knight', 24 + far, 24 + i * 0.6, { level: 10 }, { schooled: false }); u.hp = u.maxHp = 5000; u.thinkAt = 1e6; return u; });
       const friend = UNITS[unit]!.role === 'hero' ? putHeroType(s, 0, 'human_ranger', 23.2, 24.8) : undefined;
       if (friend) { friend.thinkAt = 1e6; friend.activity = 'idle'; friend.hp = a.trigger === 'allyHurt' ? 20 : friend.maxHp; }
       if (a.trigger === 'selfHurt') me.hp = Math.floor(me.maxHp * 0.45);

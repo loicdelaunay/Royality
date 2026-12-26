@@ -13,7 +13,7 @@ const SPENT = 170 * SEC;
 const ASSAULTS: readonly (readonly [number, readonly (readonly ['west' | 'south' | 'north', Pack])[]])[] = [
   [300, [['west', { ink_blot: 10, ink_quill: 3, ink_scribe: 1 }]]],
   [600, [['south', { ink_blot: 10, ink_quill: 4, ink_scribe: 2 }], ['west', { ink_blot: 6, ink_quill: 2, ink_scribe: 1 }]]],
-  [900, [['north', { ink_blot: 9, ink_quill: 3, ink_scribe: 2 }], ['south', { ink_blot: 7, ink_quill: 3, ink_scribe: 1 }], ['west', { ink_blot: 5, ink_quill: 2 }]]],
+  [900, [['north', { ink_blot: 9, ink_quill: 3, ink_scribe: 2 }], ['south', { ink_blot: 7, ink_quill: 3, ink_scribe: 1 }], ['west', { ink_blot: 3, ink_quill: 2, ink_scribe: 1 }]]],
 ];
 function assault(k: Stage, i: number): void {
   const first = k.w.s.nextId;
@@ -119,7 +119,7 @@ const PATE: Boss = {
   price: [200, 250],
 };
 export const m12: Mission = {
-  gold: 2400, might: 0.3,
+  gold: 2400, might: 0.23,
   realms: [
     { race: 'human', team: 0, color: 3, level: 1, mood: 'balanced' }, { race: 'elf', team: 0, color: 2, level: 1, mood: 'balanced' }, { race: 'dwarf', team: 0, color: 4, level: 1, mood: 'balanced' },
   ],
@@ -134,6 +134,8 @@ export const m12: Mission = {
       k.w.player(slot).research.push('potions', 'weapon1');
     }
     setMod(k.w, -1, 'buildingHp', 1.5, 'lair');
+    // Sinon les alliés assèchent le Pâté sans le joueur.
+    for (const slot of REALMS) if (slot !== ME) setMod(k.w, slot, 'dmg', -0.25, 'hero');
     setMod(k.w, -1, 'dmg', k.heroic ? 0.12 : 0.35, 'ink_boss'); setMod(k.w, -1, 'vsBuilding', k.heroic ? 0.2 : 0.4, 'ink_boss');
     k.reveal(k.spot('heart'), 8);
     k.mark('realms', k.spot('realm2'));

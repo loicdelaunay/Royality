@@ -65,40 +65,58 @@ Les objectifs disputés vont au plus fort (74 à 90 % de victoires finales), les
 # Équilibrage de la campagne
 
 ```
-npx tsx tests/scenario/arena.ts                                                   # 12 missions, joueurs Paisible à Difficile, réglage Normal
+npx tsx tests/scenario/arena.ts                                                   # 20 missions, joueurs Paisible à Difficile, réglage Normal
 npx tsx tests/scenario/arena.ts --ids m05 --levels 2,3 --difficulty heroic --games 20
 npx tsx tests/scenario/arena.ts --ids m02 --levels 2 --watch --seed 107           # raconte une partie
 ```
 
-Le joueur automatique (`tests/scenario/play.ts`) est une IA d'escarmouche installée à l'emplacement du joueur, plus un conseiller qui pose les primes que demande l'objectif et retire celles qui envoient les héros mourir un par un. Il ne lit pas les dialogues, n'emporte pas de relique et n'escorte pas mieux qu'un débutant : un humain attentif fait mieux en réussite, et prend un peu plus de temps.
+Le joueur automatique (`tests/scenario/play.ts`) est une IA d'escarmouche installée à l'emplacement du joueur, plus un conseiller qui pose les primes que demande l'objectif et retire celles qui envoient les héros mourir un par un. Il ne lit pas les dialogues, n'emporte pas de relique et n'escorte pas mieux qu'un débutant : un humain attentif devrait faire mieux en réussite, et prendre un peu plus de temps. Au niveau Difficile, ce conseiller a quelques réflexes de plus (seconde garde pour Rature en m15, or du sommet mis de côté en m16, tours en m18, pas de recrue fragile en m19) : une part de l'écart avec le niveau Normal vient de là.
 
-Derniers chiffres (25/12/2026, avec des IA qui se servent des édits ; 12 à 32 parties par case, soit ±15 à ±28 points) :
+Derniers chiffres (26/12/2026, leçons de guilde comprises ; 12 parties par case, 24 pour m12 en Normal, 8 en Conte, donc ±15 à ±28 points) :
 
-| Mission | Paisible | Facile | Normal | Difficile | Durée médiane | Conte (Facile) | Héroïque (Difficile) |
-|---|---|---|---|---|---|---|---|
-| m01 | 100 % | 100 % | 100 % | 100 % | 2 min | 100 % | 100 % |
-| m02 | 33 % | 83 % | 94 % | 91 % | 6 min | 83 % | 92 % |
-| m03 | 0 % | 58 % | 100 % | 100 % | 15 min | 100 % | 92 % |
-| m04 | 25 % | 92 % | 92 % | 100 % | 10 min | 100 % | 83 % |
-| m05 | 50 % | 75 % | 91 % | 72 % | 9 min | 92 % | 67 % |
-| m06 | 42 % | 75 % | 83 % | 75 % | 11 min | 100 % | 67 % |
-| m07 | 0 % | 100 % | 75 % | 75 % | 13 min | 100 % | 42 % |
-| m08 | 17 % | 100 % | 83 % | 92 % | 15 min | 100 % | 17 % |
-| m09 | 8 % | 92 % | 67 % | 100 % | 15 min | 100 % | 83 % |
-| m10 | — | 45 % | 85 % | 90 % | 16 min | 100 % | 50 % |
-| m11 | 8 % | 58 % | 60 % | 95 % | 15 min | 100 % | 25 % |
-| m12 | 25 % | 83 % | 69 % | 72 % | 14 min | 100 % | 75 % |
+| Mission | Paisible | Normal | Difficile | Durée médiane (Difficile) | Conte (Normal) | Héroïque (Difficile) |
+|---|---|---|---|---|---|---|
+| m01 | 100 % | 100 % | 100 % | 2 min | 100 % | 100 % |
+| m02 | 42 % | 75 % | 100 % | 6 min | 100 % | 100 % |
+| m03 | 0 % | 92 % | 100 % | 13 min | 100 % | 67 % |
+| m04 | 33 % | 83 % | 67 % | 10 min | 100 % | 67 % |
+| m05 | 33 % | 100 % | 67 % | 8 min | 100 % | 42 % |
+| m06 | 50 % | 100 % | 83 % | 11 min | 100 % | 50 % |
+| m07 | 0 % | 58 % | 92 % | 12 min | 100 % | 67 % |
+| m08 | 8 % | 75 % | 75 % | 12 min | 100 % | 17 % |
+| m09 | 25 % | 75 % | 100 % | 13 min | 100 % | 100 % |
+| m10 | 0 % | 58 % | 83 % | 16 min | 100 % | 42 % |
+| m11 | 33 % | 67 % | 92 % | 12 min | 100 % | 33 % |
+| m12 | 4 % | 71 % | 83 % | 14 min | 100 % | 50 % |
+| m13 | 0 % | 42 % | 67 % | 8 min | 100 % | 8 % |
+| m14 | 0 % | 75 % | 75 % | 14 min | 100 % | 25 % |
+| m15 | 0 % | 33 % | 75 % | 13 min | 88 % | 33 % |
+| m16 | 0 % | 75 % | 50 % | 17 min | 100 % | 58 % |
+| m17 | 0 % | 8 % | 50 % | 12 min | 88 % | 25 % |
+| m18 | 0 % | 8 % | 67 % | 15 min | 100 % | 17 % |
+| m19 | 0 % | 0 % | 67 % | 13 min | 100 % | 33 % |
+| m20 | 8 % | 8 % | 58 % | 19 min | 100 % | 58 % |
 
 À savoir :
-- m10 et m11 ont été allégées (bandes plus petites, voisin elfe moins pressé) : depuis que les IA proclament des édits, le joueur automatique n'y gagnait plus qu'une fois sur deux.
+- Cibles, atteintes : en réglage Normal, un joueur automatique Difficile réussit 65 à 100 % de chaque mission du livre I et 45 à 85 % de chaque mission du livre II ; Paisible échoue presque toujours au livre II.
+- Le niveau Normal devait faire moins bien que Difficile au livre II : c'est net en m13, m15 et de m17 à m20, pas en m14 (égalité) ni en m16, où il fait mieux (75 % contre 50 %) sans doute parce qu'il réveille plus souvent son propre colosse.
+- m17 à m20 sont très sélectives : le niveau Normal n'y gagne qu'une partie sur douze, aucune en m19. En Conte il les gagne.
 - Paisible n'attaque presque jamais : m03 et m09 ne finissent pas avec lui, sans qu'il les perde vraiment.
-- m07 est une mission d'épargne : le joueur Facile, qui dépense peu, y réussit mieux qu'en escarmouche.
+- m07 est une mission d'épargne : tout se joue au temps qu'il reste pour réunir l'or, d'où une bourse de départ de 2 100.
 - m09 se joue en un vol réussi (7 à 9 min) ou en une guerre longue (jusqu'à 40 min) si le premier essai échoue ; la cour se rendort après 45 s de calme.
-- Leviers : tailles de bandes et horaires dans `missions/act*.ts`, `might` et `CRUST` pour l'encre des actes III et IV, `difficulty.ts` pour les réglages.
+- m17 : aucun joueur automatique n'a rasé les trois camps ; l'étoile n'est prouvée que par la visite forcée des tests.
+- m12 : les héros alliés frappent moins fort (-25 %), sinon Paisible gagnait près d'une fois sur trois. `might` y est très sensible : 0,20 donne 96 % à Difficile, 0,25 en donne 63.
+- m18 a un seuil raide : un cran de marée en plus en Héroïque fait passer de 75 % à 0 %.
+- m20 : les héros alliés frappent moins fort (-55 %), sinon ils usent la Gomme sans le joueur et Paisible gagne une fois sur deux.
+- Leviers : tailles de bandes et horaires dans `missions/act*.ts`, `might` et `crust` (`missions/boss.ts`, plafonné à 0,9 par le combat) pour les colosses de fin, `difficulty.ts` pour les réglages.
 
 ## Après l'ajout des maîtrises (0.3.0)
 
 480 duels, niveau Normal, graine 9100 : médiane 19,1 min, tous finis par siège. Humains 56 %, Elfes 48 %, Nains 52 %, Morts-vivants 44 % (±6). Premier objet légendaire : 65 % de victoires, 61 % à or comparable. Les héros de soutien des IA restent peu nombreux et de bas niveau (1,4 à 1,9 en moyenne).
+
+## Leçons de guilde (0.4.0)
+
+320 duels, niveau Normal, après les dernières retouches de capacités : humains 47 %, elfes 47 %, nains 56 %, morts-vivants 51 % ; médiane 19 à 20 min. Leçons suivies par royaume et par partie : palier 1, 2,3 (vers 8 min) ; palier 2, 1,1 (vers 11 min) ; palier 3, 0,2 (vers 17 min).
 
 ## Colosses (0.4.0)
 - Force : quatre héros de niveau 5 équipés n'en viennent pas à bout, huit l'abattent le plus souvent en une demi-minute ; seul, il rase une guilde en 13 à 28 s (labo de 24 combats par colosse).
